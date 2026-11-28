@@ -136,7 +136,7 @@ the same video. So each type below is a recipe with no free choices left except 
   face clear, unless the hook's kick sweeps through it first and knocks it away (`kick`,
   `kick_at`). A hook may show a wrong version of the move instead, as "Not like this".
 - **Structure:** each step is two cuts from its clip, in recording order, with hard cuts
-  everywhere. Total ≤ 20 s.
+  everywhere. Total ≤ 20 s (a "Not like this" hook may run ~3.7 s, so its video ~21.6 s).
   - **Finger count** (`intro`, ~0.8–0.9 s): from the hand rising to just after the fingers are
     clearly shown. Confirm it on a zoomed 10 fps crop of the upper body. The count must match
     the step number.

@@ -32,4 +32,7 @@ one), so a friend recorded mock (wrong) gingas: make try-out versions with them.
 - **Correction (same day, owner):** the count at ~29 s of IMG_7071 shows five fingers: it is
   step 5, not 4. The real step 4 (four fingers at ~14 s, then a wide side ginga, peak ~20.2 s)
   was added. To stay ≤ 20 s with five steps, every move uses the standard 2.7 s cut (step 5
-  too) and every hook is 2.1 s (the mock hooks keep the end of the wrong ginga and the wag).
+  too). The clean hook stays 2.1 s.
+- **Mock hooks are longer (owner):** at 2.1 s nobody could tell a ginga was being tried. They
+  now run ~3.7 s (most of the wrong ginga, then the wag), so the mock videos run ~21.6 s: the
+  one exception to the 20 s limit (STYLE §8). Steps keep the standard cut.
