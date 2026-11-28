@@ -31,7 +31,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
    archives inputs + kept version + edit (e.g. to Google Drive). Raw clips are deleted only on
    the user's explicit instruction, after the archive succeeded.
 6. **Schedule.** "Post it Tuesday at 6 pm on Instagram and TikTok": Claude confirms version,
-   time, channels and caption, then our own Postiz publishes it.
+   time, channels and caption, then a scheduled GitHub workflow publishes it.
 
 ## Core concepts
 
@@ -60,8 +60,8 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
    - Renders are versions, never overwritten.
    - Deleting versions or raw clips and archiving only happen when a user asks.
    - Archives are checksum-verified.
-6. **Private by default.** Footage and renders never go to GitHub. A render leaves the laptop only
-   when a user schedules it to post. GPS, device data and personal paths are never shared.
+6. **Private by default.** Footage and renders are never committed. A render leaves the laptop only
+   when a user schedules it (a private draft release). GPS, device data and personal paths stay private.
 7. **Built to be extended by many people.** Modules are split by area, edits are validated, and
    tests run in CI. `main` changes only through pull requests with green tests.
 
@@ -81,7 +81,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced) | later: each one is a new type with a recipe |
 | Named steps (e.g. "aú") instead of numbers | ready: a clip's `text`, when users give names |
-| Scheduled posting to Instagram, TikTok and more (`schedule`, through Postiz in `deploy/postiz/`) | built, runs locally; Instagram needs R2 storage, TikTok a server |
+| Scheduled posting (`schedule`; GitHub issues queue, Actions publish) | built for Instagram; TikTok next |
 
 ## Not in scope (for now)
 

@@ -94,11 +94,11 @@ rule is listed at once:
 
 ## Share and finish
 
-`schedule` books the latest render through [Postiz](deploy/postiz/compose.yaml), with the edit's
-`"post": {"caption": "..."}`; without `--yes` it only shows the plan. Clean and archive on request:
+`schedule` queues the latest render with the edit's `"post": {"caption": "..."}` as a GitHub issue;
+[a workflow](.github/workflows/publish.yml) posts it on time. Without `--yes` it only shows the plan:
 
 ```bash
-uv run touro-shorts schedule edits/<file>.json 2026-12-02T18:00+01:00 instagram,youtube [--yes]
+uv run touro-shorts schedule edits/<file>.json 2026-12-02T18:00+01:00 instagram [--yes]
 uv run touro-shorts clean edits/<file>.json [n]              # keep version n (default: latest), delete the others
 uv run touro-shorts archive edits/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
 ```

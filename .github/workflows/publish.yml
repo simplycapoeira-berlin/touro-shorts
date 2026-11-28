@@ -1,0 +1,31 @@
+# Posts the shorts queued with `touro-shorts schedule` (issues labelled "scheduled") once their
+# time has come. See src/touro_shorts/publish.py and decisions/2026-11-28-scheduled-posting-design.md.
+name: publish
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"  # every 15 min, off the busy top of the hour (GitHub may still run late)
+  workflow_dispatch:  # "Run workflow" button: post what is due right now
+
+permissions:
+  contents: write  # read the private draft releases that hold the videos
+  issues: write    # read the queue, report and close it
+
+concurrency:
+  group: publish
+  cancel-in-progress: false  # never two runs at once, so nothing is posted twice
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install dependencies (exactly as locked)
+        run: uv sync --locked
+      - name: Post what is due
+        run: uv run touro-shorts publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
