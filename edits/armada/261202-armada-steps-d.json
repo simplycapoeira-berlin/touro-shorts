@@ -11,6 +11,6 @@
     {"src": "in/IMG_7191.MOV", "intro": [15.6, 16.4], "start": 16.4, "end": 18.8, "count": 4, "move": "guard switch", "hand": "right"},
     {"src": "in/IMG_7192.MOV", "intro": [6.9, 7.6], "start": 9.8, "end": 13.6, "count": 5, "move": "armada", "hand": "right", "landing": 11.8}
   ],
-  "output": "out/261202-armada-steps-d.mp4",
+  "output": "out/armada/261202-armada-steps-d.mp4",
   "brightness": -0.05
 }

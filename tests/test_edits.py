@@ -7,7 +7,7 @@ import pytest
 
 from touro_shorts import models
 
-EDITS = sorted((Path(__file__).parents[1] / "edits").glob("*.json"))
+EDITS = sorted((Path(__file__).parents[1] / "edits").glob("*/*.json"))
 
 
 @pytest.mark.parametrize("path", EDITS, ids=[p.name for p in EDITS])
@@ -27,4 +27,9 @@ def test_edit_has_no_machine_specific_paths(path):
 def test_edit_name_and_output(path):
     edit = json.loads(path.read_text())
     assert path.stem[:6].isdigit(), "edit files are named <yymmdd>-<name>.json"
-    assert edit["output"].startswith("out/"), "renders go to out/ (git-ignored)"
+    project = path.parent.name  # one folder per shared video: its edits, and its renders in out/<project>/
+    assert edit["output"] == f"out/{project}/{path.stem}.mp4", "renders go to out/<project>/<edit name>.mp4"
+
+
+def test_every_edit_belongs_to_a_project():
+    assert not list((Path(__file__).parents[1] / "edits").glob("*.json")), "edits live in edits/<project>/"

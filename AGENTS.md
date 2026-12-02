@@ -23,7 +23,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Cold storage | `src/touro_shorts/archive.py` | how finished edits are stored |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
-| Edits | `edits/*.json` | a new video (validated by `models.load`) |
+| Edits | `edits/<project>/*.json` | a new video; one folder per shared video (renders in `out/<project>/`) |
 | Tests | `tests/` (reference frames in `tests/goldens/`) | every rule and behaviour |
 
 ## Rules that always apply
@@ -50,7 +50,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
   decision, and an example edit that passes the tests. Never a one-off edit.
 - **Never commit raw clips (`in/`), renders (`out/`) or machine-specific paths.** Clip paths in
   edit files are repo-relative (`in/...`) or use `$SC_CONTENT/...`. The tests reject absolute paths.
-- **Renders are versions** (`out/<name>-v<n>.mp4`), never overwritten. Show the user which
+- **Renders are versions** (`out/<project>/<name>-v<n>.mp4`), never overwritten. Show the user which
   version you made. Deleting versions (`touro-shorts clean`), archiving (`touro-shorts archive`) and
   deleting raw clips in `in/` only happen when a user asks, in that order. Never put their
   Drive path in a committed file.
