@@ -134,22 +134,22 @@ the same video. So each type below is a recipe with no free choices left except 
   peak at ~1 s, then ~1 s of landing (~2 s). From the first frame, a card shows the movement's
   name (hook clip `text`, else "In <n> steps"). It lands, then snaps small (§3, 4b) to keep the
   face clear, unless the hook's kick sweeps through it first and knocks it away (`kick`,
-  `kick_at`). A hook may show a wrong version of the move instead, as "Not like this".
-- **Structure:** each step is two cuts from its clip, in recording order, with hard cuts
-  everywhere. Total ≤ 20 s.
-  - **Finger count** (`intro`, ~0.8–0.9 s): from the hand rising to just after the fingers are
-    clearly shown. Confirm it on a zoomed 10 fps crop of the upper body. The count must match
-    the step number.
+  `kick_at`). A **fail hook** instead shows wrong versions ("Not like this"): fail clips, each
+  cut before Touro's own wag, then one reaction clip (wag, "come here"), under one card.
+- **Structure:** each step is two cuts from its clip, in step order, with hard cuts everywhere.
+  Total ≤ 20 s (≤ 27 s with a fail hook). No move or gesture appears twice (`move`).
+  - **Finger count** (`intro`, ~0.8 s): from the hand rising to just after the fingers are
+    clear. It must match the step (`count`); a take may repeat a count, so prefer one clean run.
   - **Move:** from 1.4 s before the move's peak to 1.3 s after it (2.7 s): lead-in, move,
     recovery. The fixed lead puts the peak at a known time, which is the step card's beat.
+  - **Last step:** the take with the best landing, held ≥ 0.7 s after it lands (`landing`).
   - Everything else (standing, walking into position) is dropped. It's silent.
 - **Text:** generated, not hand-timed.
   - Each step opens with a card: kicker "STEP", key word = the step number (or the clip's
     `text`, whose last word becomes the key word).
   - The card lands 0.6 s into the step, while the fingers are up, so the number and the hand
     say the same thing. On the move's peak the number pops (an automatic beat). It leaves 0.35 s before the step ends.
-  - Cards alternate left/right. The card sits on the opposite side from the raised hand; check
-    that it never covers the fingers.
+  - Cards alternate left/right; a step's `hand` (the raised hand's side) puts it opposite.
 
 Shared by all types: brand (§1), composition (§2), motion grammar (§3), house grade −0.05
 brightness, 1080×1920/30 fps output.

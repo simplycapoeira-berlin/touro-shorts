@@ -29,7 +29,8 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    zoomed crop of the upper body (`crop=900:900:600:750` on 2160×3840 iPhone footage).
 3. **Write the edit** in `edits/<yymmdd>-<name>.json`, copied from one of the same type, with
    cuts and cards following STYLE.md §8. In a sequence, timeline time = hook length + (source
-   time − body start).
+   time − body start). In an educational edit, write what you saw on the frames: each step's
+   `count`, `move` and `hand`, and the last step's `landing` (pick the take that lands best).
 4. **Check it:** `uv run pytest` validates every edit.
 5. **Render:** `uv run touro-shorts render edits/<file>.json` prints the new version
    (`out/<name>-v<n>.mp4`), or "unchanged".

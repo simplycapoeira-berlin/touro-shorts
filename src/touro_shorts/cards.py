@@ -84,7 +84,7 @@ def clamp01(x):
 
 def compose(card, index):
     """Rest geometry of one card. side=+1: left-aligned, leaves to the right; -1 mirrors it."""
-    side = 1 if index % 2 == 0 else -1
+    side = {"left": 1, "right": -1}.get(card.get("side"), 1 if index % 2 == 0 else -1)
     lead, key = card["text"].rsplit(" ", 1)
     probe = ImageFont.truetype(str(KEY_FONT), KEY_MAX)
     key_font = ImageFont.truetype(str(KEY_FONT), min(KEY_MAX, int(KEY_MAX * SAFE_W / probe.getlength(key))))

@@ -24,15 +24,28 @@ STEP_IN, STEP_HIT, STEP_GAP = 0.1, 0.6, 0.35  # step card timing inside its step
 PEAK_LEAD = 1.4  # an educational move cut starts this long before the move's peak (STYLE.md §8)
 HOOK_HIT, HOOK_GAP = 0.5, 0.3  # educational hook card: lands by 0.5 s, gone as the hook ends
 HOOK_SHRINK = 1.3  # then snaps small into its corner, so the hook move (and the face) stay clear
+LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the video ends on a held stance
+MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
 
 EDIT_KEYS = {"type", "clips", "output", "brightness", "cards"}
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
-CARD_KEYS = {"text", "in", "hit", "out", "kick", "shrink", "beats"}
+CLIP_KEYS |= {"move", "count", "landing", "hand"}  # what the footage shows, checked by `step_problems`
+CARD_KEYS = {"text", "in", "hit", "out", "kick", "shrink", "beats", "side"}
+PLAY_KEYS = ("src", "start", "end", "speed")
+
+
+def hook_count(edit):
+    """A video opens with its hook: the leading clips marked "hook": true (one move, or several
+    fails followed by Touro's reaction)."""
+    n = 0
+    while n < len(edit["clips"]) and edit["clips"][n].get("hook", False):
+        n += 1
+    return n
 
 
 def has_hook(edit):
-    """Every video with several clips opens with a hook: its first clip, marked "hook": true."""
-    return bool(edit["clips"]) and edit["clips"][0].get("hook", False)
+    """Every video with several clips opens with a hook."""
+    return hook_count(edit) > 0
 
 
 def play_clips(edit):
@@ -42,7 +55,7 @@ def play_clips(edit):
     for clip in edit["clips"]:
         if "intro" in clip:
             clips.append({"src": clip["src"], "start": clip["intro"][0], "end": clip["intro"][1]})
-        clips.append({k: v for k, v in clip.items() if k not in ("intro", "text", "hook", "kick", "kick_at")})
+        clips.append({k: clip[k] for k in PLAY_KEYS if k in clip})
     return clips
 
 
@@ -55,31 +68,73 @@ def edit_cards(edit):
     if edit["type"] != "educational":
         return []
     spans = iter(timeline.segments(play_clips(edit)))
+    hooks = hook_count(edit)
     steps = []
-    if has_hook(edit):  # text from the very first frame: muted scrollers decide in ~1-3 s
-        hook, (_, hook_end) = edit["clips"][0], next(spans)
-        card = {"text": hook.get("text", f"In {len(edit['clips']) - 1} steps"), "in": 0.0, "hit": HOOK_HIT}
+    if hooks:  # text from the very first frame: muted scrollers decide in ~1-3 s; one card spans all hook clips
+        hook, hook_end = edit["clips"][0], [next(spans) for _ in range(hooks)][-1][1]
+        card = {"text": hook.get("text", f"In {len(edit['clips']) - hooks} steps"), "in": 0.0, "hit": HOOK_HIT}
         card["out"] = hook_end - HOOK_GAP
         if "kick" in hook:  # the hook move knocks its card away at the impact (timeline seconds)
             card.update(kick=hook["kick"], out=hook["kick_at"])
         if card["out"] > HOOK_SHRINK:  # a very short hook has no time to sit small
             card["shrink"] = HOOK_SHRINK
         steps.append(card)
-    for n, clip in enumerate(edit["clips"][has_hook(edit) :], 1):
+    for n, clip in enumerate(edit["clips"][hooks:], 1):
         start, end = next(spans)
         move_start = start
         if "intro" in clip:
             move_start, end = next(spans)
-        steps.append(
-            {
-                "text": clip.get("text", f"Step {n}"),
-                "in": start + STEP_IN,
-                "hit": start + STEP_HIT,
-                "out": end - STEP_GAP,
-                "beats": [move_start + PEAK_LEAD],
-            }
-        )
+        card = {
+            "text": clip.get("text", f"Step {n}"),
+            "in": start + STEP_IN,
+            "hit": start + STEP_HIT,
+            "out": end - STEP_GAP,
+            "beats": [move_start + PEAK_LEAD],
+        }
+        if "hand" in clip:  # the card sits away from the raised hand, so it never covers the count
+            card["side"] = "left" if clip["hand"] == "right" else "right"
+        steps.append(card)
     return steps
+
+
+def step_problems(clips, require):
+    """The educational rules on what the footage shows: counts match, nothing repeats, the last
+    step lands. These catch picking the wrong take, which the frames alone make easy to miss."""
+    steps = [c for c in clips if not c.get("hook")]
+    for n, clip in enumerate(steps, 1):
+        intro = clip.get("intro", [0, 0.5])
+        require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
+        require(intro[1] <= clip.get("start", 0), f"finger count (intro) comes before the move: {clip}")
+        require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows in its take): {clip}')
+        require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
+    moves = [c["move"] for c in clips if "move" in c]
+    require(len(moves) == len(set(moves)), f"a move or gesture appears twice: {moves}")
+    if steps:
+        last = steps[-1]
+        require(
+            last.get("end", 0) - last.get("landing", float("inf")) >= LANDING_HOLD - 1e-9,
+            f'the last step ends on a held landing: "landing" (source s) ≥ {LANDING_HOLD} s before "end": {last}',
+        )
+    if all("end" in c for c in clips):
+        limit = MAX_SECONDS + FAIL_HOOK_EXTRA * (len(clips) - len(steps) > 1)
+        total = sum(span[1] - span[0] for span in timeline.segments(play_clips({"clips": clips})))
+        require(total <= limit, f"the video runs {total:.1f} s, over {limit} s")
+
+
+def hook_problems(kind, clips, require):
+    """A video opens with its hook clips, played as the type wants them."""
+    if len(clips) > 1:
+        require(clips[0].get("hook", False), 'a video with several clips opens with a hook (first clip "hook": true)')
+    marks = [c.get("hook", False) for c in clips]
+    require(marks == sorted(marks, reverse=True), "hook clips come first, before every step")
+    require(not any("kick" in c or "kick_at" in c for c in clips[1:]), "only the first hook clip can kick its card")
+    require(all(("kick" in c) == ("kick_at" in c) for c in clips), 'a hook kick needs "kick" and "kick_at"')
+    require(kind == "educational" or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
+    for hook in (c for c in clips if c.get("hook")):
+        if kind == "sequence":
+            require(hook.get("speed", 1) < 1, "a sequence hook plays in slow motion (speed < 1)")
+        if kind == "educational":
+            require(hook.get("speed", 1) == 1, "an educational hook plays at Touro's real speed (no speed change)")
 
 
 def problems(edit):
@@ -104,21 +159,10 @@ def problems(edit):
         require(clip.get("start", 0) < clip.get("end", float("inf")), f"start must be before end: {clip}")
         if kind == "educational":
             require("start" in clip and "end" in clip, f"educational steps are explicit cuts (start, end): {clip}")
-            intro = clip.get("intro", [0, 0.5])
-            require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
-            require(intro[1] <= clip.get("start", 0), f"finger count (intro) comes before the move: {clip}")
     clips = edit.get("clips", [])
-    if len(clips) > 1:
-        require(clips[0].get("hook", False), 'a video with several clips opens with a hook (first clip "hook": true)')
-    require(not any(c.get("hook") for c in clips[1:]), "only the first clip can be the hook")
-    require(not any("kick" in c or "kick_at" in c for c in clips[1:]), "only the hook clip can kick its card")
-    require(all(("kick" in c) == ("kick_at" in c) for c in clips), 'a hook kick needs "kick" and "kick_at"')
-    require(kind == "educational" or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
-    if clips and clips[0].get("hook"):
-        if kind == "sequence":
-            require(clips[0].get("speed", 1) < 1, "a sequence hook plays in slow motion (speed < 1)")
-        if kind == "educational":
-            require(clips[0].get("speed", 1) == 1, "an educational hook plays at Touro's real speed (no speed change)")
+    hook_problems(kind, clips, require)
+    if kind == "educational":
+        step_problems(clips, require)
     if found:
         return found  # card checks below assume a well-formed edit
 

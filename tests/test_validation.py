@@ -39,7 +39,10 @@ def test_good_edit_passes():
         (lambda e: e["clips"][1].update(start=12), "start must be before end"),
         (lambda e: e["clips"][0].pop("hook"), "opens with a hook"),
         (lambda e: e["clips"][0].update(speed=1), "sequence hook plays in slow motion"),
-        (lambda e: e["clips"][1].update(hook=True), "only the first clip"),
+        (
+            lambda e: e["clips"].append({"src": "in/a.mov", "start": 0, "end": 1, "speed": 0.5, "hook": True}),
+            "come first",
+        ),
         (lambda e: e["cards"][0].update(kik="left"), "unknown card keys"),
         (lambda e: e["cards"][0].update(text="talent"), "2..6 words"),
         (lambda e: e["cards"][0].update(hit=0.4), "in < hit < out"),
@@ -77,8 +80,8 @@ def test_educational_cards_are_generated_per_step():
         "output": "out/s.mp4",
         "clips": [
             {"src": "in/a.mov", "start": 4.0, "end": 5.5, "hook": True},
-            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 6.0},
-            {"src": "in/b.mov", "start": 2.0, "end": 5.0, "text": "Step 2 aú"},
+            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 6.0, "count": 1},
+            {"src": "in/b.mov", "start": 2.0, "end": 5.0, "text": "Step 2 aú", "count": 2, "landing": 4.0},
         ],
     }
     steps = models.edit_cards(edit)
@@ -102,7 +105,7 @@ def test_educational_hook_gets_a_first_frame_card_and_steps_get_their_peak_as_be
         "output": "out/s.mp4",
         "clips": [
             {"src": "in/a.mov", "start": 4.0, "end": 6.0, "hook": True},
-            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8},
+            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8, "count": 1, "landing": 5.0},
         ],
     }
     hook_card, step = models.edit_cards(edit)
@@ -119,7 +122,7 @@ def test_educational_hook_keeps_real_speed():
         "output": "out/s.mp4",
         "clips": [
             {"src": "in/a.mov", "start": 4.0, "end": 5.0, "speed": 0.5, "hook": True},
-            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8},
+            {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8, "count": 1, "landing": 5.0},
         ],
     }
     assert any("real speed" in m for m in models.problems(edit))
@@ -130,7 +133,7 @@ def test_educational_hook_move_can_kick_its_card_away():
     edit = {
         "type": "educational",
         "output": "out/s.mp4",
-        "clips": [hook, {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8}],
+        "clips": [hook, {"src": "in/a.mov", "intro": [1.0, 1.8], "start": 3.0, "end": 5.8, "count": 1, "landing": 5.0}],
     }
     hook_card = models.edit_cards(edit)[0]
     assert (hook_card["kick"], hook_card["out"]) == ("right", 1.0), "knocked away at the impact"
@@ -142,3 +145,51 @@ def test_educational_hook_move_can_kick_its_card_away():
     assert any("kick_at" in m for m in models.problems(edit))
     hook.update(kick_at=0.3)  # before the key word has landed
     assert any("in < hit < out" in m for m in models.problems(edit))
+
+
+ARMADA: dict = {
+    "type": "educational",
+    "output": "out/s.mp4",
+    "clips": [
+        {"src": "in/f.mov", "start": 3.3, "end": 5.4, "hook": True, "text": "Not like this", "move": "fail"},
+        {"src": "in/w.mov", "start": 0.1, "end": 2.1, "hook": True, "move": "wag and come here"},
+        {
+            "src": "in/s.mov",
+            "intro": [3.5, 4.3],
+            "start": 4.3,
+            "end": 7.0,
+            "count": 1,
+            "move": "dodge",
+            "hand": "right",
+        },
+        {"src": "in/s.mov", "intro": [8.2, 9.0], "start": 9.0, "end": 11.4, "count": 2, "move": "armada"},
+    ],
+}
+ARMADA["clips"][-1]["landing"] = 10.6
+
+
+def test_a_fail_hook_is_several_clips_under_one_card():
+    hook_card, step1, _ = models.edit_cards(ARMADA)
+    assert hook_card["text"] == "Not like this" and hook_card["out"] == pytest.approx(2.1 + 2.0 - models.HOOK_GAP)
+    assert step1["in"] == pytest.approx(4.1 + models.STEP_IN), "steps start after every hook clip"
+    assert step1["side"] == "left", "the card sits away from the raised hand"
+    assert models.problems(ARMADA) == []
+
+
+@pytest.mark.parametrize(
+    "change, expected",
+    [
+        (lambda c: c[2].update(count=2), 'needs "count": 1'),
+        (lambda c: c[3].update(move="dodge"), "appears twice"),
+        (lambda c: c[3].pop("landing"), "held landing"),
+        (lambda c: c[3].update(landing=11.0), "held landing"),
+        (lambda c: c[2].update(hand="up"), 'hand is "left" or "right"'),
+        (lambda c: c[3].update(end=30.0), "over 27 s"),
+        (lambda c: c[1].update(speed=0.5), "real speed"),
+    ],
+)
+def test_footage_rules_catch_the_wrong_take(change, expected):
+    edit = copy.deepcopy(ARMADA)
+    change(edit["clips"])
+    found = models.problems(edit)
+    assert any(expected in message for message in found), found
