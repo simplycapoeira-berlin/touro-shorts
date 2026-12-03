@@ -2,8 +2,10 @@
   "type": "educational",
   "clips": [
     {"src": "in/IMG_7198.MOV", "start": 12.7, "end": 15.0, "hook": true, "text": "Aú trançado", "move": "aú trançado (hook)"},
-    {"src": "in/IMG_7199.MOV", "start": 22.2, "end": 24.9, "text": "First, an open aú", "move": "open aú"},
-    {"src": "in/IMG_7199.MOV", "start": 41.4, "end": 44.6, "text": "Then, legs together", "move": "aú, legs together"},
+    {"src": "in/IMG_7199.MOV", "start": 7.0, "end": 9.6, "text": "First, a wide base", "move": "wide base"},
+    {"src": "in/IMG_7199.MOV", "start": 13.4, "end": 16.6, "text": "Hand to the floor", "move": "hand to the floor, arm up"},
+    {"src": "in/IMG_7199.MOV", "start": 22.2, "end": 24.9, "text": "Then, an open aú", "move": "open aú"},
+    {"src": "in/IMG_7199.MOV", "start": 41.4, "end": 44.6, "text": "Bring the legs together", "move": "aú, legs together"},
     {"src": "in/IMG_7199.MOV", "start": 58.2, "end": 61.6, "text": "Now cross them: trançado", "move": "aú trançado", "landing": 60.6}
   ],
   "output": "out/au-trancado/261203-au-trancado.mp4",
