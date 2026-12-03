@@ -22,3 +22,5 @@ flip) without stopping for review.
 - **Esquivas** (no counts filmed): fail hook ("Not like this") then the correct move as the
   outro, named: esquiva diagonal (IMG_7181) and esquiva na cadeira (IMG_7179). **Back flip:** not made: the clips show a student's spotted attempts, none a
   full back flip with a held landing (the landing rule).
+- **A count may pair with a cleaner rep** of its move from the same clip (count and move must
+  not overlap): aú trançado step 5 shows the 5 at ~65.6 s, then the cleaner trançado at ~50 s.

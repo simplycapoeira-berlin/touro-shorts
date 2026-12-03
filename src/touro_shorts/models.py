@@ -113,7 +113,8 @@ def step_problems(clips, require):
     for n, clip in enumerate(steps, 1):
         intro = clip.get("intro", [0, 0.5])
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
-        require(intro[1] <= clip.get("start", 0), f"finger count (intro) comes before the move: {clip}")
+        apart = intro[1] <= clip.get("start", 0) or intro[0] >= clip.get("end", 0)  # the move may be a cleaner rep
+        require(apart, f"finger count (intro) and the move must not overlap: {clip}")
         require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
         require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
     moves = [c["move"] for c in clips if "move" in c]

@@ -6,7 +6,7 @@
     {"src": "in/IMG_7199.MOV", "intro": [11.2, 12.0], "start": 13.4, "end": 16.1, "count": 2, "move": "hand to the floor, arm up", "hand": "right"},
     {"src": "in/IMG_7199.MOV", "intro": [19.4, 20.2], "start": 22.2, "end": 24.9, "count": 3, "move": "open aú", "hand": "right"},
     {"src": "in/IMG_7199.MOV", "intro": [33.0, 33.8], "start": 41.4, "end": 44.4, "count": 4, "move": "aú, legs together", "hand": "right"},
-    {"src": "in/IMG_7199.MOV", "intro": [65.3, 66.1], "start": 68.2, "end": 71.3, "count": 5, "move": "aú trançado", "hand": "right", "landing": 70.4},
+    {"src": "in/IMG_7199.MOV", "intro": [65.3, 66.1], "start": 49.2, "end": 52.5, "count": 5, "move": "aú trançado", "hand": "right", "landing": 51.8},
     {"src": "in/IMG_7198.MOV", "start": 12.7, "end": 15.0, "outro": true, "text": "Aú trançado", "move": "aú trançado, the full move"}
   ],
   "output": "out/au-trancado/261203-au-trancado.mp4",
