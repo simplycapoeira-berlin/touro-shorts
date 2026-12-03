@@ -127,8 +127,8 @@ the same video. So each type below is a recipe with no free choices left except 
 
 ### `educational`: step-by-step techniques
 
-- **Input:** one clip per technique, filmed as "stand and **show the step number with the
-  fingers**, show the move, return".
+- **Always the same shape:** hook (or fail hook) → every step Touro counts with his fingers (any
+  number, not only 5) → the full move as `outro`. Never another structure; find every count.
 - **Hook:** the video opens with the most impressive move of the material (usually the last
   step's acrobatic move) at **real speed**, never slowed. It starts mid-action, with the move's
   peak at ~1 s, then ~1 s of landing (~2 s). From the first frame, a card shows the movement's
@@ -145,8 +145,8 @@ the same video. So each type below is a recipe with no free choices left except 
   - **Last step:** the take with the best landing, held ≥ 0.7 s after it lands (`landing`).
   - Everything else (standing, walking into position) is dropped. It's silent.
 - **Text:** generated, not hand-timed.
-  - Each step opens with a card: kicker "STEP", key word = the step number. A step filmed
-    without a count is named instead (`text`), and its card snaps small like the hook's.
+  - Each step opens with a card: kicker "STEP", key word = the step number. The outro shows
+    the move's name; a kick knocks it off, else it snaps small like the hook's.
   - The card lands 0.6 s into the step, while the fingers are up, so the number and the hand
     say the same thing. On the move's peak the number pops (an automatic beat). It leaves 0.35 s before the step ends.
   - Cards alternate left/right; a step's `hand` (the raised hand's side) puts it opposite.

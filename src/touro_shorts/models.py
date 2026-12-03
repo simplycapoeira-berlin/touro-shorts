@@ -86,6 +86,8 @@ def edit_cards(edit):
             card = {"text": clip["text"], "in": start, "hit": start + HOOK_HIT, "out": end - HOOK_GAP}
             if "kick" in clip:
                 card.update(kick=clip["kick"], out=start + clip["kick_at"])
+            if card["out"] > start + HOOK_SHRINK + STEP_GAP:  # held long (no early kick): snap small like the hook
+                card["shrink"] = start + HOOK_SHRINK
             steps.append(card)
             continue
         move_start = start
@@ -98,8 +100,6 @@ def edit_cards(edit):
             "out": end - STEP_GAP,
             "beats": [move_start + PEAK_LEAD],
         }
-        if "intro" not in clip and "text" in clip:  # a named step holds long: like the hook, snap small
-            card["shrink"] = start + HOOK_SHRINK
         if "hand" in clip:  # the card sits away from the raised hand, so it never covers the count
             card["side"] = "left" if clip["hand"] == "right" else "right"
         steps.append(card)
@@ -114,8 +114,7 @@ def step_problems(clips, require):
         intro = clip.get("intro", [0, 0.5])
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
         require(intro[1] <= clip.get("start", 0), f"finger count (intro) comes before the move: {clip}")
-        named = "intro" not in clip and "text" in clip  # a step without a finger count is named instead
-        require(named or clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
+        require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
         require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
     moves = [c["move"] for c in clips if "move" in c]
     require(len(moves) == len(set(moves)), f"a move or gesture appears twice: {moves}")

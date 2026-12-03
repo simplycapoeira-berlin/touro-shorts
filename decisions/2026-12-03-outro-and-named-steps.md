@@ -1,4 +1,4 @@
-# outro clip, and named steps without a finger count
+# outro clip: the full move closes every step video
 
 - **Date:** 2026-12-03
 - **Requested by:** project owner
@@ -16,9 +16,9 @@ flip) without stopping for review.
   and its `kick`/`kick_at` (seconds into the clip) knock the card away, as the hook does. The
   armada edits end on IMG_7193 with "Like this: armada" (a card needs two words; it answers the
   opening "Not like this"). The length limit gains 3 s with an outro (`OUTRO_EXTRA`).
-- **Named steps:** footage without finger counts (IMG_7181 esquivas, IMG_7199 aú practice)
-  can still be taught: a step without `intro` needs `text` instead of `count`. Its card holds
-  the whole step, so it snaps small after 1.3 s like the hook card, keeping the face clear.
-- **Esquivas:** one video per esquiva, each opening on its wrong take: esquiva diagonal
-  (IMG_7181) and esquiva na cadeira (IMG_7179). The step card shows the name. **Back flip:** not made: the clips show a student's spotted attempts, none a
+- **No named steps.** Steps are always Touro's finger counts (owner, 2026-12-03: "keep our
+  style"). Aú trançado: IMG_7199 counts 1-5 (~4.0, 11.5, 19.8, 33.3, 65.6 s); IMG_7198's
+  trançado is the outro. An outro held longer than the hook snaps small like the hook card.
+- **Esquivas** (no counts filmed): fail hook ("Not like this") then the correct move as the
+  outro, named: esquiva diagonal (IMG_7181) and esquiva na cadeira (IMG_7179). **Back flip:** not made: the clips show a student's spotted attempts, none a
   full back flip with a held landing (the landing rule).

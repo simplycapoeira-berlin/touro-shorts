@@ -31,6 +31,7 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    cuts and cards following STYLE.md §8. In a sequence, timeline time = hook length + (source
    time − body start). In an educational edit, write what you saw on the frames: each step's
    `count`, `move` and `hand`, and the last step's `landing` (pick the take that lands best).
+   Keep the shape: hook → counted steps → full move (`outro`). Missing counts? Look closer.
 4. **Check it:** `uv run pytest` validates every edit.
 5. **Render:** `uv run touro-shorts render edits/<project>/<file>.json` prints the new version
    (`out/<project>/<name>-v<n>.mp4`), or "unchanged".
