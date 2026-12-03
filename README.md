@@ -46,8 +46,8 @@ mkdir -p in out   # raw clips go in in/, renders in out/; both stay on your mach
 
 ```bash
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
-cp edits/261120-sequence.json edits/<yymmdd>-<name>.json  # start from an edit of the same type
-uv run touro-shorts render edits/<yymmdd>-<name>.json   # -> out/<name>-v<n>.mp4
+cp edits/talent-practice/261120-sequence.json edits/<project>/<yymmdd>-<name>.json  # one folder per video
+uv run touro-shorts render edits/<project>/<yymmdd>-<name>.json   # -> out/<project>/<name>-v<n>.mp4
 ```
 
 Every render is a new version (`-v1`, `-v2`, …). Nothing is overwritten, and a render identical
@@ -81,7 +81,7 @@ rule is listed at once:
   - A multi-clip video opens with a hook: the leading clips marked `"hook": true`.
   - `intro` [start, end] plays a second cut of the same source first (an educational step's
     finger count). `text` names a step, or on a hook its card. In an educational hook,
-    `kick` (`left`/`right`) and `kick_at` (timeline seconds) let the move knock that card away.
+    `kick`/`kick_at` (s into the clip) let the move knock that card away; so can an `outro`.
   - Educational footage facts, all checked: `count`, `move`, `hand`, `landing` ([§8](STYLE.md)).
   - Paths are repo-relative (`in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
 - **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
@@ -98,8 +98,8 @@ rule is listed at once:
 Only when you are done, and only on request:
 
 ```bash
-uv run touro-shorts clean edits/<file>.json [n]              # keep version n (default: latest), delete the others
-uv run touro-shorts archive edits/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
+uv run touro-shorts clean edits/<project>/<file>.json [n]            # keep version n (default: latest), delete the others
+uv run touro-shorts archive edits/<project>/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
 ```
 
 `archive` writes `<folder>/<edit name>/` and checks every copy with sha256 (`manifest.json`). It

@@ -27,13 +27,14 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    `ffmpeg -ss <t> -t 2.4 -i <clip> -vf "fps=10,scale=108:-2,tile=24x1" -frames:v 1 sheet.png`.
    Note when the upper band is clear and which way each kick sweeps. For a finger count, use a
    zoomed crop of the upper body (`crop=900:900:600:750` on 2160×3840 iPhone footage).
-3. **Write the edit** in `edits/<yymmdd>-<name>.json`, copied from one of the same type, with
+3. **Write the edit** in `edits/<project>/<yymmdd>-<name>.json` (one folder per video), with
    cuts and cards following STYLE.md §8. In a sequence, timeline time = hook length + (source
    time − body start). In an educational edit, write what you saw on the frames: each step's
    `count`, `move` and `hand`, and the last step's `landing` (pick the take that lands best).
+   Keep the shape: hook → counted steps → full move (`outro`). Missing counts? Look closer.
 4. **Check it:** `uv run pytest` validates every edit.
-5. **Render:** `uv run touro-shorts render edits/<file>.json` prints the new version
-   (`out/<name>-v<n>.mp4`), or "unchanged".
+5. **Render:** `uv run touro-shorts render edits/<project>/<file>.json` prints the new version
+   (`out/<project>/<name>-v<n>.mp4`), or "unchanged".
 6. **Look at it.** Extract frames at `in`, `hit`, mid-hold and the exit or kick impact (cropped
    to the top 1100 px, stacked with `hstack`). Check:
    - no letter collisions;

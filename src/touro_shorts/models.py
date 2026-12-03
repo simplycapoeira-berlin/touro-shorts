@@ -26,10 +26,11 @@ HOOK_HIT, HOOK_GAP = 0.5, 0.3  # educational hook card: lands by 0.5 s, gone as 
 HOOK_SHRINK = 1.3  # then snaps small into its corner, so the hook move (and the face) stay clear
 LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the video ends on a held stance
 MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
+OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
 
 EDIT_KEYS = {"type", "clips", "output", "brightness", "cards"}
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
-CLIP_KEYS |= {"move", "count", "landing", "hand"}  # what the footage shows, checked by `step_problems`
+CLIP_KEYS |= {"move", "count", "landing", "hand", "outro"}  # what the footage shows, checked by `step_problems`
 CARD_KEYS = {"text", "in", "hit", "out", "kick", "shrink", "beats", "side"}
 PLAY_KEYS = ("src", "start", "end", "speed")
 
@@ -74,13 +75,21 @@ def edit_cards(edit):
         hook, hook_end = edit["clips"][0], [next(spans) for _ in range(hooks)][-1][1]
         card = {"text": hook.get("text", f"In {len(edit['clips']) - hooks} steps"), "in": 0.0, "hit": HOOK_HIT}
         card["out"] = hook_end - HOOK_GAP
-        if "kick" in hook:  # the hook move knocks its card away at the impact (timeline seconds)
+        if "kick" in hook:  # the hook move knocks its card away at the impact (seconds into the clip)
             card.update(kick=hook["kick"], out=hook["kick_at"])
         if card["out"] > HOOK_SHRINK:  # a very short hook has no time to sit small
             card["shrink"] = HOOK_SHRINK
         steps.append(card)
     for n, clip in enumerate(edit["clips"][hooks:], 1):
         start, end = next(spans)
+        if clip.get("outro"):  # the closing move shows the name once more, and its kick knocks it away
+            card = {"text": clip["text"], "in": start, "hit": start + HOOK_HIT, "out": end - HOOK_GAP}
+            if "kick" in clip:
+                card.update(kick=clip["kick"], out=start + clip["kick_at"])
+            if card["out"] > start + HOOK_SHRINK + STEP_GAP:  # held long (no early kick): snap small like the hook
+                card["shrink"] = start + HOOK_SHRINK
+            steps.append(card)
+            continue
         move_start = start
         if "intro" in clip:
             move_start, end = next(spans)
@@ -100,12 +109,13 @@ def edit_cards(edit):
 def step_problems(clips, require):
     """The educational rules on what the footage shows: counts match, nothing repeats, the last
     step lands. These catch picking the wrong take, which the frames alone make easy to miss."""
-    steps = [c for c in clips if not c.get("hook")]
+    steps = [c for c in clips if not c.get("hook") and not c.get("outro")]
     for n, clip in enumerate(steps, 1):
         intro = clip.get("intro", [0, 0.5])
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
-        require(intro[1] <= clip.get("start", 0), f"finger count (intro) comes before the move: {clip}")
-        require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows in its take): {clip}')
+        apart = intro[1] <= clip.get("start", 0) or intro[0] >= clip.get("end", 0)  # the move may be a cleaner rep
+        require(apart, f"finger count (intro) and the move must not overlap: {clip}")
+        require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
         require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
     moves = [c["move"] for c in clips if "move" in c]
     require(len(moves) == len(set(moves)), f"a move or gesture appears twice: {moves}")
@@ -116,7 +126,8 @@ def step_problems(clips, require):
             f'the last step ends on a held landing: "landing" (source s) ≥ {LANDING_HOLD} s before "end": {last}',
         )
     if all("end" in c for c in clips):
-        limit = MAX_SECONDS + FAIL_HOOK_EXTRA * (len(clips) - len(steps) > 1)
+        hooks = sum(1 for c in clips if c.get("hook"))
+        limit = MAX_SECONDS + FAIL_HOOK_EXTRA * (hooks > 1) + OUTRO_EXTRA * any(c.get("outro") for c in clips)
         total = sum(span[1] - span[0] for span in timeline.segments(play_clips({"clips": clips})))
         require(total <= limit, f"the video runs {total:.1f} s, over {limit} s")
 
@@ -127,7 +138,11 @@ def hook_problems(kind, clips, require):
         require(clips[0].get("hook", False), 'a video with several clips opens with a hook (first clip "hook": true)')
     marks = [c.get("hook", False) for c in clips]
     require(marks == sorted(marks, reverse=True), "hook clips come first, before every step")
-    require(not any("kick" in c or "kick_at" in c for c in clips[1:]), "only the first hook clip can kick its card")
+    kickers = [c for c in clips[1:] if not c.get("outro")]
+    require(not any("kick" in c or "kick_at" in c for c in kickers), "only the first hook clip or the outro can kick")
+    outros = [c.get("outro", False) for c in clips]
+    require(outros == sorted(outros) and sum(outros) <= 1, "one outro at most, and it is the last clip")
+    require(all("text" in c for c in clips if c.get("outro")), 'an outro shows a card: give it "text"')
     require(all(("kick" in c) == ("kick_at" in c) for c in clips), 'a hook kick needs "kick" and "kick_at"')
     require(kind == "educational" or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
     for hook in (c for c in clips if c.get("hook")):

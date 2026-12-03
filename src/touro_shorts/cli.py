@@ -2,7 +2,7 @@
 
 Usage:
     touro-shorts peaks <clip>                  # strongest motion moments, to time cuts and cards
-    touro-shorts render <edit.json>            # render a new version: out/<name>-v<n>.mp4
+    touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
 

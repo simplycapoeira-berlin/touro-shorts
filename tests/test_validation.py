@@ -193,3 +193,16 @@ def test_footage_rules_catch_the_wrong_take(change, expected):
     change(edit["clips"])
     found = models.problems(edit)
     assert any(expected in message for message in found), found
+
+
+def test_an_outro_shows_the_name_and_its_kick_knocks_it_away():
+    edit = copy.deepcopy(ARMADA)
+    outro = {"src": "in/o.mov", "start": 2.6, "end": 5.6, "outro": True, "text": "Like this: armada"}
+    edit["clips"].append(dict(outro, kick="right", kick_at=1.3, move="armada, closing"))
+    *_, last_step, card = models.edit_cards(edit)
+    assert card["text"] == "Like this: armada" and card["kick"] == "right"
+    assert card["out"] == pytest.approx(card["in"] + 1.3), "kick_at counts from the outro's own start"
+    assert "beats" not in card and last_step["text"] == "Step 2"
+    assert models.problems(edit) == []
+    edit["clips"].insert(2, edit["clips"].pop())
+    assert any("last clip" in m for m in models.problems(edit))
