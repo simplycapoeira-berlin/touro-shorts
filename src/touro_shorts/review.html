@@ -22,6 +22,14 @@
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
   .card { background: #fff; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
   .card.keep { border-color: var(--green); } .card.reject { border-color: var(--red); opacity: .72; }
+  .player { position: relative; }
+  .player .play { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; border: 0; background: rgba(17,17,17,.7); color: #fff; font-size: 22px; opacity: 0; transition: opacity .15s; }
+  .player .play::before { content: "❚❚"; }
+  .player.paused .play { opacity: 1; }
+  .player.paused .play::before { content: "▶"; padding-left: 4px; }
+  .player:hover .play, .player .play:focus-visible { opacity: 1; }
+  .play:focus-visible, .chip:focus-visible, .card button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  #shown { margin-left: auto; font-size: 13px; }
   .card video { width: 100%; aspect-ratio: 9 / 16; max-height: 360px; background: #000; display: block; object-fit: contain; cursor: pointer; }
   .meta { padding: 8px 10px; display: grid; gap: 6px; }
   .src { font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
@@ -46,6 +54,8 @@
   .trim input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; border: 0; padding: 0; }
   .trim input[type=range]::-webkit-slider-runnable-track { height: 28px; background: none; }
   .trim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 26px; margin-top: 1px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); cursor: ew-resize; }
+  .trim input[type=range]::-moz-range-track { background: none; border: 0; }
+  .trim input[type=range]::-moz-range-progress { background: none; }
   .trim input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 26px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; cursor: ew-resize; }
   .trim input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--yellow); }
   .trim .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -66,12 +76,14 @@
   <span class="stat" id="agree"></span>
   <span id="saved">Loading…</span>
 </header>
+<div class="bars">
 <div class="bar" id="labels"><span>Shows</span></div>
 <div class="bar" id="verdicts"><span>Review</span></div>
 <div class="bar" id="clips"><span>Clip</span></div>
-<div class="bar" id="order"><span>Order</span></div>
+<div class="bar" id="order"><span>Order</span><strong id="shown" aria-live="polite"></strong></div>
+</div>
 <main>
-  <section id="grid" aria-live="polite"></section>
+  <section id="grid"></section>
   <aside>
     <h2>Lessons</h2>
     <p>What to avoid in every shoot. Claude reads these before labelling new clips and flags matching shots.</p>
@@ -82,7 +94,9 @@
 <script>
 const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", talk: "talk", rest: "rest"};
 const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
-let state, filter = {label: "all", verdict: "all", clip: "all", order: "clip"}, timer;
+const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
+const MARGIN = 5, MIN_LENGTH = 0.3;  // the trim bar shows 5 s of the clip on each side, so a segment can grow
+let state, filter = {label: "all", verdict: "all", clip: "all", order: "clip"};
 
 const $ = (sel, root = document) => root.querySelector(sel);
 function el(tag, props = {}, ...kids) {
@@ -93,27 +107,41 @@ function el(tag, props = {}, ...kids) {
 }
 const name = src => src.split("/").pop().replace(/\.\w+$/, "");
 const t = x => Number(x).toFixed(1);
+const today = () => new Date().toISOString().slice(0, 10);
 
 async function load() {
-  state = await (await fetch("/data")).json();
+  try {
+    state = await (await fetch("/data", {cache: "no-store"})).json();
+  } catch {
+    return status("Can't reach the review server: is touro-shorts review still running?", true);
+  }
   $("#shoot").textContent = state.annotations.shoot;
-  $("#saved").textContent = "All changes saved";
+  status("All changes saved");
   chips();
   draw();
 }
 
+// Saving: every change is sent after a short pause, one request at a time, so saves never overtake each other.
+let pending, sending = Promise.resolve();
+function status(text, error = false) {
+  $("#saved").textContent = text.length > 120 ? text.slice(0, 120) + "…" : text;
+  $("#saved").title = text;
+  $("#saved").className = error ? "error" : "";
+}
 function save() {
-  $("#saved").textContent = "Saving…";
-  $("#saved").className = "";
-  clearTimeout(timer);
-  timer = setTimeout(async () => {
-    const r = await fetch("/data", {method: "POST", body: JSON.stringify(state)});
-    const why = r.ok ? "" : (await r.text()).split("\n")[0];
-    $("#saved").textContent = r.ok ? "All changes saved" : "Not saved: " + (why.length > 120 ? why.slice(0, 120) + "…" : why);
-    $("#saved").title = why;
-    $("#saved").className = r.ok ? "" : "error";
-  }, 300);
+  status("Saving…");
+  clearTimeout(pending);
+  pending = setTimeout(() => { sending = sending.then(send); }, 300);
   stats();
+}
+async function send() {
+  try {
+    const r = await fetch("/data", {method: "POST", body: JSON.stringify(state)});
+    if (r.ok) status("All changes saved · " + new Date().toLocaleTimeString());
+    else status("Not saved: " + (await r.text()).split("\n")[0], true);
+  } catch {
+    status("Not saved: the review server is not reachable", true);
+  }
 }
 
 function chips() {
@@ -149,56 +177,87 @@ function shown(s) {
     && (filter.clip === "all" || s.src === filter.clip);
 }
 
-const watch = new IntersectionObserver(entries => entries.forEach(e => {
-  if (e.isIntersecting && !e.target.src) e.target.src = e.target.dataset.src;
-}), {rootMargin: "400px"});
+// Videos load only near the screen, and a removed video lets go of its download at once: browsers allow
+// only a few connections per site, and videos that keep theirs block every other video and every save.
+const watch = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) attach(e.target); }), {rootMargin: "300px"});
+const attach = video => { if (!video.getAttribute("src")) video.src = video.dataset.src; };
+function release(video) {
+  watch.unobserve(video);
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+}
 
 function draw() {
   const grid = $("#grid");
-  grid.replaceChildren();
+  grid.querySelectorAll("video").forEach(release);
   const quality = s => s.score ?? s.estimate ?? 0;  // the user's score wins over Claude's estimate
   const segs = state.annotations.segments.filter(shown);
   if (filter.order === "best") segs.sort((a, b) => quality(b) - quality(a));
   if (filter.order === "unrated") segs.sort((a, b) => !!a.score - !!b.score);
+  grid.replaceChildren(...segs.map(s => card(s)));
   if (!segs.length) grid.append(el("p", {className: "empty", textContent: "Nothing matches these filters."}));
-  segs.forEach(s => grid.append(card(s)));
+  $("#shown").textContent = `Showing ${segs.length} of ${state.annotations.segments.length}`;
+  const top = $("main").offsetTop - $("header").offsetHeight;  // new results start at the top of the grid
+  if (window.scrollY > top) window.scrollTo({top});
   stats();
 }
 
-function card(s) {
-  const c = el("article", {className: "card " + (s.verdict ?? "")});
-  const video = el("video", {muted: true, playsInline: true, preload: "metadata", title: "Click to play or pause"});
-  video.dataset.src = `/clip/${encodeURIComponent(s.src)}#t=${s.start},${s.end}`;
-  video.onclick = () => { if (video.paused) { if (video.currentTime < s.start || video.currentTime >= s.end) video.currentTime = s.start; video.play(); } else video.pause(); };
-  video.ontimeupdate = () => { if (!video.paused && video.currentTime >= s.end) video.currentTime = s.start; };  // loop inside the segment
-  watch.observe(video);
+// One card changed: rebuild only that card, keeping its video (no reload, no lost scroll position).
+function refresh(c, s) { c.replaceWith(card(s, c.querySelector(".player"))); }
 
+function player(s) {
+  const video = el("video", {muted: true, defaultMuted: true, playsInline: true, preload: "metadata"});
+  video.dataset.src = `/clip/${encodeURIComponent(s.src)}`;
+  const button = el("button", {type: "button", className: "play", "aria-label": "Play the segment"});
+  const box = el("div", {className: "player paused"}, video, button);
+  box.segment = s;
+  const toggle = () => {
+    attach(video);
+    if (!video.paused) return video.pause();
+    if (video.currentTime < s.start || video.currentTime >= s.end) video.currentTime = s.start;
+    video.play().catch(() => {});
+  };
+  video.onclick = button.onclick = toggle;
+  video.onplay = () => { box.classList.remove("paused"); button.setAttribute("aria-label", "Pause"); };
+  video.onpause = () => { box.classList.add("paused"); button.setAttribute("aria-label", "Play the segment"); };
+  video.onloadedmetadata = () => { video.currentTime = s.start; };  // show the segment's first frame
+  video.ontimeupdate = () => { if (!video.paused && video.currentTime >= box.segment.end) video.currentTime = box.segment.start; };
+  watch.observe(video);
+  return box;
+}
+
+function card(s, box = player(s)) {
+  const c = el("article", {className: "card " + (s.verdict ?? "")});
+  const video = box.querySelector("video");
   const head = el("div", {className: "src"}, name(s.src), el("small", {textContent: `${t(s.start)}–${t(s.end)} s`}));
   const meta = el("div", {className: "meta"}, head);
   if (s.suggest) meta.append(el("div", {className: "suggest", textContent: `Claude suggests ${s.suggest}${s.flags?.length ? ": " + s.flags.join("; ") : ""}`}));
 
   const label = el("select", {"aria-label": "What it shows"});
   for (const [v, text] of Object.entries(LABELS)) label.append(el("option", {value: v, textContent: text, selected: (s.label ?? "") === v}));
-  label.onchange = () => { s.label = label.value; if (s.label !== "count") delete s.count; save(); draw(); };
+  label.onchange = () => {
+    s.label = label.value;
+    if (s.label === "count") s.count ??= 1; else delete s.count;
+    save(); refresh(c, s);
+  };
   const row = el("div", {className: "row"}, label);
   if (s.label === "count") {
-    const n = el("input", {type: "number", min: 1, max: 10, value: s.count ?? "", "aria-label": "Number shown"});
-    n.onchange = () => { s.count = parseInt(n.value, 10); save(); };
+    const n = el("input", {type: "number", min: 1, max: 10, value: s.count ?? 1, "aria-label": "Number Touro shows"});
+    n.onchange = () => { const v = parseInt(n.value, 10); if (v >= 1) { s.count = v; save(); } else n.value = s.count; };
     n.style.flex = "0 0 56px";
     row.append(n);
   }
   meta.append(row);
   if (s.label === "move" || s.label === "fail") meta.append(text(s, "move", "Which move"));
-
-  meta.append(stars(s));
-  meta.append(slider(s, video, head.querySelector("small")));
+  meta.append(stars(s), slider(s, video, head.querySelector("small")));
 
   const keep = el("button", {className: "keep", type: "button", textContent: "Keep"});
   const reject = el("button", {className: "reject", type: "button", textContent: "Reject"});
   keep.setAttribute("aria-pressed", s.verdict === "keep");
   reject.setAttribute("aria-pressed", s.verdict === "reject");
-  keep.onclick = () => verdict(s, "keep");
-  reject.onclick = () => verdict(s, "reject");
+  keep.onclick = () => verdict(c, s, "keep");
+  reject.onclick = () => verdict(c, s, "reject");
   meta.append(el("div", {className: "row"}, keep, reject));
 
   if (s.verdict === "reject") {
@@ -208,22 +267,21 @@ function card(s) {
     meta.append(el("div", {className: "row"}, reason), el("label", {className: "teach"}, teach, "Avoid this in every shoot"));
   }
   meta.append(text(s, "note", "Directions for Claude", true));
-  c.append(video, meta);
+  c.append(box, meta);
+  c.dataset.example = example(s);
   return c;
 }
 
 function text(s, key, placeholder, area = false) {
   const input = el(area ? "textarea" : "input", {value: s[key] ?? "", placeholder, "aria-label": placeholder});
-  input.oninput = () => { if (input.value) s[key] = input.value; else delete s[key]; if (key === "reason") relearn(s); save(); };
+  input.oninput = () => { if (input.value.trim()) s[key] = input.value; else delete s[key]; if (key === "reason") relearn(s); save(); };
   return input;
 }
-
-const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
 
 function stars(s) {
   const row = el("div", {className: "stars", role: "radiogroup", "aria-label": "Take quality"});
   for (let n = 1; n <= 5; n++) {
-    const b = el("button", {type: "button", textContent: "★", title: `${n}: ${QUALITY[n]}`, className: n <= (s.score ?? 0) ? "on" : ""});
+    const b = el("button", {type: "button", textContent: "★", title: `${n}: ${QUALITY[n]} (click again to clear)`, className: n <= (s.score ?? 0) ? "on" : ""});
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", s.score === n);
     b.setAttribute("aria-label", `${n} of 5: ${QUALITY[n]}`);
@@ -234,17 +292,15 @@ function stars(s) {
   return row;
 }
 
-const MARGIN = 5, MIN_LENGTH = 0.3;  // the bar shows 5 s of the clip on each side, so a segment can grow
-
 function slider(s, video, times) {
   const box = el("div", {className: "trim"});
   const fill = el("div", {className: "fill"});
   const lo = el("input", {type: "range", step: 0.1, "aria-label": "Segment start (seconds)"});
   const hi = el("input", {type: "range", step: 0.1, "aria-label": "Segment end (seconds)"});
   const ends = el("div", {className: "ends"});
-  let length = Infinity;  // the clip's duration, once the video knows it
+  const length = () => (video.duration > 0 ? video.duration : Infinity);
   const layout = () => {  // re-centre the bar's window on the segment
-    const min = Math.max(0, s.start - MARGIN), max = Math.min(length, s.end + MARGIN);
+    const min = Math.max(0, s.start - MARGIN), max = Math.min(length(), s.end + MARGIN);
     for (const r of [lo, hi]) { r.min = min; r.max = max; }
     lo.value = s.start; hi.value = s.end;
     ends.replaceChildren(el("span", {textContent: t(min) + " s"}), el("span", {textContent: t(max) + " s"}));
@@ -260,40 +316,44 @@ function slider(s, video, times) {
     let v = Math.round(parseFloat(input.value) * 10) / 10;
     v = edge === "start" ? Math.min(v, s.end - MIN_LENGTH) : Math.max(v, s.start + MIN_LENGTH);
     input.value = s[edge] = v;
+    attach(video);
     video.pause();
-    if (video.src) video.currentTime = v;  // show the frame under the handle while dragging
+    video.currentTime = v;  // show the frame under the handle while dragging
     paint();
   };
   lo.oninput = move(lo, "start");
   hi.oninput = move(hi, "end");
   lo.onchange = hi.onchange = () => { save(); layout(); };
-  video.addEventListener("loadedmetadata", () => { length = video.duration; layout(); });
+  video.addEventListener("loadedmetadata", layout);
   layout();
   box.append(el("div", {className: "track"}, fill, lo, hi), ends);
   return box;
 }
 
-function verdict(s, v) {
-  s.verdict = s.verdict === v ? undefined : v;
+function verdict(c, s, v) {
+  if (s.verdict === v) delete s.verdict; else s.verdict = v;
   if (s.verdict !== "reject") { unlearn(s); delete s.reason; }
-  if (!s.verdict) delete s.verdict;
-  save(); draw();
+  save(); refresh(c, s);
 }
 
 const example = s => `${s.src}@${t(s.start)}`;
 const lessonFor = s => state.lessons.findIndex(l => l.example === example(s));
 function learn(s) {
-  if (lessonFor(s) < 0) state.lessons.push({rule: s.reason || "avoid shots like this", example: example(s), date: new Date().toISOString().slice(0, 10)});
+  if (lessonFor(s) < 0) state.lessons.push({rule: s.reason?.trim() || "avoid shots like this", example: example(s), date: today()});
   save();
 }
 function unlearn(s) { const i = lessonFor(s); if (i >= 0) { state.lessons.splice(i, 1); save(); } }
-function relearn(s) { const i = lessonFor(s); if (i >= 0) state.lessons[i].rule = s.reason || "avoid shots like this"; }
+function relearn(s) { const i = lessonFor(s); if (i >= 0) state.lessons[i].rule = s.reason?.trim() || "avoid shots like this"; }
 
 function drawLessons() {
-  const list = $("#lessons");
-  list.replaceChildren(...state.lessons.map((l, i) => {
+  $("#lessons").replaceChildren(...state.lessons.map(l => {
     const drop = el("button", {type: "button", textContent: "×", title: "Forget this lesson", "aria-label": "Forget " + l.rule});
-    drop.onclick = () => { state.lessons.splice(i, 1); save(); draw(); };
+    drop.onclick = () => {
+      state.lessons.splice(state.lessons.indexOf(l), 1);
+      save();
+      const c = l.example && [...document.querySelectorAll("article")].find(a => a.dataset.example === l.example);
+      if (c) refresh(c, c.querySelector(".player").segment);  // untick its "avoid" box
+    };
     return el("li", {}, l.rule, l.example ? el("small", {textContent: ` (${name(l.example.split("@")[0])})`}) : "", drop);
   }));
 }
@@ -301,7 +361,7 @@ function drawLessons() {
 $("#add-lesson").onsubmit = e => {
   e.preventDefault();
   const rule = e.target.rule.value.trim();
-  if (rule) { state.lessons.push({rule, date: new Date().toISOString().slice(0, 10)}); e.target.reset(); save(); }
+  if (rule) { state.lessons.push({rule, date: today()}); e.target.reset(); save(); }
 };
 load();
 </script>

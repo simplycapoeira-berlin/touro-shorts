@@ -4,6 +4,7 @@ clips in place and saves every change straight into the annotation files; nothin
 
 import json
 import re
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
@@ -12,18 +13,44 @@ from urllib.parse import unquote
 from . import annotations, timeline
 
 PAGE = resources.files(__package__) / "review.html"
-CHUNK = 8 << 20  # bytes per range response: the browser asks again for more, seeking stays fast
+CHUNK = 512 << 10  # bytes per range response: small, so every response finishes and frees its connection
+# (Firefox stops reading a video once it has a frame; a big response would hold one of its 6 connections)
+
+
+PREVIEWS = Path("out/previews")
+PREVIEW_W = 480  # sharp in a card, light enough for many players at once
+
+
+def preview(src):
+    """A small H.264 copy of a clip with the same timeline, made once: iPhone 4K HEVC doesn't play in
+    every browser (Firefox), and a page of 4K players is too heavy anyway. Keyed by size, so a changed
+    source gets a new preview."""
+    file = timeline.source(src)
+    dst = PREVIEWS / f"{file.stem}-{file.stat().st_size}.mp4"
+    if dst.exists():
+        return dst
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".part.mp4")
+    video = ["-vf", f"scale={PREVIEW_W}:-2,fps=30", "-g", "15", "-an", "-movflags", "+faststart"]  # key every 0.5 s
+    hardware, portable = ["-c:v", "h264_videotoolbox", "-b:v", "2500k"], ["-c:v", "libx264", "-crf", "26"]
+    for encoder in (hardware, portable):
+        done = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(file), *video, *encoder, str(tmp)])
+        if done.returncode == 0:  # the hardware encoder (macOS) first, else the portable one
+            return tmp.replace(dst)
+    return file  # no preview: the original still plays in some browsers
 
 
 class Review(BaseHTTPRequestHandler):
     path_: Path  # the annotation file (`path` is taken: it is the request path), set by `handler`
+    clips: dict  # src -> the file served for it; only these are ever served
 
     def log_message(self, *args):  # quiet: the terminal shows the address, not every request
         pass
 
     def reply(self, code, body, kind, headers=()):
         self.send_response(code)
-        for header in [("Content-Type", kind), ("Content-Length", str(len(body))), *headers]:
+        no_store = ("Cache-Control", "no-store")  # a reload always shows the saved state
+        for header in [("Content-Type", kind), ("Content-Length", str(len(body))), no_store, *headers]:
             self.send_header(*header)
         self.end_headers()
         try:
@@ -51,9 +78,9 @@ class Review(BaseHTTPRequestHandler):
         self.reply(200, b"saved", "text/plain")
 
     def clip(self, src):
-        if src not in {s["src"] for s in annotations.load(self.path_)["segments"]}:
+        if src not in self.clips:
             return self.reply(404, b"not a clip of this shoot", "text/plain")  # never serve other files
-        file = timeline.source(src)
+        file = self.clips[src]
         size = file.stat().st_size
         asked = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
         start = int(asked[1]) if asked else 0
@@ -65,11 +92,18 @@ class Review(BaseHTTPRequestHandler):
         self.reply(206, body, "video/mp4", ranges)  # iPhone .MOV is MP4-compatible; browsers play it as such
 
 
-def handler(path):
-    return type("Review", (Review,), {"path_": path})
+def handler(path, clips=None):
+    srcs = {s["src"] for s in annotations.load(path)["segments"]}
+    return type("Review", (Review,), {"path_": path, "clips": clips or {s: timeline.source(s) for s in srcs}})
 
 
 def serve(path, port=8765):
-    server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler(Path(path)))
+    srcs = sorted({s["src"] for s in annotations.load(path)["segments"]})
+    clips = {}
+    for i, src in enumerate(srcs, 1):
+        print(f"\rpreviews {i}/{len(srcs)} {src}   ", end="", flush=True)
+        clips[src] = preview(src)
+    print()
+    server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler(Path(path), clips))
     print(f"review {path} at http://127.0.0.1:{port}  (Ctrl-C to stop; every change is saved)")
     server.serve_forever()

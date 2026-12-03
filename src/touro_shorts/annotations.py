@@ -54,9 +54,16 @@ def save(path, data, learned):
     if found:
         raise ValueError("\n".join(found))
     head = json.dumps({k: v for k, v in data.items() if k != "segments"}, ensure_ascii=False)[:-1]
-    Path(path).write_text(f'{head}, "segments": {rows(data["segments"])}}}\n')
+    write(Path(path), f'{head}, "segments": {rows(data["segments"])}}}\n')
     LESSONS.parent.mkdir(exist_ok=True)
-    LESSONS.write_text(rows(learned) + "\n")
+    write(LESSONS, rows(learned) + "\n")
+
+
+def write(path, text):
+    """Write whole or not at all: the review server reads these files while the page saves."""
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
 def problems(data):
