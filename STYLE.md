@@ -137,7 +137,7 @@ the same video. So each type below is a recipe with no free choices left except 
   `kick_at`). A **fail hook** instead shows wrong versions ("Not like this"): fail clips, each
   cut before Touro's own wag, then one reaction clip (wag, "come here"), under one card.
 - **Structure:** each step is two cuts from its clip, in step order, with hard cuts everywhere.
-  Total ≤ 20 s (≤ 27 s with a fail hook). No move or gesture appears twice (`move`).
+  ≤ 20 s (+7 s fail hook, +3 s `outro`: a closing kick knocks its card off). No move repeats.
   - **Finger count** (`intro`, ~0.8 s): from the hand rising to just after the fingers are
     clear. It must match the step (`count`); a take may repeat a count, so prefer one clean run.
   - **Move:** from 1.4 s before the move's peak to 1.3 s after it (2.7 s): lead-in, move,
@@ -145,8 +145,8 @@ the same video. So each type below is a recipe with no free choices left except 
   - **Last step:** the take with the best landing, held ≥ 0.7 s after it lands (`landing`).
   - Everything else (standing, walking into position) is dropped. It's silent.
 - **Text:** generated, not hand-timed.
-  - Each step opens with a card: kicker "STEP", key word = the step number (or the clip's
-    `text`, whose last word becomes the key word).
+  - Each step opens with a card: kicker "STEP", key word = the step number. A step filmed
+    without a count is named instead (`text`), and its card snaps small like the hook's.
   - The card lands 0.6 s into the step, while the fingers are up, so the number and the hand
     say the same thing. On the move's peak the number pops (an automatic beat). It leaves 0.35 s before the step ends.
   - Cards alternate left/right; a step's `hand` (the raised hand's side) puts it opposite.

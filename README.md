@@ -81,7 +81,7 @@ rule is listed at once:
   - A multi-clip video opens with a hook: the leading clips marked `"hook": true`.
   - `intro` [start, end] plays a second cut of the same source first (an educational step's
     finger count). `text` names a step, or on a hook its card. In an educational hook,
-    `kick` (`left`/`right`) and `kick_at` (timeline seconds) let the move knock that card away.
+    `kick`/`kick_at` (s into the clip) let the move knock that card away; so can an `outro`.
   - Educational footage facts, all checked: `count`, `move`, `hand`, `landing` ([§8](STYLE.md)).
   - Paths are repo-relative (`in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
 - **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
