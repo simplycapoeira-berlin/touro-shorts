@@ -17,8 +17,8 @@ where Touro is about to fall.
 - `touro-shorts annotate <shoot> <clips>` adds candidate segments around motion peaks to
   `annotations/<shoot>.json`; Claude labels each from frames (count, move, fail, reaction, talk, rest).
 - `touro-shorts review` opens a local page (127.0.0.1, nothing uploaded) that plays each segment from
-  the raw clip. The user filters by label, review state and clip, keeps or rejects, trims with "start
-  here"/"end here", writes directions, and ticks "avoid this in every shoot" on a rejection.
+  the raw clip. The user filters by label, review state and clip, keeps or rejects, trims or extends it with a
+  two-handle slider (5 s of the clip either side), writes directions, and ticks "avoid this in every shoot" on a rejection.
 - Those reasons go to `annotations/lessons.json`, shared by all shoots. Claude reads the lessons before
   labelling the next shoot and pre-flags matches (`suggest`, `flags`); the page shows how often the
   user agreed with Claude's suggestions, so the lessons can be measured and sharpened. This is the
