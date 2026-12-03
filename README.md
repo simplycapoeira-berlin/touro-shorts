@@ -45,18 +45,18 @@ mkdir -p in out   # raw clips go in in/, renders in out/; both stay on your mach
 ## Make a short
 
 ```bash
+uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
+uv run touro-shorts review annotations/<yymmdd>.json      # you keep, reject, trim, teach lessons
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
 cp edits/talent-practice/261120-sequence.json edits/<project>/<yymmdd>-<name>.json  # one folder per video
 uv run touro-shorts render edits/<project>/<yymmdd>-<name>.json   # -> out/<project>/<name>-v<n>.mp4
 ```
 
-Every render is a new version (`-v1`, `-v2`, …). Nothing is overwritten, and a render identical
-to the latest version isn't stored twice.
+Every render is a new version (`-v1`, `-v2`, …), never overwritten; an identical render isn't stored twice.
 
 ## The edit file
 
-An edit describes one video as data. It is checked before anything renders, and every broken
-rule is listed at once:
+An edit is one video as data, checked before anything renders (every broken rule listed at once):
 
 ```json
 {
@@ -92,6 +92,7 @@ rule is listed at once:
   - `beats`: kicks or big moves; each one makes the card pop.
   - Educational edits leave out `cards`: the step cards are generated.
 - **`brightness`** (−0.2..0.2): grades the footage only, never the text.
+- **`annotations`:** the shoot's `annotations/<yymmdd>.json`; then every cut must lie in a segment you kept.
 
 ## Finish
 
@@ -102,9 +103,8 @@ uv run touro-shorts clean edits/<project>/<file>.json [n]            # keep vers
 uv run touro-shorts archive edits/<project>/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
 ```
 
-`archive` writes `<folder>/<edit name>/` and checks every copy with sha256 (`manifest.json`). It
-never overwrites or deletes anything, and the folder must already exist, so a mistyped path
-fails. Clearing `in/` afterwards is up to you.
+`archive` writes `<folder>/<edit name>/`, checks every copy with sha256 (`manifest.json`) and never
+overwrites or deletes; the folder must already exist, so a mistyped path fails. `in/` is yours to clear.
 
 ## License
 

@@ -12,7 +12,10 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
 
 ## Procedure
 
-0. **Classify.** Look at a full-length contact sheet of every clip:
+0. **Brief, annotate, review.** Ask once for what's missing (movement, format, clips, texts). Run
+   `touro-shorts annotate`, label each segment from frames, flag `annotations/lessons.json` matches
+   (`suggest`, `flags`); the user picks in `touro-shorts review`. Cut only kept segments (`annotations`).
+   **Classify** on a full-length contact sheet of every clip:
    `ffmpeg -i <clip> -vf "fps=2,scale=96:-2,tile=21x2" -frames:v 1 sheet.png`. Make sure the
    tile holds every frame (fps × duration ≤ 42), or the sheet silently cuts the end off.
    - One continuous flowing clip → `sequence`.
@@ -41,9 +44,7 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    - text clear of the head and body at rest, and of the raised fingers;
    - the kick impact lands on the foot (±2 frames).
    Fix and render again before showing the user.
-7. **Send the render** to the user, naming its version, with one line per change.
-8. **On feedback:** change the edit, or a constant in `src/touro_shorts/cards.py`. A rule change
-   updates STYLE.md and adds a decision (see AGENTS.md).
-9. **Finish only when asked**, in this order: `touro-shorts clean`, then `touro-shorts archive`
-   with the folder the user gives. Delete raw clips in `in/` only if the user asks, and only
-   after the archive succeeded.
+7. **Send the render** (its version, one line per change). **On feedback:** edit the JSON or a
+   `src/touro_shorts/cards.py` constant; a rule change updates STYLE.md + a decision (AGENTS.md).
+8. **Finish only when asked:** `touro-shorts clean`, then `touro-shorts archive` to the user's folder.
+   Delete raw clips in `in/` only if the user asks, and only after the archive succeeded.

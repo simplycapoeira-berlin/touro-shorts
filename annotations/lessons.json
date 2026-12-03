@@ -1,0 +1,7 @@
+[
+  {"rule": "No loose moves: skip takes where Touro is off balance or about to fall", "date": "2026-12-03"},
+  {"rule": "The last step lands clean and holds the stance; never a bad landing", "date": "2026-12-02"},
+  {"rule": "No repeated counts or gestures in one video (e.g. a second '2')", "example": "in/IMG_7190.MOV", "date": "2026-12-02"},
+  {"rule": "Fail takes end before Touro's own wag: one wag per video", "date": "2026-12-02"},
+  {"rule": "Back flips only with a clean, unspotted landing", "example": "in/IMG_7200.MOV", "date": "2026-12-03"}
+]

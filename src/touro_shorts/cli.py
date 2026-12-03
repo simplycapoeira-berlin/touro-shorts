@@ -5,6 +5,8 @@ Usage:
     touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
+    touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
+    touro-shorts review <annotations.json>     # local page to keep, reject, trim and teach lessons
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -17,7 +19,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import archive, cards, models, timeline, versions
+from . import annotations, archive, cards, models, review, timeline, versions
 
 W, H = cards.W, cards.H
 
@@ -112,8 +114,8 @@ def render(edit_path):
     return dst
 
 
-def peaks(clip, top=6):
-    """Print the strongest motion moments: mean frame difference, smoothed over 0.3 s."""
+def motion_peaks(clip, top=6):
+    """The strongest motion moments (seconds, energy): mean frame difference, smoothed over 0.3 s."""
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(clip), "-vf", "scale=90:160,fps=30,format=gray", "-f", "rawvideo", "-"],
         capture_output=True,
@@ -126,8 +128,24 @@ def peaks(clip, top=6):
             chosen.append(i)
         if len(chosen) == top:
             break
-    for i in sorted(chosen):
-        print(f"{i / 30:5.2f}s  {'#' * int(energy[i] * 4)}")
+    return [(i / 30, float(energy[i])) for i in sorted(chosen)]
+
+
+def peaks(clip):
+    for t, energy in motion_peaks(clip):
+        print(f"{t:5.2f}s  {'#' * int(energy * 4)}")
+
+
+def annotate(shoot, *clips):
+    """Add unlabelled candidates for clips the shoot's annotation file doesn't cover yet."""
+    path = Path("annotations") / f"{shoot}.json"
+    data = annotations.load(path) if path.exists() else {"shoot": shoot, "segments": []}
+    for clip in clips:
+        times = [t for t, _ in motion_peaks(timeline.source(clip))]
+        print(f"{clip}: {annotations.add_candidates(data, clip, times, timeline.duration(timeline.source(clip)))} new")
+    path.parent.mkdir(exist_ok=True)
+    annotations.save(path, data, annotations.lessons())
+    print(f"{path}: label the candidates from frames, then: touro-shorts review {path}")
 
 
 def clean(edit_path, keep=None):
@@ -160,6 +178,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "peaks": (peaks, 1, 1),
     "clean": (clean, 1, 2),
     "archive": (archive_edit, 2, 2),
+    "annotate": (annotate, 2, 999),
+    "review": (review.serve, 1, 2),
 }
 
 

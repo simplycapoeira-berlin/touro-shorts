@@ -1,0 +1,92 @@
+"""Annotations: what each raw clip shows, reviewed by the user before any edit is cut.
+
+`annotations/<shoot>.json` lists segments of a shoot's clips. Claude labels them from frames; the
+user keeps or rejects each one on the review page (`touro-shorts review`), trims it, and leaves
+directions. A rejection reason can become a lesson in `annotations/lessons.json`, shared by every
+shoot: Claude reads the lessons before labelling the next shoot and flags matching shots up front
+(`suggest`, `flags`), and the page counts how often the user agreed, so the lessons get better.
+An edit that names its annotations may only cut inside kept segments.
+"""
+
+import json
+from pathlib import Path
+
+LABELS = ("", "count", "move", "fail", "reaction", "talk", "rest")  # "" = not labelled yet
+VERDICTS = (None, "keep", "reject")  # None = not reviewed yet
+SEGMENT_KEYS = {"src", "start", "end", "label", "count", "move", "note", "flags", "suggest", "verdict", "reason"}
+LESSON_KEYS = {"rule", "example", "date"}
+LESSONS = Path("annotations/lessons.json")
+CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
+SLACK = 0.05  # a cut may touch a segment's edge (times are rounded)
+
+
+def load(path):
+    return json.loads(Path(path).read_text())
+
+
+def lessons():
+    return json.loads(LESSONS.read_text()) if LESSONS.exists() else []
+
+
+def rows(items):
+    """One item per line: annotation files stay readable and their diffs small."""
+    return "[\n" + ",\n".join("  " + json.dumps(i, ensure_ascii=False) for i in items) + "\n]"
+
+
+def save(path, data, learned):
+    found = problems(data) + lesson_problems(learned)
+    if found:
+        raise ValueError("\n".join(found))
+    head = json.dumps({k: v for k, v in data.items() if k != "segments"}, ensure_ascii=False)[:-1]
+    Path(path).write_text(f'{head}, "segments": {rows(data["segments"])}}}\n')
+    LESSONS.parent.mkdir(exist_ok=True)
+    LESSONS.write_text(rows(learned) + "\n")
+
+
+def problems(data):
+    """Every broken rule of an annotation file, as readable messages."""
+    found = [] if isinstance(data.get("shoot"), str) else ['an annotation file names its "shoot"']
+    for s in data.get("segments", []):
+        if set(s) - SEGMENT_KEYS:
+            found.append(f"unknown segment keys {sorted(set(s) - SEGMENT_KEYS)} in {s}")
+        if not (isinstance(s.get("src"), str) and 0 <= s.get("start", -1) < s.get("end", -1)):
+            found.append(f"a segment needs src and 0 <= start < end: {s}")
+        if s.get("label", "") not in LABELS or s.get("verdict") not in VERDICTS or s.get("suggest") not in VERDICTS:
+            found.append(f"label must be one of {LABELS}, verdict and suggest keep/reject: {s}")
+        if s.get("label") == "count" and not isinstance(s.get("count"), int):
+            found.append(f"a count segment says which number Touro shows: {s}")
+    return found
+
+
+def lesson_problems(learned):
+    bad = [x for x in learned if not str(x.get("rule", "")).strip() or set(x) - LESSON_KEYS]
+    return [f"a lesson is a rule sentence (rule, example, date): {x}" for x in bad]
+
+
+def cut_problems(cuts, data):
+    """Cuts outside kept segments: footage the user never approved (or rejected)."""
+    kept = [s for s in data["segments"] if s.get("verdict") == "keep"]
+    return [
+        f"cut {c['src']} {c.get('start', 0)}-{c.get('end', 'end')} is not inside a kept annotation"
+        for c in cuts
+        if not any(
+            s["src"] == c["src"] and s["start"] - SLACK <= c.get("start", 0) and c.get("end", 1e9) <= s["end"] + SLACK
+            for s in kept
+        )
+    ]
+
+
+def add_candidates(data, src, peaks, length):
+    """Unlabelled candidate segments around a clip's motion peaks (overlaps merged), for a clip
+    the file doesn't cover yet. Claude labels them from frames before the user reviews."""
+    if any(s["src"] == src for s in data["segments"]):
+        return 0
+    spans = sorted((max(0.0, t - CANDIDATE_LEAD), min(length, t + CANDIDATE_TAIL)) for t in peaks)
+    merged: list[list[float]] = []
+    for start, end in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    data["segments"] += [{"src": src, "start": round(a, 1), "end": round(b, 1), "label": ""} for a, b in merged]
+    return len(merged)
