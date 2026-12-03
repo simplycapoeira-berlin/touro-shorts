@@ -24,6 +24,8 @@ where Touro is about to fall.
   user agreed with Claude's suggestions, so the lessons can be measured and sharpened. This is the
   "transfer learning": examples plus rules Claude applies, not a trained model. A model can come
   later, once enough labelled segments exist, and the files are already its training data.
+- Every take can be rated 1 (poor) to 5 (best): the user's `score` with stars on the page, Claude's
+  `estimate` from frames. The page sorts best first; edits use the best-scored kept take of a move.
 - An edit that names `annotations` may only cut inside kept segments (`models.problems`).
 - Seeded with the Dec 1 shoot: the 65 approved segments of the Dec 1 edits are kept, the 28 unused
   candidates are labelled with suggestions, and five lessons come from this week's feedback.

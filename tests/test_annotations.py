@@ -91,3 +91,13 @@ def test_review_server_serves_and_saves(tmp_path, monkeypatch):
             urllib.request.urlopen(url + "/clip/..%2Fsecret")
     finally:
         server.shutdown()
+
+
+@pytest.mark.parametrize("field", ["score", "estimate"])
+@pytest.mark.parametrize("value", [0, 6, 3.5, "good"])
+def test_scores_are_one_to_five(field, value):
+    data = copy.deepcopy(SHOOT)
+    data["segments"][0][field] = value
+    assert annotations.problems(data)
+    data["segments"][0][field] = 4
+    assert annotations.problems(data) == []

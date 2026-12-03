@@ -35,6 +35,11 @@
   button.keep[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
   button.reject[aria-pressed="true"] { background: var(--red); color: #fff; border-color: var(--red); }
   button.small { font-size: 12px; padding: 3px 6px; }
+  .stars { display: flex; align-items: center; gap: 1px; }
+  .stars button { border: 0; background: none; padding: 0 2px; font-size: 20px; line-height: 1; color: var(--line); }
+  .stars button.on { color: #e0b800; }
+  .stars button:hover { color: #e0b800; }
+  .stars .hint { margin-left: 8px; font-size: 12px; color: var(--muted); }
   .trim .track { position: relative; height: 28px; }
   .trim .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: var(--line); }
   .trim .fill { position: absolute; top: 11px; height: 6px; border-radius: 3px; background: var(--yellow); box-shadow: inset 0 0 0 1px #d8c20e; }
@@ -64,6 +69,7 @@
 <div class="bar" id="labels"><span>Shows</span></div>
 <div class="bar" id="verdicts"><span>Review</span></div>
 <div class="bar" id="clips"><span>Clip</span></div>
+<div class="bar" id="order"><span>Order</span></div>
 <main>
   <section id="grid" aria-live="polite"></section>
   <aside>
@@ -76,7 +82,7 @@
 <script>
 const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", talk: "talk", rest: "rest"};
 const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
-let state, filter = {label: "all", verdict: "all", clip: "all"}, timer;
+let state, filter = {label: "all", verdict: "all", clip: "all", order: "clip"}, timer;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 function el(tag, props = {}, ...kids) {
@@ -102,7 +108,9 @@ function save() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     const r = await fetch("/data", {method: "POST", body: JSON.stringify(state)});
-    $("#saved").textContent = r.ok ? "All changes saved" : "Not saved: " + await r.text();
+    const why = r.ok ? "" : (await r.text()).split("\n")[0];
+    $("#saved").textContent = r.ok ? "All changes saved" : "Not saved: " + (why.length > 120 ? why.slice(0, 120) + "…" : why);
+    $("#saved").title = why;
     $("#saved").className = r.ok ? "" : "error";
   }, 300);
   stats();
@@ -122,6 +130,7 @@ function chips() {
   group("verdicts", VERDICTS, "verdict");
   const clips = Object.fromEntries([...new Set(state.annotations.segments.map(s => s.src))].map(s => [s, name(s)]));
   group("clips", {all: "all", ...clips}, "clip");
+  group("order", {clip: "clip order", best: "best first", unrated: "not rated first"}, "order");
 }
 
 function stats() {
@@ -147,7 +156,10 @@ const watch = new IntersectionObserver(entries => entries.forEach(e => {
 function draw() {
   const grid = $("#grid");
   grid.replaceChildren();
+  const quality = s => s.score ?? s.estimate ?? 0;  // the user's score wins over Claude's estimate
   const segs = state.annotations.segments.filter(shown);
+  if (filter.order === "best") segs.sort((a, b) => quality(b) - quality(a));
+  if (filter.order === "unrated") segs.sort((a, b) => !!a.score - !!b.score);
   if (!segs.length) grid.append(el("p", {className: "empty", textContent: "Nothing matches these filters."}));
   segs.forEach(s => grid.append(card(s)));
   stats();
@@ -178,6 +190,7 @@ function card(s) {
   meta.append(row);
   if (s.label === "move" || s.label === "fail") meta.append(text(s, "move", "Which move"));
 
+  meta.append(stars(s));
   meta.append(slider(s, video, head.querySelector("small")));
 
   const keep = el("button", {className: "keep", type: "button", textContent: "Keep"});
@@ -203,6 +216,22 @@ function text(s, key, placeholder, area = false) {
   const input = el(area ? "textarea" : "input", {value: s[key] ?? "", placeholder, "aria-label": placeholder});
   input.oninput = () => { if (input.value) s[key] = input.value; else delete s[key]; if (key === "reason") relearn(s); save(); };
   return input;
+}
+
+const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
+
+function stars(s) {
+  const row = el("div", {className: "stars", role: "radiogroup", "aria-label": "Take quality"});
+  for (let n = 1; n <= 5; n++) {
+    const b = el("button", {type: "button", textContent: "★", title: `${n}: ${QUALITY[n]}`, className: n <= (s.score ?? 0) ? "on" : ""});
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", s.score === n);
+    b.setAttribute("aria-label", `${n} of 5: ${QUALITY[n]}`);
+    b.onclick = () => { if (s.score === n) delete s.score; else s.score = n; save(); row.replaceWith(stars(s)); };
+    row.append(b);
+  }
+  row.append(el("span", {className: "hint", textContent: s.score ? QUALITY[s.score] : s.estimate ? `Claude: ${s.estimate}★ ${QUALITY[s.estimate]}` : "not rated"}));
+  return row;
 }
 
 const MARGIN = 5, MIN_LENGTH = 0.3;  // the bar shows 5 s of the clip on each side, so a segment can grow

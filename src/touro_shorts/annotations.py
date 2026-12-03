@@ -5,6 +5,7 @@ user keeps or rejects each one on the review page (`touro-shorts review`), trims
 directions. A rejection reason can become a lesson in `annotations/lessons.json`, shared by every
 shoot: Claude reads the lessons before labelling the next shoot and flags matching shots up front
 (`suggest`, `flags`), and the page counts how often the user agreed, so the lessons get better.
+Every take can be rated 1-5 (`score`; Claude's guess is `estimate`) so the best takes are used first.
 An edit that names its annotations may only cut inside kept segments.
 """
 
@@ -13,7 +14,22 @@ from pathlib import Path
 
 LABELS = ("", "count", "move", "fail", "reaction", "talk", "rest")  # "" = not labelled yet
 VERDICTS = (None, "keep", "reject")  # None = not reviewed yet
-SEGMENT_KEYS = {"src", "start", "end", "label", "count", "move", "note", "flags", "suggest", "verdict", "reason"}
+SEGMENT_KEYS = {
+    "src",
+    "start",
+    "end",
+    "label",
+    "count",
+    "move",
+    "note",
+    "flags",
+    "suggest",
+    "verdict",
+    "reason",
+    "score",
+    "estimate",
+}
+SCORES = (None, 1, 2, 3, 4, 5)  # take quality: score = the user's, estimate = Claude's; best takes first
 LESSON_KEYS = {"rule", "example", "date"}
 LESSONS = Path("annotations/lessons.json")
 CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
@@ -46,16 +62,25 @@ def save(path, data, learned):
 def problems(data):
     """Every broken rule of an annotation file, as readable messages."""
     found = [] if isinstance(data.get("shoot"), str) else ['an annotation file names its "shoot"']
-    for s in data.get("segments", []):
-        if set(s) - SEGMENT_KEYS:
-            found.append(f"unknown segment keys {sorted(set(s) - SEGMENT_KEYS)} in {s}")
-        if not (isinstance(s.get("src"), str) and 0 <= s.get("start", -1) < s.get("end", -1)):
-            found.append(f"a segment needs src and 0 <= start < end: {s}")
-        if s.get("label", "") not in LABELS or s.get("verdict") not in VERDICTS or s.get("suggest") not in VERDICTS:
-            found.append(f"label must be one of {LABELS}, verdict and suggest keep/reject: {s}")
-        if s.get("label") == "count" and not isinstance(s.get("count"), int):
-            found.append(f"a count segment says which number Touro shows: {s}")
-    return found
+    return found + [message for s in data.get("segments", []) for message in segment_problems(s)]
+
+
+def segment_problems(s):
+    checks = [
+        (not set(s) - SEGMENT_KEYS, f"unknown segment keys {sorted(set(s) - SEGMENT_KEYS)} in {s}"),
+        (
+            isinstance(s.get("src"), str) and 0 <= s.get("start", -1) < s.get("end", -1),
+            "a segment needs src and 0 <= start < end",
+        ),
+        (s.get("label", "") in LABELS, f"label must be one of {LABELS}"),
+        (s.get("verdict") in VERDICTS and s.get("suggest") in VERDICTS, "verdict and suggest are keep or reject"),
+        (
+            s.get("score") in SCORES and s.get("estimate") in SCORES,
+            "score and estimate rate the take 1 (poor) .. 5 (best)",
+        ),
+        (s.get("label") != "count" or isinstance(s.get("count"), int), "a count segment says which number Touro shows"),
+    ]
+    return [f"{message}: {s}" for ok, message in checks if not ok]
 
 
 def lesson_problems(learned):

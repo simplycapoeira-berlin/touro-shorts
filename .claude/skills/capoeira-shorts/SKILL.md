@@ -12,10 +12,10 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
 
 ## Procedure
 
-0. **Brief, annotate, review.** Ask once for what's missing (movement, format, clips, texts). Run
-   `touro-shorts annotate`, label each segment from frames, flag `annotations/lessons.json` matches
-   (`suggest`, `flags`); the user picks in `touro-shorts review`. Cut only kept segments (`annotations`).
-   **Classify** on a full-length contact sheet of every clip:
+0. **Brief, annotate, review.** Ask once for what's missing (movement, format, clips, texts).
+   `touro-shorts annotate`, label segments from frames, flag `annotations/lessons.json` matches
+   (`suggest`, `flags`), rate takes (`estimate` 1-5). The user picks in `touro-shorts review`; cut
+   only kept segments (`annotations`), best-scored first. **Classify** on a sheet of every clip:
    `ffmpeg -i <clip> -vf "fps=2,scale=96:-2,tile=21x2" -frames:v 1 sheet.png`. Make sure the
    tile holds every frame (fps × duration ≤ 42), or the sheet silently cuts the end off.
    - One continuous flowing clip → `sequence`.
