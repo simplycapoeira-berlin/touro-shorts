@@ -1,7 +1,7 @@
 {
   "type": "educational",
   "clips": [
-    {"src": "in/IMG_7199.MOV", "start": 49.4, "end": 51.8, "hook": true, "text": "Aú trançado", "move": "aú trançado (hook)"},
+    {"src": "in/IMG_7198.MOV", "start": 12.7, "end": 15.0, "hook": true, "text": "Aú trançado", "move": "aú trançado (hook)"},
     {"src": "in/IMG_7199.MOV", "intro": [3.6, 4.3], "start": 6.4, "end": 9.1, "count": 1, "move": "wide base", "hand": "right"},
     {"src": "in/IMG_7199.MOV", "intro": [11.2, 12.0], "start": 13.4, "end": 16.1, "count": 2, "move": "hand to the floor, arm up", "hand": "right"},
     {"src": "in/IMG_7199.MOV", "intro": [19.4, 20.2], "start": 22.2, "end": 24.9, "count": 3, "move": "open aú", "hand": "right"},

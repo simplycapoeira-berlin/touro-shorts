@@ -128,7 +128,7 @@ the same video. So each type below is a recipe with no free choices left except 
 ### `educational`: step-by-step techniques
 
 - **Always the same shape:** hook (or fail hook) → every step Touro counts with his fingers (any
-  number, not only 5) → the full move as `outro`. Never another structure; find every count.
+  number) → the full move (`outro`, may repeat the hook). Hook = most action and tempo.
 - **Hook:** the video opens with the most impressive move of the material (usually the last
   step's acrobatic move) at **real speed**, never slowed. It starts mid-action, with the move's
   peak at ~1 s, then ~1 s of landing (~2 s). From the first frame, a card shows the movement's
