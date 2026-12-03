@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review annotations</title>
+<style>
+  :root { --ink: #111; --paper: #f6f5f1; --yellow: #f7e018; --line: #dedbd2; --muted: #6b6860; --red: #c0392b; --green: #2e7d32; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--paper); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: lowercase; }
+  header h1 mark { background: linear-gradient(transparent 55%, var(--yellow) 55%); color: inherit; }
+  .stat { color: #cfcac0; } .stat b { color: #fff; }
+  #saved { margin-left: auto; font-weight: 600; }
+  #saved.error { color: #ff8a80; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--line); align-items: center; }
+  .bar span { color: var(--muted); margin-right: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 11px; cursor: pointer; font: inherit; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 20px; align-items: start; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card.keep { border-color: var(--green); } .card.reject { border-color: var(--red); opacity: .72; }
+  .card video { width: 100%; aspect-ratio: 9 / 16; max-height: 360px; background: #000; display: block; object-fit: contain; cursor: pointer; }
+  .meta { padding: 8px 10px; display: grid; gap: 6px; }
+  .src { font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+  .src small { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .suggest { background: #fff6c2; border-left: 3px solid var(--yellow); padding: 4px 6px; font-size: 12px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  select, input, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; background: #fff; }
+  textarea { resize: vertical; min-height: 34px; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: #fff; padding: 5px 8px; }
+  button.keep[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+  button.reject[aria-pressed="true"] { background: var(--red); color: #fff; border-color: var(--red); }
+  button.small { font-size: 12px; padding: 3px 6px; }
+  .stars { display: flex; align-items: center; gap: 1px; }
+  .stars button { border: 0; background: none; padding: 0 2px; font-size: 20px; line-height: 1; color: var(--line); }
+  .stars button.on { color: #e0b800; }
+  .stars button:hover { color: #e0b800; }
+  .stars .hint { margin-left: 8px; font-size: 12px; color: var(--muted); }
+  .trim .track { position: relative; height: 28px; }
+  .trim .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: var(--line); }
+  .trim .fill { position: absolute; top: 11px; height: 6px; border-radius: 3px; background: var(--yellow); box-shadow: inset 0 0 0 1px #d8c20e; }
+  .trim input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; border: 0; padding: 0; }
+  .trim input[type=range]::-webkit-slider-runnable-track { height: 28px; background: none; }
+  .trim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 26px; margin-top: 1px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); cursor: ew-resize; }
+  .trim input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 26px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; cursor: ew-resize; }
+  .trim input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--yellow); }
+  .trim .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  label.teach { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; flex: none; }
+  aside { position: sticky; top: 64px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  aside h2 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .14em; }
+  aside p { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+  aside ol { padding-left: 18px; margin: 0 0 10px; display: grid; gap: 6px; }
+  aside li button { border: 0; color: var(--muted); padding: 0 4px; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; grid-column: 1 / -1; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>review <mark id="shoot"></mark></h1>
+  <span class="stat" id="stats"></span>
+  <span class="stat" id="agree"></span>
+  <span id="saved">Loading…</span>
+</header>
+<div class="bar" id="labels"><span>Shows</span></div>
+<div class="bar" id="verdicts"><span>Review</span></div>
+<div class="bar" id="clips"><span>Clip</span></div>
+<div class="bar" id="order"><span>Order</span></div>
+<main>
+  <section id="grid" aria-live="polite"></section>
+  <aside>
+    <h2>Lessons</h2>
+    <p>What to avoid in every shoot. Claude reads these before labelling new clips and flags matching shots.</p>
+    <ol id="lessons"></ol>
+    <form id="add-lesson" class="row"><input name="rule" placeholder="e.g. no loose moves, Touro about to fall" aria-label="New lesson"><button>Add</button></form>
+  </aside>
+</main>
+<script>
+const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", talk: "talk", rest: "rest"};
+const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
+let state, filter = {label: "all", verdict: "all", clip: "all", order: "clip"}, timer;
+
+const $ = (sel, root = document) => root.querySelector(sel);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k.includes("-") ? e.setAttribute(k, v) : (e[k] = v);  // aria-* are attributes
+  e.append(...kids);
+  return e;
+}
+const name = src => src.split("/").pop().replace(/\.\w+$/, "");
+const t = x => Number(x).toFixed(1);
+
+async function load() {
+  state = await (await fetch("/data")).json();
+  $("#shoot").textContent = state.annotations.shoot;
+  $("#saved").textContent = "All changes saved";
+  chips();
+  draw();
+}
+
+function save() {
+  $("#saved").textContent = "Saving…";
+  $("#saved").className = "";
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const r = await fetch("/data", {method: "POST", body: JSON.stringify(state)});
+    const why = r.ok ? "" : (await r.text()).split("\n")[0];
+    $("#saved").textContent = r.ok ? "All changes saved" : "Not saved: " + (why.length > 120 ? why.slice(0, 120) + "…" : why);
+    $("#saved").title = why;
+    $("#saved").className = r.ok ? "" : "error";
+  }, 300);
+  stats();
+}
+
+function chips() {
+  const group = (id, options, key) => {
+    const bar = $("#" + id);
+    for (const [value, text] of Object.entries(options)) {
+      const b = el("button", {className: "chip", textContent: text, type: "button"});
+      b.setAttribute("aria-pressed", filter[key] === value);
+      b.onclick = () => { filter[key] = value; bar.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b)); draw(); };
+      bar.append(b);
+    }
+  };
+  group("labels", {all: "all", ...LABELS}, "label");
+  group("verdicts", VERDICTS, "verdict");
+  const clips = Object.fromEntries([...new Set(state.annotations.segments.map(s => s.src))].map(s => [s, name(s)]));
+  group("clips", {all: "all", ...clips}, "clip");
+  group("order", {clip: "clip order", best: "best first", unrated: "not rated first"}, "order");
+}
+
+function stats() {
+  const segs = state.annotations.segments;
+  const n = v => segs.filter(s => (s.verdict ?? null) === v).length;
+  $("#stats").innerHTML = `<b>${segs.length}</b> segments · <b>${n("keep")}</b> kept · <b>${n("reject")}</b> rejected · <b>${n(null)}</b> to review`;
+  const judged = segs.filter(s => s.suggest && s.verdict);
+  const agreed = judged.filter(s => s.suggest === s.verdict).length;
+  $("#agree").innerHTML = judged.length ? `Claude's suggestions: <b>${agreed}/${judged.length}</b> agreed` : "";
+  drawLessons();
+}
+
+function shown(s) {
+  return (filter.label === "all" || (s.label ?? "") === filter.label)
+    && (filter.verdict === "all" || (filter.verdict === "todo" ? !s.verdict : s.verdict === filter.verdict))
+    && (filter.clip === "all" || s.src === filter.clip);
+}
+
+const watch = new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting && !e.target.src) e.target.src = e.target.dataset.src;
+}), {rootMargin: "400px"});
+
+function draw() {
+  const grid = $("#grid");
+  grid.replaceChildren();
+  const quality = s => s.score ?? s.estimate ?? 0;  // the user's score wins over Claude's estimate
+  const segs = state.annotations.segments.filter(shown);
+  if (filter.order === "best") segs.sort((a, b) => quality(b) - quality(a));
+  if (filter.order === "unrated") segs.sort((a, b) => !!a.score - !!b.score);
+  if (!segs.length) grid.append(el("p", {className: "empty", textContent: "Nothing matches these filters."}));
+  segs.forEach(s => grid.append(card(s)));
+  stats();
+}
+
+function card(s) {
+  const c = el("article", {className: "card " + (s.verdict ?? "")});
+  const video = el("video", {muted: true, playsInline: true, preload: "metadata", title: "Click to play or pause"});
+  video.dataset.src = `/clip/${encodeURIComponent(s.src)}#t=${s.start},${s.end}`;
+  video.onclick = () => { if (video.paused) { if (video.currentTime < s.start || video.currentTime >= s.end) video.currentTime = s.start; video.play(); } else video.pause(); };
+  video.ontimeupdate = () => { if (!video.paused && video.currentTime >= s.end) video.currentTime = s.start; };  // loop inside the segment
+  watch.observe(video);
+
+  const head = el("div", {className: "src"}, name(s.src), el("small", {textContent: `${t(s.start)}–${t(s.end)} s`}));
+  const meta = el("div", {className: "meta"}, head);
+  if (s.suggest) meta.append(el("div", {className: "suggest", textContent: `Claude suggests ${s.suggest}${s.flags?.length ? ": " + s.flags.join("; ") : ""}`}));
+
+  const label = el("select", {"aria-label": "What it shows"});
+  for (const [v, text] of Object.entries(LABELS)) label.append(el("option", {value: v, textContent: text, selected: (s.label ?? "") === v}));
+  label.onchange = () => { s.label = label.value; if (s.label !== "count") delete s.count; save(); draw(); };
+  const row = el("div", {className: "row"}, label);
+  if (s.label === "count") {
+    const n = el("input", {type: "number", min: 1, max: 10, value: s.count ?? "", "aria-label": "Number shown"});
+    n.onchange = () => { s.count = parseInt(n.value, 10); save(); };
+    n.style.flex = "0 0 56px";
+    row.append(n);
+  }
+  meta.append(row);
+  if (s.label === "move" || s.label === "fail") meta.append(text(s, "move", "Which move"));
+
+  meta.append(stars(s));
+  meta.append(slider(s, video, head.querySelector("small")));
+
+  const keep = el("button", {className: "keep", type: "button", textContent: "Keep"});
+  const reject = el("button", {className: "reject", type: "button", textContent: "Reject"});
+  keep.setAttribute("aria-pressed", s.verdict === "keep");
+  reject.setAttribute("aria-pressed", s.verdict === "reject");
+  keep.onclick = () => verdict(s, "keep");
+  reject.onclick = () => verdict(s, "reject");
+  meta.append(el("div", {className: "row"}, keep, reject));
+
+  if (s.verdict === "reject") {
+    const reason = text(s, "reason", "Why? e.g. about to fall");
+    const teach = el("input", {type: "checkbox", checked: lessonFor(s) >= 0});
+    teach.onchange = () => { teach.checked ? learn(s) : unlearn(s); };
+    meta.append(el("div", {className: "row"}, reason), el("label", {className: "teach"}, teach, "Avoid this in every shoot"));
+  }
+  meta.append(text(s, "note", "Directions for Claude", true));
+  c.append(video, meta);
+  return c;
+}
+
+function text(s, key, placeholder, area = false) {
+  const input = el(area ? "textarea" : "input", {value: s[key] ?? "", placeholder, "aria-label": placeholder});
+  input.oninput = () => { if (input.value) s[key] = input.value; else delete s[key]; if (key === "reason") relearn(s); save(); };
+  return input;
+}
+
+const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
+
+function stars(s) {
+  const row = el("div", {className: "stars", role: "radiogroup", "aria-label": "Take quality"});
+  for (let n = 1; n <= 5; n++) {
+    const b = el("button", {type: "button", textContent: "★", title: `${n}: ${QUALITY[n]}`, className: n <= (s.score ?? 0) ? "on" : ""});
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", s.score === n);
+    b.setAttribute("aria-label", `${n} of 5: ${QUALITY[n]}`);
+    b.onclick = () => { if (s.score === n) delete s.score; else s.score = n; save(); row.replaceWith(stars(s)); };
+    row.append(b);
+  }
+  row.append(el("span", {className: "hint", textContent: s.score ? QUALITY[s.score] : s.estimate ? `Claude: ${s.estimate}★ ${QUALITY[s.estimate]}` : "not rated"}));
+  return row;
+}
+
+const MARGIN = 5, MIN_LENGTH = 0.3;  // the bar shows 5 s of the clip on each side, so a segment can grow
+
+function slider(s, video, times) {
+  const box = el("div", {className: "trim"});
+  const fill = el("div", {className: "fill"});
+  const lo = el("input", {type: "range", step: 0.1, "aria-label": "Segment start (seconds)"});
+  const hi = el("input", {type: "range", step: 0.1, "aria-label": "Segment end (seconds)"});
+  const ends = el("div", {className: "ends"});
+  let length = Infinity;  // the clip's duration, once the video knows it
+  const layout = () => {  // re-centre the bar's window on the segment
+    const min = Math.max(0, s.start - MARGIN), max = Math.min(length, s.end + MARGIN);
+    for (const r of [lo, hi]) { r.min = min; r.max = max; }
+    lo.value = s.start; hi.value = s.end;
+    ends.replaceChildren(el("span", {textContent: t(min) + " s"}), el("span", {textContent: t(max) + " s"}));
+    paint();
+  };
+  const paint = () => {
+    const span = hi.max - lo.min, at = v => (v - lo.min) / span * 100;
+    fill.style.left = at(s.start) + "%";
+    fill.style.width = at(s.end) - at(s.start) + "%";
+    times.textContent = `${t(s.start)}–${t(s.end)} s`;
+  };
+  const move = (input, edge) => () => {
+    let v = Math.round(parseFloat(input.value) * 10) / 10;
+    v = edge === "start" ? Math.min(v, s.end - MIN_LENGTH) : Math.max(v, s.start + MIN_LENGTH);
+    input.value = s[edge] = v;
+    video.pause();
+    if (video.src) video.currentTime = v;  // show the frame under the handle while dragging
+    paint();
+  };
+  lo.oninput = move(lo, "start");
+  hi.oninput = move(hi, "end");
+  lo.onchange = hi.onchange = () => { save(); layout(); };
+  video.addEventListener("loadedmetadata", () => { length = video.duration; layout(); });
+  layout();
+  box.append(el("div", {className: "track"}, fill, lo, hi), ends);
+  return box;
+}
+
+function verdict(s, v) {
+  s.verdict = s.verdict === v ? undefined : v;
+  if (s.verdict !== "reject") { unlearn(s); delete s.reason; }
+  if (!s.verdict) delete s.verdict;
+  save(); draw();
+}
+
+const example = s => `${s.src}@${t(s.start)}`;
+const lessonFor = s => state.lessons.findIndex(l => l.example === example(s));
+function learn(s) {
+  if (lessonFor(s) < 0) state.lessons.push({rule: s.reason || "avoid shots like this", example: example(s), date: new Date().toISOString().slice(0, 10)});
+  save();
+}
+function unlearn(s) { const i = lessonFor(s); if (i >= 0) { state.lessons.splice(i, 1); save(); } }
+function relearn(s) { const i = lessonFor(s); if (i >= 0) state.lessons[i].rule = s.reason || "avoid shots like this"; }
+
+function drawLessons() {
+  const list = $("#lessons");
+  list.replaceChildren(...state.lessons.map((l, i) => {
+    const drop = el("button", {type: "button", textContent: "×", title: "Forget this lesson", "aria-label": "Forget " + l.rule});
+    drop.onclick = () => { state.lessons.splice(i, 1); save(); draw(); };
+    return el("li", {}, l.rule, l.example ? el("small", {textContent: ` (${name(l.example.split("@")[0])})`}) : "", drop);
+  }));
+}
+
+$("#add-lesson").onsubmit = e => {
+  e.preventDefault();
+  const rule = e.target.rule.value.trim();
+  if (rule) { state.lessons.push({rule, date: new Date().toISOString().slice(0, 10)}); e.target.reset(); save(); }
+};
+load();
+</script>
+</body>
+</html>

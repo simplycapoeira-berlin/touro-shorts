@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import cards, timeline
+from . import annotations, cards, timeline
 
 # Video types (STYLE.md §8). The key goes into every output's metadata; the description is the
 # structure an edit of that type follows. A new kind of video is a new entry here.
@@ -28,7 +28,7 @@ LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the vi
 MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
 OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
 
-EDIT_KEYS = {"type", "clips", "output", "brightness", "cards"}
+EDIT_KEYS = {"type", "clips", "output", "brightness", "cards", "annotations"}  # annotations: cut only kept footage
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
 CLIP_KEYS |= {"move", "count", "landing", "hand", "outro"}  # what the footage shows, checked by `step_problems`
 CARD_KEYS = {"text", "in", "hit", "out", "kick", "shrink", "beats", "side"}
@@ -180,6 +180,8 @@ def problems(edit):
         step_problems(clips, require)
     if found:
         return found  # card checks below assume a well-formed edit
+    if "annotations" in edit:
+        found += annotations.cut_problems(play_clips(edit), annotations.load(edit["annotations"]))
 
     for index, card in enumerate(edit_cards(edit)):
         require(not set(card) - CARD_KEYS, f"unknown card keys {sorted(set(card) - CARD_KEYS)} in {card}")

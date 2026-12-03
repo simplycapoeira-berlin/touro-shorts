@@ -20,7 +20,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 ## What a user does
 
-1. **Bring footage.** Put raw clips in `in/` (or point to them, e.g. `$SC_CONTENT/...`).
+1. **Bring footage.** Put raw clips in `in/`; Claude annotates them and you pick shots on the review page.
 2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
    practice*", or "an educational video of these five steps".
 3. **Get a version.** Claude classifies the clips into a video type, finds the moves, cuts,
@@ -73,7 +73,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Video types `sequence` and `educational`, recorded in output metadata | built |
 | Cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Educational steps: finger count + move, automatic numbered cards | built |
-| Motion peaks to find moves (`peaks`) | built, confirmed by eye on frames |
+| Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders and cleanup on request (`clean`) | built |
 | Cold archive to a Google Drive folder (`archive`) | built, not yet used on a real Drive |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
