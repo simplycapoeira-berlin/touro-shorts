@@ -19,6 +19,6 @@ flip) without stopping for review.
 - **Named steps:** footage without finger counts (IMG_7181 esquivas, IMG_7199 aú practice)
   can still be taught: a step without `intro` needs `text` instead of `count`. Its card holds
   the whole step, so it snaps small after 1.3 s like the hook card, keeping the face clear.
-- **Esquivas:** only one wrong take exists (IMG_7181), so there is one esquiva video, not one
-  per esquiva. **Back flip:** not made: the clips show a student's spotted attempts, none a
+- **Esquivas:** one video per esquiva, each opening on its wrong take: esquiva diagonal
+  (IMG_7181) and esquiva na cadeira (IMG_7179). The step card shows the name. **Back flip:** not made: the clips show a student's spotted attempts, none a
   full back flip with a held landing (the landing rule).
