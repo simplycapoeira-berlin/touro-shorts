@@ -46,7 +46,7 @@ mkdir -p in out   # raw clips go in in/, renders in out/; both stay on your mach
 
 ```bash
 uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
-uv run touro-shorts review annotations/<yymmdd>.json      # you keep, reject, trim, teach lessons
+uv run touro-shorts review annotations/<yymmdd>.json      # opens in your browser: keep, reject, trim, teach
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
 cp edits/talent-practice/261120-sequence.json edits/<project>/<yymmdd>-<name>.json  # one folder per video
 uv run touro-shorts render edits/<project>/<yymmdd>-<name>.json   # -> out/<project>/<name>-v<n>.mp4

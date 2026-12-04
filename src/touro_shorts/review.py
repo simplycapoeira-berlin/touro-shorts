@@ -5,6 +5,7 @@ clips in place and saves every change straight into the annotation files; nothin
 import json
 import re
 import subprocess
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
@@ -97,13 +98,18 @@ def handler(path, clips=None):
     return type("Review", (Review,), {"path_": path, "clips": clips or {s: timeline.source(s) for s in srcs}})
 
 
-def serve(path, port=8765):
+def serve(path, port=8771):
     srcs = sorted({s["src"] for s in annotations.load(path)["segments"]})
     clips = {}
     for i, src in enumerate(srcs, 1):
         print(f"\rpreviews {i}/{len(srcs)} {src}   ", end="", flush=True)
         clips[src] = preview(src)
     print()
-    server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler(Path(path), clips))
-    print(f"review {path} at http://127.0.0.1:{port}  (Ctrl-C to stop; every change is saved)")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler(Path(path), clips))
+    except OSError:  # the port is taken (another app): any free one will do, the browser is opened for you
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler(Path(path), clips))
+    url = f"http://127.0.0.1:{server.server_port}"
+    print(f"review {path} at {url}  (Ctrl-C to stop; every change is saved)", flush=True)
+    webbrowser.open(url)
     server.serve_forever()
