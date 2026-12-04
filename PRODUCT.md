@@ -69,8 +69,8 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 | Feature | Status |
 |---|---|
-| Brand text cards (kicker + key word, marker, arc swing) | built |
-| Motion grammar: snap shrink, beats (pop), kick exits | built |
+| Brand text cards (kicker + key word, marker, arc swing); snap shrink, beats, kick exits | built |
+| Instagram covers from a real frame + the name card, never generated (`thumbnail`) | built |
 | Video types `sequence` and `educational`, recorded in output metadata | built |
 | Cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Educational steps: finger count + move, automatic numbered cards | built |

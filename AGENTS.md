@@ -19,6 +19,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Text animation | `src/touro_shorts/cards.py` | the look or motion of text changes |
 | Video types and edit rules | `src/touro_shorts/models.py` | a new type, a new edit field, or a new rule |
 | Cutting, joining, grading | `src/touro_shorts/timeline.py` | how clips become one timeline |
+| Covers | `src/touro_shorts/thumbnail.py` | how the Instagram cover is chosen or laid out |
 | Render versions | `src/touro_shorts/versions.py` | how renders are numbered, kept or cleaned |
 | Cold storage | `src/touro_shorts/archive.py` | how finished edits are stored |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |

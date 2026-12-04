@@ -151,5 +151,5 @@ the same video. So each type below is a recipe with no free choices left except 
     say the same thing. On the move's peak the number pops (an automatic beat). It leaves 0.35 s before the step ends.
   - Cards alternate left/right; a step's `hand` (the raised hand's side) puts it opposite.
 
-Shared by all types: brand (§1), composition (§2), motion grammar (§3), house grade −0.05
-brightness, 1080×1920/30 fps output.
+Shared by all types: brand (§1), composition (§2), motion (§3), grade −0.05, 1080×1920/30 fps. Cover
+(`thumbnail`): one real frame at the move's peak + its name card at rest, inside the 4:5 grid crop.
