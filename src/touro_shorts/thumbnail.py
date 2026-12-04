@@ -1,7 +1,7 @@
 """Thumbnails: the Instagram cover of a video. One real frame of the video's own move, cut and graded
 exactly like the render, with the move's name card at rest in the brand fonts, placed where it
 covers Touro least. Never a generated image: every pixel is footage or type
-(decision 2026-12-04-thumbnails)."""
+(decisions/style.md)."""
 
 import subprocess
 import tempfile
@@ -27,7 +27,7 @@ def subject(edit):
     step), its name and its peak time."""
     clips = edit["clips"]
     clip = next((c for c in clips if c.get("outro")), clips[0])
-    if clip.get("text") == FAIL_CARD:  # a cover never sells the wrong way (decision 2026-12-04-fail-covers)
+    if clip.get("text") == FAIL_CARD:  # a cover never sells the wrong way (decisions/style.md)
         last = clips[-1]
         name = last.get("move") and f"Like this: {last['move']}"  # the fail format's closing card
         return last, name, last["start"] + models.PEAK_LEAD

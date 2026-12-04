@@ -1,23 +1,21 @@
 """Cut, re-time, grade and join raw clips into one 1080x1920 / 30 fps timeline with audio.
 
 A clip is {"src": path, "start": s, "end": s, "speed": x}; only "src" is required. Paths may use
-environment variables and ~, and relative paths are taken from the repository root, so users can
-point edits at their own input folders. Output metadata from the sources (iPhone GPS, device
-info) is always dropped.
+environment variables and ~, and relative paths are taken from the data folder (`data.py`).
+Output metadata from the sources (iPhone GPS, device info) is always dropped.
 """
 
-import os
 import subprocess
 import sys
-from pathlib import Path
+
+from . import data
 
 W, H, FPS = 1080, 1920, 30
 
 
 def source(src):
-    """A clip or output path: env vars and ~ expanded; relative paths are relative to the working
-    directory (run commands from the repository root)."""
-    return Path(os.path.expanduser(os.path.expandvars(src)))
+    """A clip or output path on disk (`data.path`)."""
+    return data.path(src)
 
 
 def duration(path):
@@ -46,7 +44,7 @@ def assemble(clips, brightness, dst):
     for i, clip in enumerate(clips):
         src = source(clip["src"])
         if not src.is_file():
-            sys.exit(f"clip not found: {src} (relative to the repo, or is $SC_CONTENT set?)")
+            sys.exit(f"clip not found: {src} (relative to the data folder, or is $SC_CONTENT set?)")
         args += ["-i", str(src)]
         cut = f"start={clip.get('start', 0)}" + (f":end={clip['end']}" if "end" in clip else "")
         speed = clip.get("speed", 1)  # atempo keeps pitch; it accepts 0.5..2 per instance

@@ -38,7 +38,7 @@ Claude, and get brand-consistent [Simplesmente Capoeira](https://sc-capoeira.de/
 Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install uv ffmpeg`).
 
 ```bash
-uv sync && mkdir -p in   # new clips go in in/; sort moves them to projects/<p>/in/, renders to projects/<p>/out/
+uv sync && mkdir -p data/in   # all footage, edits and renders live in data/ ($TOURO_DATA moves it); paths below are inside it
 ```
 
 ## Make a short
@@ -83,7 +83,7 @@ An edit is one video as data, checked before anything renders (every broken rule
     finger count). `text` names a step, or on a hook its card. In an educational hook,
     `kick`/`kick_at` (s into the clip) let the move knock that card away; so can an `outro`.
   - Educational footage facts, all checked: `count`, `move`, `hand`, `landing` ([§8](STYLE.md)).
-  - Paths are repo-relative (`projects/<p>/in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
+  - Paths are inside the data folder (`projects/<p>/in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
 - **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
   final timeline.
   - `in`: the card starts appearing. `hit`: the key word has landed. `out`: it starts leaving.
@@ -104,7 +104,7 @@ uv run touro-shorts archive projects/<p>/<file>.json "<Drive folder>"  # copy in
 ```
 
 `archive` writes `<folder>/<edit name>/`, checks every copy with sha256 (`manifest.json`) and never
-overwrites or deletes; the folder must already exist, so a mistyped path fails. `in/` is yours to clear.
+overwrites or deletes; the folder must already exist, so a mistyped path fails. `data/in/` is yours to clear.
 
 ## License
 

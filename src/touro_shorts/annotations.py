@@ -11,7 +11,8 @@ An edit that names its annotations may only cut inside kept segments.
 
 import json
 import re
-from pathlib import Path
+
+from . import data as folder  # `data` names an annotation file's contents here
 
 LABELS = ("", "count", "move", "fail", "reaction", "talk", "rest")  # "" = not labelled yet
 VERDICTS = (None, "keep", "reject")  # None = not reviewed yet
@@ -33,17 +34,18 @@ SEGMENT_KEYS = {
 }
 SCORES = (None, 1, 2, 3, 4, 5)  # take quality: score = the user's, estimate = Claude's; best takes first
 LESSON_KEYS = {"rule", "example", "date"}
-LESSONS = Path("annotations/lessons.json")
+LESSONS = "annotations/lessons.json"  # shared by every shoot
 CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
 SLACK = 0.05  # a cut may touch a segment's edge (times are rounded)
 
 
 def load(path):
-    return json.loads(Path(path).read_text())
+    return json.loads(folder.path(path).read_text())
 
 
 def lessons():
-    return json.loads(LESSONS.read_text()) if LESSONS.exists() else []
+    file = folder.path(LESSONS)
+    return json.loads(file.read_text()) if file.exists() else []
 
 
 def rows(items):
@@ -56,13 +58,13 @@ def save(path, data, learned):
     if found:
         raise ValueError("\n".join(found))
     head = json.dumps({k: v for k, v in data.items() if k != "segments"}, ensure_ascii=False)[:-1]
-    write(Path(path), f'{head}, "segments": {rows(data["segments"])}}}\n')
-    LESSONS.parent.mkdir(exist_ok=True)
-    write(LESSONS, rows(learned) + "\n")
+    write(folder.path(path), f'{head}, "segments": {rows(data["segments"])}}}\n')
+    write(folder.path(LESSONS), rows(learned) + "\n")
 
 
 def write(path, text):
     """Write whole or not at all: the review server reads these files while the page saves."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(text)
     tmp.replace(path)

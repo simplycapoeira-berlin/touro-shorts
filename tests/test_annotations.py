@@ -11,7 +11,7 @@ import pytest
 
 from touro_shorts import annotations, models, projects, review
 
-ROOT = Path(__file__).parents[1]
+ROOT = Path(__file__).parents[1] / "data"
 FILES = sorted((ROOT / "annotations").glob("[0-9]*.json"))
 SHOOT = {
     "shoot": "t",
@@ -55,6 +55,7 @@ def test_cuts_only_inside_kept_segments():
 
 def test_edit_naming_annotations_is_checked(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
     Path("shoot.json").write_text(json.dumps(SHOOT))
     edit = {"type": "sequence", "clips": [{"src": "in/a.mov", "start": 1.0, "end": 4.0}], "output": "out/x.mp4"}
     edit["annotations"] = "shoot.json"
@@ -72,6 +73,7 @@ def test_candidates_merge_overlapping_peaks():
 
 def test_review_server_serves_and_saves(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
     Path("in").mkdir()
     Path("in/a.mov").write_bytes(b"0123456789")
     annotations.save("shoot.json", SHOOT, [])
@@ -110,6 +112,7 @@ def test_scores_are_one_to_five(field, value):
 
 def test_sort_moves_tagged_clips_into_their_project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
     Path("in").mkdir()
     for name in ("a.mov", "b.mov", "c.mov"):
         Path("in", name).write_bytes(b"clip")

@@ -1,6 +1,6 @@
 """The docs stay true and small: they are checked against the code like the code itself.
 
-Decision files are history and are not checked here (they may name things that no longer exist).
+The decision area files are living docs too: budgeted and checked like the others.
 """
 
 import json
@@ -21,6 +21,11 @@ BUDGETS = {
     "AGENTS.md": 65,
     "CLAUDE.md": 10,
     "decisions/README.md": 35,
+    "decisions/style.md": 45,
+    "decisions/video-type.md": 45,
+    "decisions/pipeline.md": 35,
+    "decisions/archive.md": 25,
+    "decisions/process.md": 75,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,
     ".claude/skills/coding-principles/SKILL.md": 50,
     ".github/pull_request_template.md": 15,

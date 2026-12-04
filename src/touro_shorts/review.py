@@ -19,7 +19,7 @@ CHUNK = 512 << 10  # bytes per range response: small, so every response finishes
 # (Firefox stops reading a video once it has a frame; a big response would hold one of its 6 connections)
 
 
-PREVIEWS = Path("out/previews")
+PREVIEWS = "out/previews"  # in the data folder
 PREVIEW_W = 480  # sharp in a card, light enough for many players at once
 
 
@@ -28,7 +28,7 @@ def preview(src):
     every browser (Firefox), and a page of 4K players is too heavy anyway. Keyed by size, so a changed
     source gets a new preview."""
     file = timeline.source(src)
-    dst = PREVIEWS / f"{file.stem}-{file.stat().st_size}.mp4"
+    dst = timeline.source(PREVIEWS) / f"{file.stem}-{file.stat().st_size}.mp4"
     if dst.exists():
         return dst
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,7 @@ class Review(BaseHTTPRequestHandler):
             self.page("review.html")
         elif self.path == "/data":
             data = {"annotations": annotations.load(self.path_), "lessons": annotations.lessons()}
-            data["projects"] = sorted(p.name for p in projects.ROOT.glob("*") if p.is_dir())
+            data["projects"] = sorted(p.name for p in timeline.source(projects.ROOT).glob("*") if p.is_dir())
             self.reply(200, json.dumps(data).encode(), "application/json")
         elif self.path.startswith("/clip/"):
             self.clip(unquote(self.path.removeprefix("/clip/")))

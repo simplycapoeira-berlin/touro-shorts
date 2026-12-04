@@ -15,25 +15,27 @@ from pathlib import Path
 from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import projects, review
+from . import data, projects, review
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
 BRIEF = """You are the editor in the touro-shorts studio, a chat page for capoeira editors who
 don't know video tools. Touro is the player on camera. Use the capoeira-shorts skill for every edit.
-- New clips arrive in in/. Look at frames, say what each clip shows (movement, take quality), and
+- Footage, edits and renders live in the data folder ($TOURO_DATA, else data/). touro-shorts takes
+  paths inside it (projects/<p>/x.json); ffmpeg, ls and Read need the folder in front.
+- New clips arrive in in/ (the inbox). Look at frames, say what each clip shows (movement, take quality), and
   guess which video the user wants. Say your guess and ask before you annotate, cut or render.
 - Offer 2 or 3 concrete alternatives when the request is open. Point out mistakes early (shaky or
   cut-off takes, a repeated step, a step that doesn't land clean).
 - Keep replies short and plain: the user reads them on a page, not in a terminal.
-- Name every render and cover by its repo path (projects/<p>/out/<file>), so the page shows it.
+- Name every render and cover by its data path (projects/<p>/out/<file>), so the page shows it.
 - Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
 TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
 TOOLS += ["Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]  # nothing else runs: no git, no rm
 
 
 def shown(rel):
-    """Whether a repo-relative path is one the page may show: a clip in the inbox or a project's
+    """Whether a data path is one the page may show: a clip in the inbox or a project's
     clip, render or cover. Nothing else on disk is ever served."""
     parts = Path(rel).parts
     inbox = len(parts) == 2 and parts[0] == "in"
@@ -45,17 +47,18 @@ def files(folder):
     """Newest first, so the latest version is on top; work in progress (.part, .timeline) is hidden."""
     found = [f for f in folder.glob("*") if f.suffix.lower() in SHOWN and ".part" not in f.name]
     found = [f for f in found if ".timeline" not in f.name]
-    return [str(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
+    return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
 
 
 def state():
     return {
         "accepts": sorted(VIDEO),
-        "inbox": files(Path("in")),
-        "shoots": sorted(p.stem for p in Path("annotations").glob("*.json") if p.stem != "lessons"),
+        "data": str(data.root().resolve()),  # where the desktop app reads clips and writes uploads
+        "inbox": files(data.path("in")),
+        "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
         "projects": [
             {"name": p.name, "edits": sorted(e.name for e in p.glob("*.json")), "out": files(p / "out")}
-            for p in sorted(projects.ROOT.glob("*"))
+            for p in sorted(data.path(projects.ROOT).glob("*"))
             if p.is_dir()
         ],
     }
@@ -112,9 +115,9 @@ class Studio(review.Review):
         elif self.path.startswith("/file/") and shown(rel := unquote(self.path.removeprefix("/file/"))):
             kind = mimetypes.guess_type(rel)[0] or "video/mp4"
             if kind.startswith("video") or Path(rel).suffix.lower() == ".mov":
-                self.send_file(Path(rel))  # ranges, so players can seek
+                self.send_file(data.path(rel))  # ranges, so players can seek
             else:
-                self.reply(200, Path(rel).read_bytes(), kind)
+                self.reply(200, data.path(rel).read_bytes(), kind)
         elif not self.page(self.path[1:]):
             self.reply(404, b"not found", "text/plain")
 
@@ -136,12 +139,12 @@ class Studio(review.Review):
         if not self.from_here():
             return
         name = Path(unquote(self.path.removeprefix("/upload/"))).name
-        dst = Path("in") / name
+        dst = data.path("in") / name
         if not self.path.startswith("/upload/") or name.startswith(".") or dst.suffix.lower() not in VIDEO:
             return self.reply(400, b"only .mov/.mp4/.m4v clips", "text/plain")
         if dst.exists():
-            return self.reply(409, f"{dst} is already in the inbox".encode(), "text/plain")
-        dst.parent.mkdir(exist_ok=True)
+            return self.reply(409, f"in/{name} is already in the inbox".encode(), "text/plain")
+        dst.parent.mkdir(parents=True, exist_ok=True)
         part, left = dst.with_name(f".{name}.part"), int(self.headers["Content-Length"])
         with part.open("wb") as f:
             while left:

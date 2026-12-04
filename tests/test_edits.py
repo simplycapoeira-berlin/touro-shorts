@@ -7,7 +7,7 @@ import pytest
 
 from touro_shorts import models
 
-PROJECTS = Path(__file__).parents[1] / "projects"
+PROJECTS = Path(__file__).parents[1] / "data/projects"
 EDITS = sorted(PROJECTS.glob("*/*.json"))
 
 

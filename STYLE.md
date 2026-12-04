@@ -86,10 +86,10 @@ texts) instead.
 
 ## 6. Decisions
 
-Every round of feedback becomes one file in [`decisions/`](decisions/): what was asked, by whom,
-and the decision it led to. One file per decision means collaborators never conflict over a
-shared table. The sections above always hold the *current* rules; the decision files hold the
-history and the reasons. See [decisions/README.md](decisions/README.md) for the template.
+Every round of feedback becomes a Log entry in its area file in [`decisions/`](decisions/): what
+was asked, by whom, and the decision it led to. Each area file also sums up the current reasons and
+the mistakes not to repeat. The sections above always hold the *current* rules. See
+[decisions/README.md](decisions/README.md) for the template.
 
 ## 7. References consulted
 
