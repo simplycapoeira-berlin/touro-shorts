@@ -1,0 +1,9 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261201.json",
+  "clips": [
+    {"src": "projects/queixada-com-martelo/in/IMG_7185.MOV", "start": 31.6, "end": 34.6, "hook": true, "text": "Queixada com martelo", "kick": "left", "kick_at": 1.07, "move": "queixada com martelo, the full move"}
+  ],
+  "output": "projects/queixada-com-martelo/out/261204-queixada-com-martelo-hook.mp4",
+  "brightness": -0.05
+}

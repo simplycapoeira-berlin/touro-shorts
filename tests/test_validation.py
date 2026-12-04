@@ -206,3 +206,11 @@ def test_an_outro_shows_the_name_and_its_kick_knocks_it_away():
     assert models.problems(edit) == []
     edit["clips"].insert(2, edit["clips"].pop())
     assert any("last clip" in m for m in models.problems(edit))
+
+
+def test_a_hook_only_video_names_its_move():
+    hook = {"src": "in/h.mov", "start": 1.0, "end": 4.0, "hook": True, "kick": "left", "kick_at": 1.0}
+    edit = {"type": "educational", "output": "out/h.mp4", "clips": [hook]}
+    assert any("names its move" in p for p in models.problems(edit))
+    hook["text"] = "Queixada com martelo"
+    assert models.problems(edit) == []

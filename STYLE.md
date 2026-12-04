@@ -127,15 +127,15 @@ the same video. So each type below is a recipe with no free choices left except 
 
 ### `educational`: step-by-step techniques
 
-- **Always the same shape:** hook (or fail hook) → every step Touro counts with his fingers (any
-  number) → the full move (`outro`, may repeat the hook). Hook = most action and tempo.
-- **Hook:** the video opens with the most impressive move of the material (usually the last
-  step's acrobatic move) at **real speed**, never slowed. It starts mid-action, with the move's
-  peak at ~1 s, then ~1 s of landing (~2 s). From the first frame, a card shows the movement's
-  name (hook clip `text`, else "In <n> steps"). It lands, then snaps small (§3, 4b) to keep the
-  face clear, unless the hook's kick sweeps through it first and knocks it away (`kick`,
-  `kick_at`). A **fail hook** instead shows wrong versions ("Not like this"): fail clips, each
-  cut before Touro's own wag, then one reaction clip (wag, "come here"), under one card.
+- **One movement, three videos** (one project per movement; make all three from every shoot):
+  - **steps:** hook → every step Touro counts with his fingers (any number) → the full move
+    (`outro`, may repeat the hook take).
+  - **fail:** fail hook (wrong takes + Touro's gesture) → the counted steps → the full move.
+  - **hook:** the one best take of the full move alone, with its name card (hook `text`, `kick`).
+- **Hook:** most action and tempo (usually the last step's acrobatic move), **real speed**, mid-action:
+  peak at ~1 s, then ~1 s of landing. From the first frame a card names it (hook `text`, else
+  "In <n> steps"), snapping small (§3, 4b) unless the kick knocks it away (`kick`, `kick_at`). A
+  **fail hook**: "Not like this" clips, each cut before Touro's own wag, then one wag clip, one card.
 - **Structure:** each step is two cuts from its clip, in step order, with hard cuts everywhere.
   ≤ 20 s (+7 s fail hook, +3 s `outro`: a closing kick knocks its card off). No move repeats.
   - **Finger count** (`intro`, ~0.8 s): from the hand rising to just after the fingers are

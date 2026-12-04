@@ -37,7 +37,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 | Concept | What it is | Where |
 |---|---|---|
-| **Video type** (model) | The kind of video and its recipe: `sequence` (hook + flowing sequence) or `educational` (hook + finger-count steps). Stored in every output's metadata. | `models.py`, STYLE.md §8 |
+| **Video type** (model) | The kind of video and its recipe: `sequence` (hook + flowing sequence) or `educational`, which makes three videos from every movement (steps, fail, hook). In output metadata. | `models.py`, STYLE.md §8 |
 | **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `projects/*/*.json`, `models.py` |
 | **Clip / hook / intro** | Cuts from raw footage. The first clip of a multi-clip video is the hook. An intro is a step's finger count. | `timeline.py` |
 | **Card** | A sentence on screen: a small kicker and a huge key word with the yellow marker. | `cards.py` |
