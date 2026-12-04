@@ -1,7 +1,7 @@
 .venv/
-in/
-out/
+data/in/
+data/out/
 .DS_Store
 __pycache__/
-projects/*/in/
-projects/*/out/
+data/projects/*/in/
+data/projects/*/out/

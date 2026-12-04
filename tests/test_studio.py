@@ -50,6 +50,7 @@ def put(url, name, body, headers):
 
 def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
     Path("projects/armada/out").mkdir(parents=True)
     Path("projects/armada/out/a-v1.mp4").write_bytes(b"0123456789")
     server = ThreadingHTTPServer(("127.0.0.1", 0), studio.handler())

@@ -1,6 +1,6 @@
 // The studio's backend inside its desktop app: this same page published as a claude.ai artifact and
 // installed from the Claude desktop app. An artifact can't reach the local server, so this backend
-// reads the repo from disk and runs the same `touro-shorts` commands the server runs.
+// reads the data folder from disk and runs the same `touro-shorts` commands the server runs.
 import { jsonLines } from "./dom.js";
 
 const REPO_KEY = "touro-shorts-repo";
@@ -39,26 +39,26 @@ export async function connect(desktop, folder) {
     child.stdin.write(input).then(() => child.stdin.end());
   });
 
-  let accepts = [], session = "", playing = null;
+  let accepts = [], session = "", playing = null, data = `${repo}/data`;  // `state` names the real data folder
   const images = new Map();
   const blob = async (path) => {
-    const bytes = await desktop.fs.readFile(`${repo}/${path}`);
+    const bytes = await desktop.fs.readFile(`${data}/${path}`);
     return URL.createObjectURL(new Blob([bytes], { type: TYPES[path.split(".").pop().toLowerCase()] }));
   };
 
   return {
     onDemand: true,  // tiles load a video only when asked: each one is read into memory
     async state() {
-      const data = JSON.parse(await run(["state"]));
-      accepts = data.accepts;
-      return data;
+      const found = JSON.parse(await run(["state"]));
+      [accepts, data] = [found.accepts, found.data];
+      return found;
     },
     async media(path) {
       if (/\.(jpe?g|png)$/i.test(path)) {
         if (!images.has(path)) images.set(path, await blob(path));
         return images.get(path);
       }
-      if ((await desktop.fs.stat(`${repo}/${path}`)).size > MEDIA_LIMIT) return null;
+      if ((await desktop.fs.stat(`${data}/${path}`)).size > MEDIA_LIMIT) return null;
       if (playing) URL.revokeObjectURL(playing);
       return (playing = await blob(path));
     },
@@ -69,9 +69,9 @@ export async function connect(desktop, folder) {
     async upload(file) {  // the server's rules: a clip type it accepts, and never over an existing clip
       const ext = "." + file.name.split(".").pop().toLowerCase();
       if (file.name.startsWith(".") || file.name.includes("/") || !accepts.includes(ext)) return { ok: false, text: `only ${accepts.join("/")} clips` };
-      const dst = `${repo}/in/${file.name}`, part = `${repo}/in/.${file.name}.part`;
+      const dst = `${data}/in/${file.name}`, part = `${data}/in/.${file.name}.part`;
       if (await desktop.fs.exists(dst)) return { ok: false, text: `in/${file.name} is already in the inbox` };
-      await desktop.fs.mkdir(`${repo}/in`, { recursive: true });
+      await desktop.fs.mkdir(`${data}/in`, { recursive: true });
       await desktop.fs.writeFile(part, new Uint8Array(await file.arrayBuffer()));
       await desktop.fs.rename(part, dst);
       return { ok: true, text: `in/${file.name}` };

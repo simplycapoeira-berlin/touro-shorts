@@ -7,7 +7,6 @@ into the *_KEYS sets and `problems`, with a test.
 
 import json
 import sys
-from pathlib import Path
 
 from . import annotations, cards, timeline
 
@@ -214,7 +213,7 @@ def problems(edit):
 
 def load(edit_path):
     """Read an edit file; exit listing every broken rule instead of rendering a broken edit."""
-    edit = json.loads(Path(edit_path).read_text())
+    edit = json.loads(timeline.source(edit_path).read_text())
     found = problems(edit)
     if found:
         sys.exit(f"{edit_path} breaks {len(found)} rule(s):\n- " + "\n- ".join(found))

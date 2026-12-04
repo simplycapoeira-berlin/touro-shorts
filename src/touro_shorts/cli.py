@@ -17,6 +17,7 @@ The edit file format is in the README; the design rules behind it are in STYLE.m
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -137,18 +138,17 @@ def motion_peaks(clip, top=6):
 
 
 def peaks(clip):
-    for t, energy in motion_peaks(clip):
+    for t, energy in motion_peaks(timeline.source(clip)):
         print(f"{t:5.2f}s  {'#' * int(energy * 4)}")
 
 
 def annotate(shoot, *clips):
     """Add unlabelled candidates for clips the shoot's annotation file doesn't cover yet."""
-    path = Path("annotations") / f"{shoot}.json"
-    data = annotations.load(path) if path.exists() else {"shoot": shoot, "segments": []}
+    path = f"annotations/{shoot}.json"
+    data = annotations.load(path) if timeline.source(path).exists() else {"shoot": shoot, "segments": []}
     for clip in clips:
         times = [t for t, _ in motion_peaks(timeline.source(clip))]
         print(f"{clip}: {annotations.add_candidates(data, clip, times, timeline.duration(timeline.source(clip)))} new")
-    path.parent.mkdir(exist_ok=True)
     annotations.save(path, data, annotations.lessons())
     print(f"{path}: label the candidates from frames, then: touro-shorts review {path}")
 
@@ -165,7 +165,7 @@ def archive_edit(edit_path, folder):
     """Archive a rendered edit to <folder>/<edit name>/: raw source clips in inputs/, plus the
     render and the edit file. The folder must already exist (e.g. a synced Google Drive folder),
     so a mistyped path fails instead of silently creating a local copy."""
-    root = timeline.source(folder)
+    root = Path(os.path.expanduser(os.path.expandvars(folder)))  # outside the data folder
     if not root.is_dir():
         sys.exit(f"archive folder not found: {root} (is Google Drive for desktop running?)")
     edit = models.load(edit_path)
@@ -174,7 +174,7 @@ def archive_edit(edit_path, folder):
         sys.exit(f"render {edit['output']} first: the archive keeps inputs and output together")
     dest = root / Path(edit_path).stem
     clips = archive.archive([timeline.source(c["src"]) for c in edit["clips"]], dest / "inputs")
-    files = archive.archive([render_path, edit_path], dest)
+    files = archive.archive([render_path, timeline.source(edit_path)], dest)
     print(f"{dest}  ({len(clips)} inputs + {len(files)} files, sha256-verified; in/ untouched)")
 
 

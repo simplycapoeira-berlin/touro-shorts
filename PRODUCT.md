@@ -20,12 +20,12 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 ## What a user does
 
-1. **Bring footage.** Drop raw clips on the studio (they land in `in/`) and press Projectify: Claude says what each shows, groups them into projects with a goal, annotates and tags them, you check the
-   picks on the review page, and `sort` moves each clip into `projects/<project>/in/`.
+1. **Bring footage.** Drop raw clips on the studio (they land in `data/in/`) and press Projectify: Claude says what each shows, groups them into projects with a goal, annotates and tags them, you check the
+   picks on the review page, and `sort` moves each clip into `data/projects/<project>/in/`.
 2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
    practice*", or "an educational video of these five steps".
 3. **Get a version.** Claude classifies the clips into a video type, finds the moves, cuts,
-   times the text to the kicks, checks the frames, and renders `projects/<project>/out/<edit>-v1.mp4`.
+   times the text to the kicks, checks the frames, and renders `data/projects/<project>/out/<edit>-v1.mp4`.
 4. **Give feedback, get the next version.** Each round adds a new version (`-v2`, `-v3`, …); nothing
    is overwritten. Each round's design choice is written down as a decision.
 5. **Finish.** When the user is happy, they tell Claude which version to keep. Claude deletes the
@@ -38,12 +38,12 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Concept | What it is | Where |
 |---|---|---|
 | **Video type** (model) | The kind of video and its recipe: `sequence` (hook + flowing sequence) or `educational`, which makes three videos from every movement (steps, fail, hook). In output metadata. | `models.py`, STYLE.md §8 |
-| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `projects/*/*.json`, `models.py` |
+| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `data/projects/*/*.json`, `models.py` |
 | **Clip / hook / intro** | Cuts from raw footage. The first clip of a multi-clip video is the hook. An intro is a step's finger count. | `timeline.py` |
 | **Card** | A sentence on screen: a small kicker and a huge key word with the yellow marker. | `cards.py` |
 | **Beat / kick** | A real movement moment. A beat makes the card pop; a kick knocks the text away. | `cards.py` |
 | **Style spec** | The current brand and motion rules, derived from the website and user feedback. | STYLE.md |
-| **Decision** | One file per design choice: what was asked, by whom, what was decided. | `decisions/` |
+| **Decision** | A Log entry per design choice (what was asked, by whom, what was decided) in its area file. | `decisions/` |
 | **Version** | Every render is a new file; identical renders aren't duplicated. | `versions.py` |
 | **Archive** | Verified cold storage of a finished edit. | `archive.py` |
 

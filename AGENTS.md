@@ -6,7 +6,7 @@ agents, each working on their own part, and everything meets on GitHub. Read bef
 
 - [PRODUCT.md](PRODUCT.md): what this product is, who it is for, its principles and feature map.
 - [STYLE.md](STYLE.md): the current design rules. It is the source of truth for taste.
-- [decisions/](decisions/): why each rule exists. One file per decision.
+- [decisions/](decisions/): why each rule exists, and the mistakes not to repeat. One file per area.
 - `.claude/skills/capoeira-shorts/SKILL.md`: how to make or revise an edit.
 - `.claude/skills/coding-principles/SKILL.md`: how to change the code, and where each kind of change goes.
 
@@ -26,8 +26,8 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
 | Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `web/review.*` | what clips show, how users pick them |
 | Studio (chat page, desktop app) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` (one module per job) | how users talk to Claude, upload, see versions |
-| Shoot annotations, lessons | `annotations/<shoot>.json`, `annotations/lessons.json` | a new shoot; a user's rejection reason |
-| Projects | `projects/<project>/*.json` (+ its `in/` clips, `out/` renders) | a new video; one folder per video, see `projects.py` |
+| Shoot annotations, lessons | `data/annotations/<shoot>.json`, `data/annotations/lessons.json` | a new shoot; a user's rejection reason |
+| Projects | `data/projects/<project>/*.json` (+ its `in/` clips, `out/` renders) | a new video; one folder per video, see `projects.py` |
 | Tests | `tests/` (reference frames in `tests/goldens/`) | every rule and behaviour |
 
 ## Rules that always apply
@@ -42,9 +42,9 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
   copies drift apart. The hooks enforce this (complexity limit, dead code, and
   `tests/test_docs.py` for the docs). If a doc hits its line budget, cut duplication first.
   Lower a limit when you can, never raise one without a decision.
-- **Every design or behaviour change** adds a file in `decisions/` (template in
-  `decisions/README.md`) and updates the matching STYLE.md section, in the same pull request.
-  Never rewrite someone else's decision. Add a new one that replaces it.
+- **Every design or behaviour change** adds a Log entry to its area file in `decisions/`
+  (template in `decisions/README.md`), keeps that file's summary true, and updates the matching
+  STYLE.md section, in the same pull request. Read the area's mistakes before you start.
 - **The look is locked by reference frames** (`tests/test_goldens.py`). Changing how text looks
   or moves needs a decision first, then `UPDATE_GOLDENS=1 uv run pytest tests/test_goldens.py`,
   with the new PNGs committed in the same pull request.
@@ -52,8 +52,9 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
   so the next person can't break it silently.
 - **A new kind of video gets a new type**: an entry in `MODELS`, a recipe in STYLE.md §8, a
   decision, and an example edit that passes the tests. Never a one-off edit.
-- **Never commit raw clips (`in/`), renders (`out/`) or machine-specific paths.** Clip paths in
-  edit files are repo-relative (`projects/<p>/in/...`, `in/...`) or use `$SC_CONTENT/...`. The tests reject absolute paths.
+- **All data lives in `data/`** (or wherever `$TOURO_DATA` points, see `src/touro_shorts/data.py`). Every
+  path in a file or given to `touro-shorts` is inside it (`projects/<p>/in/...`); ffmpeg and file tools need `data/` in front.
+- **Never commit raw clips (`in/`), renders (`out/`) or machine-specific paths.** The tests reject absolute paths.
 - **Renders are versions** (`projects/<project>/out/<name>-v<n>.mp4`), never overwritten. Show the user which
   version you made. Deleting versions (`touro-shorts clean`), archiving (`touro-shorts archive`) and
   deleting raw clips in `in/` only happen when a user asks, in that order. Never put their

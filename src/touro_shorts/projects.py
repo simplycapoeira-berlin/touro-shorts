@@ -4,27 +4,28 @@
     projects/<name>/in/                     its raw clips (never committed)
     projects/<name>/out/                    its renders, versioned (never committed)
 
-New footage lands in `in/`, the inbox. Claude tags each annotated segment with the project it is
-for, the user checks the tags on the review page, and `touro-shorts sort` moves every tagged clip
-into its project and rewrites its path in the annotation and edit files. A clip that two projects
-use lives in the first one; the other's edits point to it there.
+All inside the data folder (`data.py`). New footage lands in `in/`, the inbox. Claude tags each
+annotated segment with the project it is for, the user checks the tags on the review page, and
+`touro-shorts sort` moves every tagged clip into its project and rewrites its path in the
+annotation and edit files. A clip that two projects use lives in the first one; the other's edits
+point to it there.
 """
 
 from pathlib import Path
 
-from . import annotations, timeline
+from . import annotations, data, timeline
 
-ROOT = Path("projects")
+ROOT = Path("projects")  # in the data folder
 INBOX = "in/"
 
 
 def move_clip(src, project):
     """Move one clip into a project; every annotation and edit file that names it follows."""
     new = f"{ROOT}/{project}/in/{Path(src).name}"
-    dst = Path(new)
+    dst = data.path(new)
     dst.parent.mkdir(parents=True, exist_ok=True)
     timeline.source(src).rename(dst)  # same disk: a rename, nothing is copied
-    for file in [*Path("annotations").glob("*.json"), *ROOT.glob("*/*.json")]:
+    for file in [*data.path("annotations").glob("*.json"), *data.path(ROOT).glob("*/*.json")]:
         text = file.read_text()
         if f'"{src}"' in text:
             annotations.write(file, text.replace(f'"{src}"', f'"{new}"'))
