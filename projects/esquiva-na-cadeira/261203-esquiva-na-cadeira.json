@@ -1,0 +1,14 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261201.json",
+  "clips": [
+    {"src": "projects/esquiva-na-cadeira/in/IMG_7179.MOV", "start": 5.8, "end": 9.9, "hook": true, "text": "Not like this", "move": "fail: folds forward at the waist, then wag"},
+    {"src": "projects/esquiva-na-cadeira/in/IMG_7179.MOV", "start": 16.2, "end": 26.3, "outro": true, "text": "Esquiva na cadeira", "move": "esquiva na cadeira, one side then the other"}
+  ],
+  "cards": [
+    {"text": "Not like this", "in": 0.0, "hit": 0.5, "out": 3.8, "shrink": 1.3},
+    {"text": "Esquiva na cadeira", "in": 4.1, "hit": 4.6, "out": 7.6, "shrink": 5.4}
+  ],
+  "output": "projects/esquiva-na-cadeira/out/261203-esquiva-na-cadeira.mp4",
+  "brightness": -0.05
+}

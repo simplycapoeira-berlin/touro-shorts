@@ -98,7 +98,7 @@ def edit_cards(edit):
             "in": start + STEP_IN,
             "hit": start + STEP_HIT,
             "out": end - STEP_GAP,
-            "beats": [move_start + PEAK_LEAD],
+            "beats": [min(move_start + PEAK_LEAD, end - STEP_GAP)],  # a step trimmed short beats as it leaves
         }
         if "hand" in clip:  # the card sits away from the raised hand, so it never covers the count
             card["side"] = "left" if clip["hand"] == "right" else "right"

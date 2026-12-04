@@ -1,0 +1,13 @@
+{
+  "type": "sequence",
+  "clips": [
+    {"src": "projects/talent-practice/in/IMG_7011.MOV", "start": 11.6, "end": 12.7, "speed": 0.5, "hook": true},
+    {"src": "projects/talent-practice/in/IMG_7011.MOV", "start": 1.0, "end": 16.6}
+  ],
+  "output": "projects/talent-practice/out/261120-sequence.mp4",
+  "brightness": -0.05,
+  "cards": [
+    {"text": "It is not about talent", "in": 0.9, "hit": 1.55, "shrink": 3.0, "beats": [9.0], "out": 9.6, "kick": "left"},
+    {"text": "It is about practice", "in": 10.2, "hit": 10.85, "beats": [12.95, 13.6], "out": 16.1, "kick": "left"}
+  ]
+}

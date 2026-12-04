@@ -77,7 +77,9 @@
   <span id="saved">Loading…</span>
 </header>
 <div class="bars">
+<div class="bar" id="projects"><span>Project</span></div>
 <div class="bar" id="labels"><span>Shows</span></div>
+<datalist id="project-names"></datalist>
 <div class="bar" id="verdicts"><span>Review</span></div>
 <div class="bar" id="clips"><span>Clip</span></div>
 <div class="bar" id="order"><span>Order</span><strong id="shown" aria-live="polite"></strong></div>
@@ -96,7 +98,7 @@ const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "
 const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
 const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
 const MARGIN = 5, MIN_LENGTH = 0.3;  // the trim bar shows 5 s of the clip on each side, so a segment can grow
-let state, filter = {label: "all", verdict: "all", clip: "all", order: "clip"};
+let state, filter = {project: "all", label: "all", verdict: "all", clip: "all", order: "clip"};
 
 const $ = (sel, root = document) => root.querySelector(sel);
 function el(tag, props = {}, ...kids) {
@@ -154,11 +156,38 @@ function chips() {
       bar.append(b);
     }
   };
+  projectChips();
   group("labels", {all: "all", ...LABELS}, "label");
   group("verdicts", VERDICTS, "verdict");
   const clips = Object.fromEntries([...new Set(state.annotations.segments.map(s => s.src))].map(s => [s, name(s)]));
   group("clips", {all: "all", ...clips}, "clip");
   group("order", {clip: "clip order", best: "best first", unrated: "not rated first"}, "order");
+}
+
+// Projects: the video each segment is for. Known = the folders in projects/ plus every tag in use.
+function projectChips() {
+  const known = [...new Set([...state.projects, ...state.annotations.segments.map(s => s.project).filter(Boolean)])].sort();
+  $("#project-names").replaceChildren(...known.map(p => el("option", {value: p})));
+  const bar = $("#projects");
+  bar.querySelectorAll(".chip").forEach(c => c.remove());
+  for (const [value, text] of Object.entries({all: "all", none: "no project", ...Object.fromEntries(known.map(p => [p, p]))})) {
+    const b = el("button", {className: "chip", textContent: text, type: "button"});
+    b.setAttribute("aria-pressed", filter.project === value);
+    b.onclick = () => { filter.project = value; projectChips(); draw(); };
+    bar.append(b);
+  }
+}
+
+function project(s) {
+  const input = el("input", {value: s.project ?? "", placeholder: "Project, e.g. queixada-com-martelo", "aria-label": "Project this take is for"});
+  input.setAttribute("list", "project-names");
+  input.onchange = () => {  // a project is a folder name: lower case, words joined by -
+    const v = input.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    input.value = v;
+    if (v) s.project = v; else delete s.project;
+    save(); projectChips();
+  };
+  return input;
 }
 
 function stats() {
@@ -172,7 +201,8 @@ function stats() {
 }
 
 function shown(s) {
-  return (filter.label === "all" || (s.label ?? "") === filter.label)
+  return (filter.project === "all" || (s.project ?? "none") === filter.project)
+    && (filter.label === "all" || (s.label ?? "") === filter.label)
     && (filter.verdict === "all" || (filter.verdict === "todo" ? !s.verdict : s.verdict === filter.verdict))
     && (filter.clip === "all" || s.src === filter.clip);
 }
@@ -248,12 +278,13 @@ function card(s, box = player(s)) {
     n.style.flex = "0 0 56px";
     row.append(n);
   }
-  meta.append(row);
+  meta.append(row, project(s));
   if (s.label === "move" || s.label === "fail") meta.append(text(s, "move", "Which move"));
   meta.append(stars(s), slider(s, video, head.querySelector("small")));
 
-  const keep = el("button", {className: "keep", type: "button", textContent: "Keep"});
-  const reject = el("button", {className: "reject", type: "button", textContent: "Reject"});
+  // the pressed button says what the take is now and that a second click undoes it
+  const keep = el("button", {className: "keep", type: "button", textContent: s.verdict === "keep" ? "✓ Kept · undo" : "Keep"});
+  const reject = el("button", {className: "reject", type: "button", textContent: s.verdict === "reject" ? "✗ Rejected · undo" : "Reject"});
   keep.setAttribute("aria-pressed", s.verdict === "keep");
   reject.setAttribute("aria-pressed", s.verdict === "reject");
   keep.onclick = () => verdict(c, s, "keep");

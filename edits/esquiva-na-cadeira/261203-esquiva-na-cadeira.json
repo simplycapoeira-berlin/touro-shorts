@@ -1,9 +1,0 @@
-{
-  "type": "educational",
-  "clips": [
-    {"src": "in/IMG_7179.MOV", "start": 5.8, "end": 9.9, "hook": true, "text": "Not like this", "move": "fail: folds forward at the waist, then wag"},
-    {"src": "in/IMG_7179.MOV", "start": 23.0, "end": 26.3, "outro": true, "text": "Esquiva na cadeira", "move": "esquiva na cadeira"}
-  ],
-  "output": "out/esquiva-na-cadeira/261203-esquiva-na-cadeira.mp4",
-  "brightness": -0.05
-}

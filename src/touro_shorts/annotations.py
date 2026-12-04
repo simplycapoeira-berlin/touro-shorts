@@ -10,6 +10,7 @@ An edit that names its annotations may only cut inside kept segments.
 """
 
 import json
+import re
 from pathlib import Path
 
 LABELS = ("", "count", "move", "fail", "reaction", "talk", "rest")  # "" = not labelled yet
@@ -28,6 +29,7 @@ SEGMENT_KEYS = {
     "reason",
     "score",
     "estimate",
+    "project",
 }
 SCORES = (None, 1, 2, 3, 4, 5)  # take quality: score = the user's, estimate = Claude's; best takes first
 LESSON_KEYS = {"rule", "example", "date"}
@@ -86,6 +88,10 @@ def segment_problems(s):
             "score and estimate rate the take 1 (poor) .. 5 (best)",
         ),
         (s.get("label") != "count" or isinstance(s.get("count"), int), "a count segment says which number Touro shows"),
+        (
+            re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", s.get("project", "x")),
+            "a project is a folder name, e.g. queixada-com-martelo",
+        ),
     ]
     return [f"{message}: {s}" for ok, message in checks if not ok]
 

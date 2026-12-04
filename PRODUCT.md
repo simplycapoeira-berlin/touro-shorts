@@ -20,11 +20,12 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 ## What a user does
 
-1. **Bring footage.** Put raw clips in `in/`; Claude annotates them and you pick shots on the review page.
+1. **Bring footage.** Put raw clips in `in/`; Claude annotates and tags them by project, you check the
+   picks on the review page, and `sort` moves each clip into `projects/<project>/in/`.
 2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
    practice*", or "an educational video of these five steps".
 3. **Get a version.** Claude classifies the clips into a video type, finds the moves, cuts,
-   times the text to the kicks, checks the frames, and renders `out/<edit>-v1.mp4`.
+   times the text to the kicks, checks the frames, and renders `projects/<project>/out/<edit>-v1.mp4`.
 4. **Give feedback, get the next version.** Each round adds a new version (`-v2`, `-v3`, …); nothing
    is overwritten. Each round's design choice is written down as a decision.
 5. **Finish.** When the user is happy, they tell Claude which version to keep. Claude deletes the
@@ -37,7 +38,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Concept | What it is | Where |
 |---|---|---|
 | **Video type** (model) | The kind of video and its recipe: `sequence` (hook + flowing sequence) or `educational` (hook + finger-count steps). Stored in every output's metadata. | `models.py`, STYLE.md §8 |
-| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `edits/*.json`, `models.py` |
+| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `projects/*/*.json`, `models.py` |
 | **Clip / hook / intro** | Cuts from raw footage. The first clip of a multi-clip video is the hook. An intro is a step's finger count. | `timeline.py` |
 | **Card** | A sentence on screen: a small kicker and a huge key word with the yellow marker. | `cards.py` |
 | **Beat / kick** | A real movement moment. A beat makes the card pop; a kick knocks the text away. | `cards.py` |

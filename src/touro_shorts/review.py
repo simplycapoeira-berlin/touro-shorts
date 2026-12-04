@@ -11,7 +11,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import annotations, timeline
+from . import annotations, projects, timeline
 
 PAGE = resources.files(__package__) / "review.html"
 CHUNK = 512 << 10  # bytes per range response: small, so every response finishes and frees its connection
@@ -64,6 +64,7 @@ class Review(BaseHTTPRequestHandler):
             self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/data":
             data = {"annotations": annotations.load(self.path_), "lessons": annotations.lessons()}
+            data["projects"] = sorted(p.name for p in projects.ROOT.glob("*") if p.is_dir())
             self.reply(200, json.dumps(data).encode(), "application/json")
         elif self.path.startswith("/clip/"):
             self.clip(unquote(self.path.removeprefix("/clip/")))

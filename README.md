@@ -38,18 +38,18 @@ Claude, and get brand-consistent [Simplesmente Capoeira](https://sc-capoeira.de/
 Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install uv ffmpeg`).
 
 ```bash
-uv sync
-mkdir -p in out   # raw clips go in in/, renders in out/; both stay on your machine
+uv sync && mkdir -p in   # new clips go in in/; sort moves them to projects/<p>/in/, renders to projects/<p>/out/
 ```
 
 ## Make a short
 
 ```bash
 uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
-uv run touro-shorts review annotations/<yymmdd>.json      # opens in your browser: keep, reject, trim, teach
+uv run touro-shorts review annotations/<yymmdd>.json      # in your browser: keep, reject, trim, tag projects
+uv run touro-shorts sort annotations/<yymmdd>.json        # tagged clips move into projects/<p>/in/
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
-cp edits/talent-practice/261120-sequence.json edits/<project>/<yymmdd>-<name>.json  # one folder per video
-uv run touro-shorts render edits/<project>/<yymmdd>-<name>.json   # -> out/<project>/<name>-v<n>.mp4
+cp projects/talent-practice/261120-sequence.json projects/<p>/<yymmdd>-<name>.json  # one folder per video
+uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json   # -> projects/<p>/out/<name>-v<n>.mp4
 ```
 
 Every render is a new version (`-v1`, `-v2`, …), never overwritten; an identical render isn't stored twice.
@@ -83,7 +83,7 @@ An edit is one video as data, checked before anything renders (every broken rule
     finger count). `text` names a step, or on a hook its card. In an educational hook,
     `kick`/`kick_at` (s into the clip) let the move knock that card away; so can an `outro`.
   - Educational footage facts, all checked: `count`, `move`, `hand`, `landing` ([§8](STYLE.md)).
-  - Paths are repo-relative (`in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
+  - Paths are repo-relative (`projects/<p>/in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
 - **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
   final timeline.
   - `in`: the card starts appearing. `hit`: the key word has landed. `out`: it starts leaving.
@@ -99,8 +99,8 @@ An edit is one video as data, checked before anything renders (every broken rule
 Only when you are done, and only on request:
 
 ```bash
-uv run touro-shorts clean edits/<project>/<file>.json [n]            # keep version n (default: latest), delete the others
-uv run touro-shorts archive edits/<project>/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
+uv run touro-shorts clean projects/<p>/<file>.json [n]               # keep version n (default: latest), delete the others
+uv run touro-shorts archive projects/<p>/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
 ```
 
 `archive` writes `<folder>/<edit name>/`, checks every copy with sha256 (`manifest.json`) and never
