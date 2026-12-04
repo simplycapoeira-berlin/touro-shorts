@@ -82,7 +82,10 @@ class Review(BaseHTTPRequestHandler):
     def clip(self, src):
         if src not in self.clips:
             return self.reply(404, b"not a clip of this shoot", "text/plain")  # never serve other files
-        file = self.clips[src]
+        self.send_file(self.clips[src])
+
+    def send_file(self, file, kind="video/mp4"):
+        """One range of a file: video players seek by asking for ranges."""
         size = file.stat().st_size
         asked = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
         start = int(asked[1]) if asked else 0
@@ -91,7 +94,7 @@ class Review(BaseHTTPRequestHandler):
             f.seek(start)
             body = f.read(end - start + 1)
         ranges = [("Accept-Ranges", "bytes"), ("Content-Range", f"bytes {start}-{end}/{size}")]
-        self.reply(206, body, "video/mp4", ranges)  # iPhone .MOV is MP4-compatible; browsers play it as such
+        self.reply(206, body, kind, ranges)  # iPhone .MOV is MP4-compatible; browsers play it as such
 
 
 def handler(path, clips=None):

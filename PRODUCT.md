@@ -1,7 +1,7 @@
 # Product design
 
 **touro-shorts is an AI editing assistant for capoeira video editors.** An editor brings raw clips
-and a few words. They describe what they want in plain language, and Claude produces finished,
+and a few words. In the studio they tell Claude what they want, by typing or speaking, and get finished,
 brand-consistent Instagram shorts in which the text moves with the capoeira. The same inputs
 always give the same video.
 
@@ -20,7 +20,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 ## What a user does
 
-1. **Bring footage.** Put raw clips in `in/`; Claude annotates and tags them by project, you check the
+1. **Bring footage.** Drop raw clips on the studio (they land in `in/`); Claude says what each shows, annotates and tags it, you check the
    picks on the review page, and `sort` moves each clip into `projects/<project>/in/`.
 2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
    practice*", or "an educational video of these five steps".
@@ -79,8 +79,8 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Cold archive to a Google Drive folder (`archive`) | built, not yet used on a real Drive |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
-| More video types (e.g. roda highlights, music-synced) | later: each one is a new type with a recipe |
-| Named steps (e.g. "aú") instead of numbers | ready: a clip's `text`, when users give names |
+| More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
+| Studio: one local page to drop clips, chat or speak with Claude, watch versions (`studio`) | built; a cloud page for sharing and feedback is next |
 
 ## Not in scope (for now)
 
