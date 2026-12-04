@@ -25,7 +25,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
 | Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `review.html` | what clips show, how users pick them |
 | Shoot annotations, lessons | `annotations/<shoot>.json`, `annotations/lessons.json` | a new shoot; a user's rejection reason |
-| Edits | `edits/<project>/*.json` | a new video; one folder per shared video (renders in `out/<project>/`) |
+| Projects | `projects/<project>/*.json` (+ its `in/` clips, `out/` renders) | a new video; one folder per video, see `projects.py` |
 | Tests | `tests/` (reference frames in `tests/goldens/`) | every rule and behaviour |
 
 ## Rules that always apply
@@ -51,8 +51,8 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 - **A new kind of video gets a new type**: an entry in `MODELS`, a recipe in STYLE.md §8, a
   decision, and an example edit that passes the tests. Never a one-off edit.
 - **Never commit raw clips (`in/`), renders (`out/`) or machine-specific paths.** Clip paths in
-  edit files are repo-relative (`in/...`) or use `$SC_CONTENT/...`. The tests reject absolute paths.
-- **Renders are versions** (`out/<project>/<name>-v<n>.mp4`), never overwritten. Show the user which
+  edit files are repo-relative (`projects/<p>/in/...`, `in/...`) or use `$SC_CONTENT/...`. The tests reject absolute paths.
+- **Renders are versions** (`projects/<project>/out/<name>-v<n>.mp4`), never overwritten. Show the user which
   version you made. Deleting versions (`touro-shorts clean`), archiving (`touro-shorts archive`) and
   deleting raw clips in `in/` only happen when a user asks, in that order. Never put their
   Drive path in a committed file.

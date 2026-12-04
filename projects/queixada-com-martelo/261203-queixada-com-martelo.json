@@ -1,0 +1,15 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261201.json",
+  "clips": [
+    {"src": "projects/queixada-com-martelo/in/IMG_7185.MOV", "start": 31.6, "end": 34.6, "hook": true, "text": "Queixada com martelo", "kick": "left", "kick_at": 1.07, "move": "queixada com martelo (hook)"},
+    {"src": "projects/queixada-com-martelo/in/IMG_7184.MOV", "intro": [0.4, 1.2], "start": 1.2, "end": 3.9, "count": 1, "move": "low dodge", "hand": "right"},
+    {"src": "projects/queixada-com-martelo/in/IMG_7184.MOV", "intro": [5.4, 6.2], "start": 6.3, "end": 9.0, "count": 2, "move": "open-arm lean", "hand": "right"},
+    {"src": "projects/queixada-com-martelo/in/IMG_7184.MOV", "intro": [9.0, 9.8], "start": 9.8, "end": 11.4, "count": 3, "move": "knee lift", "hand": "left"},
+    {"src": "projects/queixada-com-martelo/in/IMG_7184.MOV", "intro": [20.7, 21.5], "start": 21.5, "end": 23.0, "count": 4, "move": "queixada com martelo", "hand": "right"},
+    {"src": "projects/queixada-com-martelo/in/IMG_7184.MOV", "intro": [26.2, 27.0], "start": 27.0, "end": 30.3, "count": 5, "move": "queixada into the martelo extension", "hand": "right", "landing": 29.0},
+    {"src": "projects/queixada-com-martelo/in/IMG_7185.MOV", "start": 31.6, "end": 34.6, "outro": true, "text": "Queixada com martelo", "kick": "left", "kick_at": 1.07, "move": "queixada com martelo, the full move"}
+  ],
+  "output": "projects/queixada-com-martelo/out/261203-queixada-com-martelo.mp4",
+  "brightness": -0.05
+}

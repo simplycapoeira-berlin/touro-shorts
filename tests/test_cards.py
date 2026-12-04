@@ -11,7 +11,7 @@ from touro_shorts import cards, models
 BLANK = Image.new("RGBA", (cards.W, cards.H))
 CASES = [
     (path.name, index, card)
-    for path in sorted((Path(__file__).parents[1] / "edits").glob("*/*.json"))
+    for path in sorted((Path(__file__).parents[1] / "projects").glob("*/*.json"))
     for index, card in enumerate(models.edit_cards(json.loads(path.read_text())))
 ]
 

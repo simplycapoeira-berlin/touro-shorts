@@ -6,7 +6,8 @@ Usage:
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
-    touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, teach
+    touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
+    touro-shorts sort <annotations.json>       # move tagged clips from in/ into projects/<project>/in/
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -19,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import annotations, archive, cards, models, review, timeline, versions
+from . import annotations, archive, cards, models, projects, review, timeline, versions
 
 W, H = cards.W, cards.H
 
@@ -180,6 +181,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "archive": (archive_edit, 2, 2),
     "annotate": (annotate, 2, 999),
     "review": (review.serve, 1, 2),
+    "sort": (projects.sort, 1, 1),
 }
 
 
