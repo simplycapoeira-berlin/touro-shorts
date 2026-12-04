@@ -24,7 +24,8 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Cold storage | `src/touro_shorts/archive.py` | how finished edits are stored |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
-| Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `review.html` | what clips show, how users pick them |
+| Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `web/review.*` | what clips show, how users pick them |
+| Studio (chat page, desktop app) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` (one module per job) | how users talk to Claude, upload, see versions |
 | Shoot annotations, lessons | `annotations/<shoot>.json`, `annotations/lessons.json` | a new shoot; a user's rejection reason |
 | Projects | `projects/<project>/*.json` (+ its `in/` clips, `out/` renders) | a new video; one folder per video, see `projects.py` |
 | Tests | `tests/` (reference frames in `tests/goldens/`) | every rule and behaviour |

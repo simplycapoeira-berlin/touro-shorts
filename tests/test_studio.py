@@ -1,0 +1,79 @@
+"""The studio serves only footage and renders, takes uploads safely, and only from its own page."""
+
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from touro_shorts import studio
+
+
+@pytest.mark.parametrize(
+    "rel, ok",
+    [
+        ("in/IMG_1.MOV", True),
+        ("projects/armada/out/a-v1.mp4", True),
+        ("projects/armada/out/cover.jpg", True),
+        ("projects/armada/261202-armada.json", False),  # edits are read through Claude, not served
+        ("in/../pyproject.toml", False),
+        ("projects/../../secret/out/x.mp4", False),
+        ("/etc/passwd", False),
+    ],
+)
+def test_only_footage_and_renders_are_shown(rel, ok):
+    assert studio.shown(rel) == ok
+
+
+def test_claude_stream_becomes_chat_events():
+    say = {"type": "assistant", "message": {"content": [{"type": "text", "text": "two armada takes"}]}}
+    ls = {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}
+    run = {"type": "assistant", "message": {"content": [ls]}}
+    end = {"type": "result", "result": "ok", "session_id": "s1"}
+    assert [e for line in (say, run, end) for e in studio.events(json.dumps(line))] == [
+        {"text": "two armada takes"},
+        {"tool": "Bash ls"},
+        {"done": "ok", "session": "s1"},
+    ]
+
+
+def put(url, name, body, headers):
+    request = urllib.request.Request(f"{url}/upload/{name}", data=body, method="PUT", headers=headers)
+    try:
+        return urllib.request.urlopen(request).status
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    Path("projects/armada/out").mkdir(parents=True)
+    Path("projects/armada/out/a-v1.mp4").write_bytes(b"0123456789")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), studio.handler())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    page = {"Content-Type": "application/json"}
+    try:
+        assert put(url, "IMG_1.MOV", b"clip", page) == 200
+        assert put(url, "IMG_1.MOV", b"other", page) == 409  # never overwritten
+        assert put(url, "notes.txt", b"x", page) == 400
+        assert put(url, "IMG_2.MOV", b"x", {"Content-Type": "text/plain"}) == 403  # a form on another site
+        assert put(url, "IMG_2.MOV", b"x", {**page, "Origin": "https://evil.example"}) == 403
+        assert Path("in/IMG_1.MOV").read_bytes() == b"clip" and not Path("in/IMG_2.MOV").exists()
+        state = json.load(urllib.request.urlopen(url + "/state"))
+        assert state["inbox"] == ["in/IMG_1.MOV"] and state["projects"][0]["out"] == ["projects/armada/out/a-v1.mp4"]
+        render = url + "/file/projects%2Farmada%2Fout%2Fa-v1.mp4"
+        ranged = urllib.request.Request(render, headers={"Range": "bytes=2-4"})
+        assert urllib.request.urlopen(ranged).read() == b"234"
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(url + "/file/pyproject.toml")
+        assert b"studio.js" in urllib.request.urlopen(url).read()
+        for module in ("studio.js", "local.js", "desktop.js", "views.js", "chat.js", "dom.js", "base.css"):
+            assert urllib.request.urlopen(f"{url}/{module}").status == 200
+        with pytest.raises(urllib.error.HTTPError):  # only page files, by bare name
+            urllib.request.urlopen(url + "/..%2Fstudio.py")
+    finally:
+        server.shutdown()

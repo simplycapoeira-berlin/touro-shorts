@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from touro_shorts import cards, thumbnail
+from touro_shorts import cards, models, thumbnail
 
 
 def test_card_goes_where_touro_is_not():
@@ -31,3 +31,14 @@ def test_the_cover_names_the_full_move_not_the_fail():
     }
     clip, name, peak = thumbnail.subject(edit)
     assert name == "Esquiva na cadeira" and peak == 6.2
+
+
+def test_a_fail_hook_without_outro_covers_the_last_step():
+    edit = {
+        "clips": [
+            {"src": "a", "start": 1.0, "end": 3.0, "hook": True, "text": "Not like this"},
+            {"src": "b", "start": 5.0, "end": 8.0, "count": 1, "move": "queixada"},
+        ]
+    }
+    clip, name, peak = thumbnail.subject(edit)
+    assert clip["src"] == "b" and name == "Like this: queixada" and peak == 5.0 + models.PEAK_LEAD

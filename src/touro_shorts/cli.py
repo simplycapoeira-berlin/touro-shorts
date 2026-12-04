@@ -9,6 +9,9 @@ Usage:
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
     touro-shorts sort <annotations.json>       # move tagged clips from in/ into projects/<project>/in/
     touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
+    touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
+    touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
+    touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -21,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import annotations, archive, cards, models, projects, review, thumbnail, timeline, versions
+from . import annotations, archive, cards, models, projects, review, studio, thumbnail, timeline, versions
 
 W, H = cards.W, cards.H
 
@@ -175,6 +178,11 @@ def archive_edit(edit_path, folder):
     print(f"{dest}  ({len(clips)} inputs + {len(files)} files, sha256-verified; in/ untouched)")
 
 
+def chat(session=None):
+    for event in studio.chat(sys.stdin.read(), session):
+        print(json.dumps(event), flush=True)
+
+
 COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "render": (render, 1, 1),
     "peaks": (peaks, 1, 1),
@@ -184,6 +192,9 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "review": (review.serve, 1, 2),
     "sort": (projects.sort, 1, 1),
     "thumbnail": (thumbnail.make, 1, 2),
+    "studio": (studio.serve, 0, 1),
+    "state": (lambda: print(json.dumps(studio.state())), 0, 0),
+    "chat": (chat, 0, 1),
 }
 
 

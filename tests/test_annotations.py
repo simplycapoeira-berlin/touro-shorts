@@ -84,7 +84,12 @@ def test_review_server_serves_and_saves(tmp_path, monkeypatch):
         assert clip.status == 206 and clip.read() == b"234"
         state["annotations"]["segments"][1]["verdict"] = "keep"
         state["lessons"] = [{"rule": "no loose moves"}]
-        urllib.request.urlopen(url + "/data", data=json.dumps(state).encode())
+        page = {"Content-Type": "application/json"}  # only the page itself may save
+        urllib.request.urlopen(urllib.request.Request(url + "/data", json.dumps(state).encode(), page))
+        with pytest.raises(urllib.error.HTTPError):  # a form on another site
+            urllib.request.urlopen(url + "/data", data=json.dumps(state).encode())
+        assert b"review.js" in urllib.request.urlopen(url).read()
+        assert b"import" in urllib.request.urlopen(url + "/review.js").read()
         assert annotations.load("shoot.json")["segments"][1]["verdict"] == "keep"
         assert annotations.lessons() == [{"rule": "no loose moves"}]
         with pytest.raises(urllib.error.HTTPError):  # only the shoot's own clips are served
