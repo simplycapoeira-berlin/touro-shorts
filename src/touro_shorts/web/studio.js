@@ -7,7 +7,14 @@ import { connect, savedRepo } from "./desktop.js";
 import { draw } from "./views.js";
 import { chat, mic, say } from "./chat.js";
 
-const app = { view: "inbox", data: { inbox: [], shoots: [], projects: [] } };
+const app = { page: "start", project: "", data: { inbox: [], shoots: [], projects: [] } };
+
+// The page lives in the URL (#start, #projects, #project-<name>), so back and forward work.
+// Plain names only: a claude.ai artifact passes no "/" in its hash, and project folders are slugs.
+function route() {
+  const hash = location.hash.slice(1), project = hash.startsWith("project-") ? hash.slice(8) : "";
+  Object.assign(app, { page: project || hash === "projects" ? "projects" : "start", project });
+}
 
 async function refresh() {
   try {
@@ -26,7 +33,7 @@ async function upload(files) {
     if (ok) added.push(text); else say(app.backend, "tool", `${file.name}: ${text}`);
   }
   $("#status").textContent = "";
-  app.view = "inbox";
+  location.hash = "start";
   await refresh();
   if (added.length) app.send(`I just added ${added.join(", ")}. What do they show, and what should we make?`);
 }
@@ -35,7 +42,6 @@ function start(backend) {
   Object.assign(app, {
     backend,
     send: chat(backend, refresh),
-    select: (view) => { app.view = view; draw(app); },
     draft: (text) => { $("#text").value = text; $("#text").focus(); },
     review: (shoot) => {
       $("#status").textContent = "Opening the review page in your browser (previews can take a minute)…";
@@ -47,6 +53,8 @@ function start(backend) {
   addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
   addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
   addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); upload(e.dataTransfer.files); });
+  addEventListener("hashchange", () => { route(); draw(app); });
+  route();
   mic();
   refresh();
 }

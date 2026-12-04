@@ -27,36 +27,66 @@ function tile(app, path, asks) {
 
 const grid = (tiles, empty) => (tiles.length ? el("div", { className: "grid" }, ...tiles) : el("p", { className: "empty", textContent: empty }));
 
-function nav(app) {
-  const item = (view, label, count) => el("button", { type: "button", "aria-current": String(app.view === view), onclick: () => app.select(view) }, label, el("small", { textContent: String(count) }));
-  const renders = (p) => p.out.filter((f) => !isImage(f)).length;
-  $("#nav").replaceChildren(
-    el("h2", { textContent: "Footage" }), item("inbox", "Inbox", app.data.inbox.length),
-    el("h2", { textContent: "Shoots to review" }),
-    ...app.data.shoots.map((s) => el("button", { type: "button", onclick: () => app.review(s) }, s, el("small", { textContent: "review ↗" }))),
-    el("h2", { textContent: "Videos" }), ...app.data.projects.map((p) => item(p.name, p.name, renders(p))),
-  );
+// The two pages: Start (bring the inbox into projects) and Projects (every video, one at a time).
+function tabs(app) {
+  const tab = (page, label) => el("a", { href: "#" + page, "aria-current": String(app.page === page) }, label);
+  $("#tabs").replaceChildren(tab("start", "1 · Start"), tab("projects", "2 · Projects"));
+  document.body.dataset.page = app.page;
 }
 
-function inbox(app) {
+const renders = (p) => p.out.filter((f) => !isImage(f));
+
+function nav(app) {
+  const item = (p) => el("a", { href: "#project-" + p.name, "aria-current": String(app.project === p.name) }, p.name, el("small", { textContent: String(renders(p).length) }));
+  $("#nav").replaceChildren(el("a", { href: "#projects", "aria-current": String(!app.project) }, "All projects"), el("h2", { textContent: "Projects" }), ...app.data.projects.map(item));
+}
+
+// What the Projectify button asks: Claude groups the inbox by the video each clip serves, then waits.
+const PROJECTIFY = `Projectify the inbox. Look at frames of every clip in in/ and say what each shows and whether the take is usable.
+Group the usable clips by the video they are for: an existing project in projects/, or a new one named after the move (e.g. meia-lua-de-frente).
+For each group give its goal: the video type (sequence or educational) and what the video should show or teach.
+Annotate the clips as a shoot dated today, tagging every segment with its project.
+Then show me the groups as a short list and wait: run \`touro-shorts sort\` only after I say OK.`;
+
+function start(app) {
   const clips = app.data.inbox;
-  const ask = (c) => [["What is this?", () => app.send(`What is in ${c}? Classify it and tell me what you'd make from it.`)]];
-  $("#work").replaceChildren(el("h2", { textContent: `Inbox: ${clips.length} raw clip(s)` }), grid(clips.map((c) => tile(app, c, ask(c))), "Empty. Drop clips anywhere on this page."));
-  return [
-    ["What's new?", "Look at the new clips in in/: what does each one show, which are usable, and what videos would you make from them?"],
-    ["Annotate them", "Annotate the new clips in in/ as a shoot dated today, then tell me when the review is ready."],
-  ];
+  const go = el("button", { className: "big", type: "button", disabled: !clips.length, textContent: clips.length ? `Projectify ${clips.length} clip(s)` : "The inbox is empty", onclick: () => app.send(PROJECTIFY) });
+  const ask = (c) => [["What is this?", () => app.send(`What is in ${c}? Classify it and tell me which project it belongs to.`)]];
+  const shoots = app.data.shoots.map((s) => el("button", { className: "ask", type: "button", onclick: () => app.review(s) }, `${s} review ↗`));
+  $("#work").replaceChildren(
+    el("section", { className: "hero" },
+      el("h2", { textContent: "Bring the inbox into projects" }),
+      el("p", { textContent: "Claude looks at every new clip, says what it shows, groups the clips by the video they are for and gives each group a goal. It asks before it moves anything." }),
+      go,
+      ...(shoots.length ? [el("p", {}, "Check the picks of a shoot: ", ...shoots)] : []),
+    ),
+    el("h2", { textContent: `Inbox: ${clips.length} raw clip(s)` }),
+    grid(clips.map((c) => tile(app, c, ask(c))), "Drop clips anywhere on this page."),
+  );
+  return [["Annotate only", "Annotate the new clips in in/ as a shoot dated today, then tell me when the review is ready."]];
+}
+
+// Every project as a card: its cover if it has one, its edits and renders.
+function overview(app) {
+  const card = (p) => {
+    const cover = p.out.find(isImage);
+    return el("a", { className: "card", href: "#project-" + p.name },
+      cover ? player(app.backend, cover) : el("div", { className: "media" }, el("p", { className: "empty", textContent: "no cover yet" })),
+      el("strong", { textContent: p.name }), el("small", { textContent: `${p.edits.length} edit(s) · ${renders(p).length} render(s)` }));
+  };
+  $("#work").replaceChildren(el("h2", { textContent: `${app.data.projects.length} project(s)` }), grid(app.data.projects.map(card), "No projects yet: projectify the inbox first."));
+  return [["Where are we?", "Give me a one-line status of every project: what is rendered, what is missing, what is next."]];
 }
 
 function project(app, p) {
-  const renders = p.out.filter((f) => !isImage(f)), covers = p.out.filter(isImage);
+  const covers = p.out.filter(isImage);
   const asks = (f) => [
     ["Feedback…", () => app.draft(`About ${f}: `)],
     ["Keep this one", () => app.send(`Keep ${f} and delete the other versions of that edit. Tell me which files that deletes before you do it.`)],
   ];
   $("#work").replaceChildren(
-    el("h2", { textContent: `${p.name}: ${renders.length} render(s), newest first` }),
-    grid(renders.map((f) => tile(app, f, asks(f))), "No renders yet."),
+    el("h2", { textContent: `${p.name}: ${renders(p).length} render(s), newest first` }),
+    grid(renders(p).map((f) => tile(app, f, asks(f))), "No renders yet."),
     ...(covers.length ? [el("h2", { textContent: "Covers" }), grid(covers.map((c) => tile(app, c, [])), "")] : []),
   );
   return [
@@ -67,8 +97,9 @@ function project(app, p) {
 }
 
 export function draw(app) {
+  tabs(app);
   nav(app);
-  const p = app.data.projects.find((x) => x.name === app.view);
-  const suggestions = p ? project(app, p) : inbox(app);
+  const p = app.data.projects.find((x) => x.name === app.project);
+  const suggestions = app.page === "start" ? start(app) : p ? project(app, p) : overview(app);
   $("#chips").replaceChildren(...suggestions.map(([label, text]) => el("button", { type: "button", textContent: label, onclick: () => app.send(text) })));
 }

@@ -20,7 +20,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 ## What a user does
 
-1. **Bring footage.** Drop raw clips on the studio (they land in `in/`); Claude says what each shows, annotates and tags it, you check the
+1. **Bring footage.** Drop raw clips on the studio (they land in `in/`) and press Projectify: Claude says what each shows, groups them into projects with a goal, annotates and tags them, you check the
    picks on the review page, and `sort` moves each clip into `projects/<project>/in/`.
 2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
    practice*", or "an educational video of these five steps".

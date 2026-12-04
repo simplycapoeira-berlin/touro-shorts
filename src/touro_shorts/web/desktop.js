@@ -4,6 +4,7 @@
 import { jsonLines } from "./dom.js";
 
 const REPO_KEY = "touro-shorts-repo";
+const MARK = "<<touro-shorts>>\n";
 const TYPES = { mp4: "video/mp4", mov: "video/mp4", m4v: "video/mp4", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
 // shortcut: a video is read whole into memory to play it, one at a time; stream it if 4K raw clips must play here
 const MEDIA_LIMIT = 600 << 20;
@@ -19,10 +20,19 @@ export async function connect(desktop, folder) {
   desktop.app.dock.setIcon(icon()).catch(() => {});
 
   // A login shell, so uv and claude are on PATH as in the user's terminal; arguments never pass through a shell string.
+  // Its profile may print a banner first, so the command's own output starts after MARK.
   const run = (args, { input = "", onOut } = {}) => new Promise((resolve, reject) => {
-    const child = desktop.childProcess.spawn("/bin/bash", ["-lc", 'cd "$1" && shift && exec uv run touro-shorts "$@"', "touro-shorts", repo, ...args]);
-    let out = "", err = "";
-    child.stdout.on("data", (piece) => { out += piece; onOut?.(piece); });
+    const child = desktop.childProcess.spawn("/bin/bash", ["-lc", `printf '${MARK}'; cd "$1" && shift && exec uv run touro-shorts "$@"`, "touro-shorts", repo, ...args]);
+    let out = "", err = "", head = "";
+    child.stdout.on("data", (piece) => {
+      if (head !== null) {
+        head += piece;
+        if (!head.includes(MARK)) return;
+        [piece, head] = [head.slice(head.indexOf(MARK) + MARK.length), null];
+      }
+      out += piece;
+      onOut?.(piece);
+    });
     child.stderr.on("data", (piece) => { err += piece; });
     child.on("error", reject);
     child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(err.trim().split("\n").pop() || `touro-shorts ${args[0]} failed`))));
