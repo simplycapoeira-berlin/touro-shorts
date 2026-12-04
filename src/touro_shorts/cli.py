@@ -6,7 +6,7 @@ Usage:
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
-    touro-shorts review <annotations.json>     # local page to keep, reject, trim and teach lessons
+    touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, teach
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
