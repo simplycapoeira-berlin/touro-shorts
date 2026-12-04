@@ -18,13 +18,19 @@ GRID = (285, 1635)  # rows the profile grid shows (its 4:5 middle); the card mus
 GRID_PAD = 40
 LOW = 4  # the body mask is computed at 1/4 size: enough to find Touro, fast
 BODY = 40  # mean RGB difference from the empty gym that counts as Touro
+FAIL_CARD = "Not like this"  # the fail hook's card (STYLE.md §8)
 CARD = {"in": 0.0, "hit": 1.0, "out": 1e6}  # shown at `hit`: every letter landed, marker drawn, no drift
 
 
 def subject(edit):
-    """The clip that names the move (the outro, else the hook), its name and its peak time."""
+    """The clip that names the move (the outro, else the hook, else after a fail hook the last
+    step), its name and its peak time."""
     clips = edit["clips"]
     clip = next((c for c in clips if c.get("outro")), clips[0])
+    if clip.get("text") == FAIL_CARD:  # a cover never sells the wrong way (decision 2026-12-04-fail-covers)
+        last = clips[-1]
+        name = last.get("move") and f"Like this: {last['move']}"  # the fail format's closing card
+        return last, name, last["start"] + models.PEAK_LEAD
     return clip, clip.get("text"), clip["start"] + clip.get("kick_at", PEAK)
 
 
@@ -67,7 +73,10 @@ def make(edit_path, at=None):
     edit = models.load(edit_path)
     clip, name, peak = subject(edit)
     if not name:
-        raise SystemExit('the cover needs the move\'s name: give the hook or outro clip a "text"')
+        raise SystemExit(
+            'the cover needs the move\'s name: give the hook or outro clip a "text"'
+            ' (after a fail hook, the last step a "move")'
+        )
     grade = edit.get("brightness", 0)
     empty = np.median(frames({"src": clip["src"], "start": 0}, grade, LOW), axis=0).astype(np.int16)
     t = float(at) if at is not None else peak

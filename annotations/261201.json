@@ -1,5 +1,5 @@
 {"shoot": "261201", "segments": [
-  {"src": "projects/queixada/in/IMG_7170.MOV", "start": 1.6, "end": 4.5, "label": "fail", "move": "crash 1", "note": "used in 261202-queixada-steps-a", "verdict": "keep", "project": "queixada"},
+  {"src": "projects/queixada/in/IMG_7170.MOV", "start": 1.6, "end": 4.8, "label": "fail", "move": "crash 1", "note": "used in 261202-queixada-steps-a", "verdict": "keep", "project": "queixada"},
   {"src": "projects/queixada/in/IMG_7170.MOV", "start": 1.6, "end": 3.4, "label": "fail", "move": "crash 1", "note": "used in 261202-queixada-steps-e", "verdict": "keep", "project": "queixada"},
   {"src": "projects/queixada/in/IMG_7170.MOV", "start": 5.3, "end": 6.9, "label": "reaction", "move": "wag", "note": "used in 261202-queixada-steps-a", "verdict": "keep", "project": "queixada"},
   {"src": "projects/queixada/in/IMG_7171.MOV", "start": 3.8, "end": 6, "label": "fail", "move": "crash 2", "note": "used in 261202-queixada-steps-b", "verdict": "keep", "project": "queixada"},
