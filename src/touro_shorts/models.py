@@ -143,6 +143,8 @@ def hook_problems(kind, clips, require):
     outros = [c.get("outro", False) for c in clips]
     require(outros == sorted(outros) and sum(outros) <= 1, "one outro at most, and it is the last clip")
     require(all("text" in c for c in clips if c.get("outro")), 'an outro shows a card: give it "text"')
+    hook_only = kind == "educational" and all(c.get("hook") for c in clips)  # the `hook` format: no steps
+    require(not hook_only or "text" in clips[0], 'a hook-only video names its move: give the hook "text"')
     require(all(("kick" in c) == ("kick_at" in c) for c in clips), 'a hook kick needs "kick" and "kick_at"')
     require(kind == "educational" or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
     for hook in (c for c in clips if c.get("hook")):
