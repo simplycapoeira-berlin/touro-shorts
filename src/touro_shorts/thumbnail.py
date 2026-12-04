@@ -1,0 +1,87 @@
+"""Thumbnails: the Instagram cover of a video. One real frame of the video's own move, cut and graded
+exactly like the render, with the move's name card at rest in the brand fonts, placed where it
+covers Touro least. Never a generated image: every pixel is footage or type
+(decision 2026-12-04-thumbnails)."""
+
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from . import cards, models, timeline, versions
+
+PEAK = 1.0  # a hook's peak sits ~1 s into its clip (STYLE.md §8)
+WINDOW = 0.1  # s each side of the peak: the sharpest frame of the move at its peak (least motion blur)
+GRID = (285, 1635)  # rows the profile grid shows (its 4:5 middle); the card must sit inside
+GRID_PAD = 40
+LOW = 4  # the body mask is computed at 1/4 size: enough to find Touro, fast
+BODY = 40  # mean RGB difference from the empty gym that counts as Touro
+CARD = {"in": 0.0, "hit": 1.0, "out": 1e6}  # shown at `hit`: every letter landed, marker drawn, no drift
+
+
+def subject(edit):
+    """The clip that names the move (the outro, else the hook), its name and its peak time."""
+    clips = edit["clips"]
+    clip = next((c for c in clips if c.get("outro")), clips[0])
+    return clip, clip.get("text"), clip["start"] + clip.get("kick_at", PEAK)
+
+
+def frames(cut, brightness, scale=1):
+    """Frames of a cut ({src, start, end}), cropped and graded by the render's own timeline."""
+    w, h = cards.W // scale, cards.H // scale
+    with tempfile.TemporaryDirectory() as tmp:
+        dst = Path(tmp) / "cut.mp4"
+        timeline.assemble([cut], brightness, dst)
+        fps = [] if scale == 1 else ["-vf", f"fps=2,scale={w}:{h}"]  # the empty gym: 2 frames a second do
+        decode = ["ffmpeg", "-v", "error", "-i", str(dst), *fps, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+        raw = subprocess.run(decode, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+
+
+def body(frame, empty):
+    """Where Touro is: pixels that differ from the empty gym (the median frame of his whole clip)."""
+    small = frame[::LOW, ::LOW].astype(np.int16)
+    return np.abs(small - empty).mean(axis=2) > BODY
+
+
+def sharpness(frame):
+    """Variance of the Laplacian: high when edges are crisp, low when the move blurs."""
+    g = frame.mean(axis=2)
+    return float((g[1:-1, 1:-1] * 4 - g[:-2, 1:-1] - g[2:, 1:-1] - g[1:-1, :-2] - g[1:-1, 2:]).var())
+
+
+def least_covered(mask, box):
+    """Vertical offset for the card box (x0, y0, x1, y1) inside the grid that covers the fewest body pixels."""
+    x0, y0, x1, y1 = (v // LOW for v in box)
+    top, bottom = (GRID[0] + GRID_PAD) // LOW, (GRID[1] - GRID_PAD) // LOW
+    rows = mask[:, x0:x1].sum(axis=1)
+    offsets = range(top - y0, bottom - y1 + 1)
+    return LOW * min(offsets, key=lambda d: rows[y0 + d : y1 + d].sum())
+
+
+def make(edit_path, at=None):
+    """Write projects/<p>/out/<edit>-cover-v<n>.jpg. `at` (seconds in the named clip) picks the frame
+    yourself; by default it is the sharpest frame at the move's peak. Look at it before posting."""
+    edit = models.load(edit_path)
+    clip, name, peak = subject(edit)
+    if not name:
+        raise SystemExit('the cover needs the move\'s name: give the hook or outro clip a "text"')
+    grade = edit.get("brightness", 0)
+    empty = np.median(frames({"src": clip["src"], "start": 0}, grade, LOW), axis=0).astype(np.int16)
+    t = float(at) if at is not None else peak
+    span = (t, t + 0.04) if at is not None else (max(clip["start"], t - WINDOW), min(clip["end"], t + WINDOW))
+    window = frames({"src": clip["src"], "start": span[0], "end": span[1]}, grade)
+    best = max(window, key=sharpness)
+
+    card = {"text": name, **CARD}
+    layer = cards.overlay_card(Image.new("RGBA", (cards.W, cards.H)), cards.compose(card, 0), card, CARD["hit"])
+    placed = Image.new("RGBA", layer.size)
+    placed.paste(layer, (0, least_covered(body(best, empty), layer.getbbox())))
+    output = timeline.source(edit["output"])
+    dst = versions.next_path(output.with_name(output.stem + "-cover.jpg"))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    Image.alpha_composite(Image.fromarray(best).convert("RGBA"), placed).convert("RGB").save(dst, quality=92)
+    print(dst)
+    return dst
