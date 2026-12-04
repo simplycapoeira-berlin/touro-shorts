@@ -11,13 +11,12 @@ import subprocess
 import threading
 import webbrowser
 from http.server import ThreadingHTTPServer
-from importlib import resources
 from pathlib import Path
+from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
 from . import projects, review
 
-PAGE = resources.files(__package__) / "studio.html"
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
 BRIEF = """You are the editor in the touro-shorts studio, a chat page for capoeira editors who
@@ -51,6 +50,7 @@ def files(folder):
 
 def state():
     return {
+        "accepts": sorted(VIDEO),
         "inbox": files(Path("in")),
         "shoots": sorted(p.stem for p in Path("annotations").glob("*.json") if p.stem != "lessons"),
         "projects": [
@@ -78,22 +78,35 @@ def events(line):
     return out
 
 
+def chat(message, session=None):
+    """One chat turn: Claude Code headless in this repo, as chat events while it works (edits take
+    minutes). The page's server and the desktop app's `touro-shorts chat` both run it."""
+    command = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--append-system-prompt", BRIEF]
+    command += [
+        "--permission-mode",
+        "acceptEdits",
+        "--allowedTools",
+        *TOOLS,
+        *(["--resume", session] if session else []),
+    ]
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}  # the studio may be started by Claude
+    with subprocess.Popen(command, stdin=PIPE, stdout=PIPE, stderr=STDOUT, text=True, env=env) as run:
+        assert run.stdin and run.stdout  # both are pipes
+        run.stdin.write(message)
+        run.stdin.close()
+        for line in run.stdout:
+            try:
+                yield from events(line)
+            except json.JSONDecodeError:
+                yield {"tool": line.strip()}  # an error message, not an event: show it as is
+
+
 class Studio(review.Review):
     session: dict  # the chat's Claude session id, shared by every request of this server
 
-    def from_here(self):
-        """Only this page may post: a JSON content type forces a CORS preflight that other sites
-        can't pass, and a foreign Origin is refused outright."""
-        origin = self.headers.get("Origin")
-        same = origin in (None, f"http://{self.headers.get('Host')}")
-        if same and self.headers.get("Content-Type", "").startswith("application/json"):
-            return True
-        self.reply(403, b"only the studio page may do this", "text/plain")
-        return False
-
     def do_GET(self):
         if self.path == "/":
-            self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            self.page("studio.html")
         elif self.path == "/state":
             self.reply(200, json.dumps(state()).encode(), "application/json")
         elif self.path.startswith("/file/") and shown(rel := unquote(self.path.removeprefix("/file/"))):
@@ -102,7 +115,7 @@ class Studio(review.Review):
                 self.send_file(Path(rel))  # ranges, so players can seek
             else:
                 self.reply(200, Path(rel).read_bytes(), kind)
-        else:
+        elif not self.page(self.path[1:]):
             self.reply(404, b"not found", "text/plain")
 
     def do_POST(self):
@@ -110,7 +123,7 @@ class Studio(review.Review):
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/chat":
-            self.chat(str(body["message"]))
+            self.stream(str(body["message"]))
         elif self.path == "/review" and body.get("shoot") in state()["shoots"]:
             # shortcut: every click starts another review server on a free port; fine for one user
             threading.Thread(target=review.serve, args=(f"annotations/{body['shoot']}.json",), daemon=True).start()
@@ -141,26 +154,15 @@ class Studio(review.Review):
         part.replace(dst)
         self.reply(200, str(dst).encode(), "text/plain")
 
-    def chat(self, message):
-        """Stream Claude's answer as one JSON object per line while it works (edits take minutes)."""
-        command = ["claude", "-p", message, "--output-format", "stream-json", "--verbose"]
-        command += ["--append-system-prompt", BRIEF, "--permission-mode", "acceptEdits", "--allowedTools", *TOOLS]
-        if self.session.get("id"):
-            command += ["--resume", self.session["id"]]
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}  # the studio may be started by Claude
+    def stream(self, message):
+        """The chat turn's events, one JSON object per line, as they come."""
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.end_headers()
-        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env) as run:
-            for line in run.stdout or []:
-                try:
-                    found = events(line)
-                except json.JSONDecodeError:
-                    found = [{"tool": line.strip()}]  # an error message, not an event: show it as is
-                for event in found:
-                    self.session["id"] = event.get("session") or self.session.get("id")
-                    self.wfile.write((json.dumps(event) + "\n").encode())
-                    self.wfile.flush()
+        for event in chat(message, self.session.get("id")):
+            self.session["id"] = event.get("session") or self.session.get("id")
+            self.wfile.write((json.dumps(event) + "\n").encode())
+            self.wfile.flush()
         self.close_connection = True
 
 

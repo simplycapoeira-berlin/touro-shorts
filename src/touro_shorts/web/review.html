@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review annotations</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<header>
+  <h1>review <mark id="shoot"></mark></h1>
+  <span class="stat" id="stats"></span>
+  <span class="stat" id="agree"></span>
+  <span id="saved">Loading…</span>
+</header>
+<div class="bars">
+<div class="bar" id="projects"><span>Project</span></div>
+<div class="bar" id="labels"><span>Shows</span></div>
+<datalist id="project-names"></datalist>
+<div class="bar" id="verdicts"><span>Review</span></div>
+<div class="bar" id="clips"><span>Clip</span></div>
+<div class="bar" id="order"><span>Order</span><strong id="shown" aria-live="polite"></strong></div>
+</div>
+<main>
+  <section id="grid"></section>
+  <aside>
+    <h2>Lessons</h2>
+    <p>What to avoid in every shoot. Claude reads these before labelling new clips and flags matching shots.</p>
+    <ol id="lessons"></ol>
+    <form id="add-lesson" class="row"><input name="rule" placeholder="e.g. no loose moves, Touro about to fall" aria-label="New lesson"><button>Add</button></form>
+  </aside>
+</main>
+<script type="module" src="review.js"></script>
+</body>
+</html>

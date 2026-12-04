@@ -80,7 +80,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| Studio: one local page to drop clips, chat or speak with Claude, watch versions (`studio`) | built; a cloud page for sharing and feedback is next |
+| Studio: one local page to drop clips, chat or speak with Claude, watch versions (`studio`, or as a Mac app installed from its claude.ai artifact) | built; sharing and feedback away from the editing computer is next |
 
 ## Not in scope (for now)
 

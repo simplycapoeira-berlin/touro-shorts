@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>touro-shorts studio</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="studio.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+</head>
+<body>
+<header><h1>touro-shorts <mark>studio</mark></h1><small>drop clips anywhere · talk to Claude · every render is a new version</small><small id="status" role="status"></small></header>
+<nav aria-label="Projects" id="nav"></nav>
+<main id="work"></main>
+<aside aria-label="Chat with Claude">
+  <div id="log" aria-live="polite"><div class="msg claude">Hi! Drop Touro's clips anywhere on this page, or tell me what video you want. I'll say what I see, guess what you're after, and check with you before I cut anything.</div></div>
+  <div class="chips" id="chips"></div>
+  <form id="form"><textarea id="text" placeholder="e.g. make the three armada videos from today's clips" aria-label="Message"></textarea><button type="button" id="mic" aria-pressed="false" title="Speak" hidden>🎙</button><button id="send">Send</button></form>
+</aside>
+<div id="drop">drop clips into the inbox</div>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

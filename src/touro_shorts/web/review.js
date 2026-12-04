@@ -1,112 +1,12 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Review annotations</title>
-<style>
-  :root { --ink: #111; --paper: #f6f5f1; --yellow: #f7e018; --line: #dedbd2; --muted: #6b6860; --red: #c0392b; --green: #2e7d32; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--paper); }
-  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 900; text-transform: lowercase; }
-  header h1 mark { background: linear-gradient(transparent 55%, var(--yellow) 55%); color: inherit; }
-  .stat { color: #cfcac0; } .stat b { color: #fff; }
-  #saved { margin-left: auto; font-weight: 600; }
-  #saved.error { color: #ff8a80; }
-  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--line); align-items: center; }
-  .bar span { color: var(--muted); margin-right: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
-  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 11px; cursor: pointer; font: inherit; }
-  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-  main { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 20px; align-items: start; }
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-  .card { background: #fff; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-  .card.keep { border-color: var(--green); } .card.reject { border-color: var(--red); opacity: .72; }
-  .player { position: relative; }
-  .player .play { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; border: 0; background: rgba(17,17,17,.7); color: #fff; font-size: 22px; opacity: 0; transition: opacity .15s; }
-  .player .play::before { content: "❚❚"; }
-  .player.paused .play { opacity: 1; }
-  .player.paused .play::before { content: "▶"; padding-left: 4px; }
-  .player:hover .play, .player .play:focus-visible { opacity: 1; }
-  .play:focus-visible, .chip:focus-visible, .card button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-  #shown { margin-left: auto; font-size: 13px; }
-  .card video { width: 100%; aspect-ratio: 9 / 16; max-height: 360px; background: #000; display: block; object-fit: contain; cursor: pointer; }
-  .meta { padding: 8px 10px; display: grid; gap: 6px; }
-  .src { font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
-  .src small { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
-  .suggest { background: #fff6c2; border-left: 3px solid var(--yellow); padding: 4px 6px; font-size: 12px; }
-  .row { display: flex; gap: 6px; align-items: center; }
-  .row > * { flex: 1; min-width: 0; }
-  select, input, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; background: #fff; }
-  textarea { resize: vertical; min-height: 34px; }
-  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: #fff; padding: 5px 8px; }
-  button.keep[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
-  button.reject[aria-pressed="true"] { background: var(--red); color: #fff; border-color: var(--red); }
-  button.small { font-size: 12px; padding: 3px 6px; }
-  .stars { display: flex; align-items: center; gap: 1px; }
-  .stars button { border: 0; background: none; padding: 0 2px; font-size: 20px; line-height: 1; color: var(--line); }
-  .stars button.on { color: #e0b800; }
-  .stars button:hover { color: #e0b800; }
-  .stars .hint { margin-left: 8px; font-size: 12px; color: var(--muted); }
-  .trim .track { position: relative; height: 28px; }
-  .trim .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: var(--line); }
-  .trim .fill { position: absolute; top: 11px; height: 6px; border-radius: 3px; background: var(--yellow); box-shadow: inset 0 0 0 1px #d8c20e; }
-  .trim input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; border: 0; padding: 0; }
-  .trim input[type=range]::-webkit-slider-runnable-track { height: 28px; background: none; }
-  .trim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 26px; margin-top: 1px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); cursor: ew-resize; }
-  .trim input[type=range]::-moz-range-track { background: none; border: 0; }
-  .trim input[type=range]::-moz-range-progress { background: none; }
-  .trim input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 26px; border-radius: 4px; background: var(--ink); border: 2px solid #fff; cursor: ew-resize; }
-  .trim input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--yellow); }
-  .trim .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  label.teach { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; flex: none; }
-  aside { position: sticky; top: 64px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  aside h2 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .14em; }
-  aside p { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
-  aside ol { padding-left: 18px; margin: 0 0 10px; display: grid; gap: 6px; }
-  aside li button { border: 0; color: var(--muted); padding: 0 4px; }
-  .empty { color: var(--muted); padding: 40px; text-align: center; grid-column: 1 / -1; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { position: static; } }
-</style>
-</head>
-<body>
-<header>
-  <h1>review <mark id="shoot"></mark></h1>
-  <span class="stat" id="stats"></span>
-  <span class="stat" id="agree"></span>
-  <span id="saved">Loading…</span>
-</header>
-<div class="bars">
-<div class="bar" id="projects"><span>Project</span></div>
-<div class="bar" id="labels"><span>Shows</span></div>
-<datalist id="project-names"></datalist>
-<div class="bar" id="verdicts"><span>Review</span></div>
-<div class="bar" id="clips"><span>Clip</span></div>
-<div class="bar" id="order"><span>Order</span><strong id="shown" aria-live="polite"></strong></div>
-</div>
-<main>
-  <section id="grid"></section>
-  <aside>
-    <h2>Lessons</h2>
-    <p>What to avoid in every shoot. Claude reads these before labelling new clips and flags matching shots.</p>
-    <ol id="lessons"></ol>
-    <form id="add-lesson" class="row"><input name="rule" placeholder="e.g. no loose moves, Touro about to fall" aria-label="New lesson"><button>Add</button></form>
-  </aside>
-</main>
-<script>
+// The review page: keep, reject, trim and tag every annotated segment; saved to the shoot's file.
+import { $, el } from "./dom.js";
+
 const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", talk: "talk", rest: "rest"};
 const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
 const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
 const MARGIN = 5, MIN_LENGTH = 0.3;  // the trim bar shows 5 s of the clip on each side, so a segment can grow
 let state, filter = {project: "all", label: "all", verdict: "all", clip: "all", order: "clip"};
 
-const $ = (sel, root = document) => root.querySelector(sel);
-function el(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) k.includes("-") ? e.setAttribute(k, v) : (e[k] = v);  // aria-* are attributes
-  e.append(...kids);
-  return e;
-}
 const name = src => src.split("/").pop().replace(/\.\w+$/, "");
 const t = x => Number(x).toFixed(1);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -138,7 +38,7 @@ function save() {
 }
 async function send() {
   try {
-    const r = await fetch("/data", {method: "POST", body: JSON.stringify(state)});
+    const r = await fetch("/data", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(state)});
     if (r.ok) status("All changes saved · " + new Date().toLocaleTimeString());
     else status("Not saved: " + (await r.text()).split("\n")[0], true);
   } catch {
@@ -395,6 +295,3 @@ $("#add-lesson").onsubmit = e => {
   if (rule) { state.lessons.push({rule, date: today()}); e.target.reset(); save(); }
 };
 load();
-</script>
-</body>
-</html>

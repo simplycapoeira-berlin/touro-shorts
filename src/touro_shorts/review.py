@@ -13,7 +13,8 @@ from urllib.parse import unquote
 
 from . import annotations, projects, timeline
 
-PAGE = resources.files(__package__) / "review.html"
+WEB = resources.files(__package__) / "web"  # every page's HTML, CSS and JS modules
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript"}
 CHUNK = 512 << 10  # bytes per range response: small, so every response finishes and frees its connection
 # (Firefox stops reading a video once it has a frame; a big response would hold one of its 6 connections)
 
@@ -59,19 +60,39 @@ class Review(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # the browser dropped a video range it no longer needs (seek, scroll): normal
 
+    def page(self, name):
+        """Serve one file of the web folder by its bare name; False if there is no such page file."""
+        file = WEB / name
+        if "/" in name or Path(name).suffix not in TYPES or not file.is_file():
+            return False
+        self.reply(200, file.read_bytes(), TYPES[Path(name).suffix])
+        return True
+
+    def from_here(self):
+        """Only the page itself may change files: a JSON content type forces a CORS preflight that
+        other sites can't pass, and a foreign Origin is refused outright."""
+        origin = self.headers.get("Origin")
+        same = origin in (None, f"http://{self.headers.get('Host')}")
+        if same and self.headers.get("Content-Type", "").startswith("application/json"):
+            return True
+        self.reply(403, b"only this page may do this", "text/plain")
+        return False
+
     def do_GET(self):
         if self.path == "/":
-            self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            self.page("review.html")
         elif self.path == "/data":
             data = {"annotations": annotations.load(self.path_), "lessons": annotations.lessons()}
             data["projects"] = sorted(p.name for p in projects.ROOT.glob("*") if p.is_dir())
             self.reply(200, json.dumps(data).encode(), "application/json")
         elif self.path.startswith("/clip/"):
             self.clip(unquote(self.path.removeprefix("/clip/")))
-        else:
+        elif not self.page(self.path[1:]):
             self.reply(404, b"not found", "text/plain")
 
     def do_POST(self):
+        if not self.from_here():
+            return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         try:
             annotations.save(self.path_, body["annotations"], body["lessons"])
