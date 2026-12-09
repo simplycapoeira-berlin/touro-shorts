@@ -17,7 +17,6 @@ export async function connect(desktop, folder) {
   const repo = folder.trim().replace(/\/+$/, "");
   if (!(await desktop.fs.exists(`${repo}/src/touro_shorts/studio.py`))) throw new Error(`${repo} is not a touro-shorts folder`);
   try { localStorage.setItem(REPO_KEY, repo); } catch { /* remembered only for convenience */ }
-  desktop.app.dock.setIcon(icon()).catch(() => {});
 
   // A login shell, so uv and claude are on PATH as in the user's terminal; arguments never pass through a shell string.
   // Its profile may print a banner first, so the command's own output starts after MARK.
@@ -82,17 +81,10 @@ export async function connect(desktop, folder) {
   };
 }
 
-// The app's Dock icon: the brand's yellow marker under "ts" on black.
-function icon() {
-  const canvas = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
-  const g = canvas.getContext("2d");
-  g.fillStyle = "#111";
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = "#f7e018";
-  g.fillRect(40, 140, 176, 50);
-  g.fillStyle = "#fff";
-  g.font = "900 130px system-ui, sans-serif";
-  g.textAlign = "center";
-  g.fillText("ts", 128, 175);
-  return canvas.toDataURL("image/png");
+// The app's icon, on the Desktop, in Applications and in the Dock: the Simplesmente Capoeira logo.
+// Set on every load, as the desktop app asks, so an install made before a repo is connected gets it too.
+export async function setIcon(desktop) {
+  const png = await (await fetch(new URL("./logo.png", import.meta.url))).blob();
+  const url = await new Promise((done) => Object.assign(new FileReader(), { onload: (e) => done(e.target.result) }).readAsDataURL(png));
+  return desktop.app.dock.setIcon(url);
 }

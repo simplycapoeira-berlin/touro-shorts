@@ -15,9 +15,8 @@ Why the repo, the tools and the way people work together are set up as they are.
   `main` is protected: pull requests only, `checks` must pass, the branch up to date, admins too.
 - **Each fact lives in one place.** Docs link instead of copying; `tests/test_docs.py` checks links,
   commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
-- **The look is locked** by reference frames (`tests/goldens/`).
 - **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
-  the OFL, the TOURO logo is excluded, and footage is never in the repo.
+  the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
 - **All data in one folder.** Projects, annotations, the inbox and previews live in `data/`, or
   wherever `$TOURO_DATA` points, and every stored path is relative to it, so the folder can be
   shared or moved without changing a file.
@@ -31,27 +30,20 @@ Why the repo, the tools and the way people work together are set up as they are.
   JSON from the page's own origin, Claude runs only `touro-shorts`, ffmpeg and file edits, and uploads
   never overwrite a clip. Its pages are ES modules with two backends (local server, installed
   claude.ai app) offering the same five calls. It opens on Start (Projectify asks Claude to group the
-  inbox and waits for an OK before `sort`), then Projects.
+  inbox and waits for an OK before `sort`), then Projects. Installed, its icon is the Verein logo.
 - **Pages open themselves.** `review` opens the browser and takes any free port when 8771 is busy.
-- **Decisions are compacted per area.** One file per area (style, video-type, pipeline, archive,
-  process) with the current reasons and the mistakes not to repeat, instead of one file per
-  request, so a reader gets the whole picture in one place.
 
 ## Mistakes not to repeat
 
 - Copies of the same fact drifted (three field references, README examples that failed
   validation, two different cut lengths): link to one place and let the tests check it.
-- Many versions without aligning first ("we are drifting"): annotate and agree on the picks
-  before cutting.
 - A fixed port failed when another app held it; a launcher with machine paths belongs on the
   user's Desktop, never in the repo. No machine-specific paths are committed anywhere.
 
 ## Log
 
-Compacted on 2026-12-04 from 13 files (app structure, license, guardrails, product design, protect
-main, anti-bloat, one folder per video, project folders, annotate and review, review opens in the
-browser, studio, web modules, studio pages); `git log -- decisions/` has the originals. New
-decisions go below, oldest first, using the template in [README.md](README.md).
+Compacted on 2026-12-04 from 13 files; `git log -- decisions/` has the originals. New decisions
+go below, oldest first, using the template in [README.md](README.md).
 
 ### 2026-12-04: Compact the decisions into one file per area (project owner)
 
@@ -73,3 +65,11 @@ anything."
 and sizes checked before and after). `data.py` resolves every data path against `$TOURO_DATA`, else
 `data/`, so no edit or annotation file changed and commands take the same paths as before. Shell
 tools (ffmpeg, ls) need the `data/` prefix. The archive destination stays an ordinary path.
+
+### 2026-12-09: The studio app wears the Verein logo (project owner)
+
+**Feedback:** "Let's use our Verein logo … when we install this app on our desktop."
+
+**Decision:** The installed studio's icon is the Simplesmente Capoeira logo (`web/logo.png`, 256 px),
+set on every load as the desktop app asks, replacing a drawn "ts" tile that was set only after
+connecting a repo. The logo is not under the repo's license.

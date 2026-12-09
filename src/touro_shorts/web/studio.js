@@ -3,7 +3,7 @@
 // local.js when `touro-shorts studio` serves it; desktop.js when it runs as the installed artifact app.
 import { $, el } from "./dom.js";
 import * as local from "./local.js";
-import { connect, savedRepo } from "./desktop.js";
+import { connect, savedRepo, setIcon } from "./desktop.js";
 import { draw } from "./views.js";
 import { chat, mic, say } from "./chat.js";
 
@@ -88,6 +88,7 @@ async function install(desktop) {
 }
 
 const desktop = await window.claude?.use("desktop");
+if (desktop?.fs) setIcon(desktop).catch(() => {});
 if (!window.claude) start(local);
 else if (desktop?.fs) savedRepo() ? connect(desktop, savedRepo()).then(start, () => setup(desktop)) : setup(desktop);
 else install(desktop);
