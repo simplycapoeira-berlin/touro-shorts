@@ -1,0 +1,9 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261208.json",
+  "clips": [
+    {"src": "projects/negativa-e-role/in/IMG_7366.MOV", "start": 5.8, "end": 8.8, "hook": true, "text": "Negativa e rolê", "move": "negativa into role, the full move"}
+  ],
+  "output": "projects/negativa-e-role/out/261217-negativa-e-role-hook.mp4",
+  "brightness": -0.05
+}
