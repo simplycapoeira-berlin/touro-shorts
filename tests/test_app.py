@@ -457,7 +457,7 @@ def project_card(page, name, text):
     expect(page.locator("a.card", has_text=name).locator("small").last).to_have_text(text)
 
 
-@then(names('the {layer} layer holds "{paths}"'))
+@then(parsers.re(r'the (?P<layer>\w+) layer holds "(?P<paths>[^"]*)"'))
 def layer_holds(world, layer, paths):
     folder = world.drive / layer
     want = {p for p in files(folder) if p.split("/")[0] in store.SHARED} | set(listed(paths))
@@ -606,6 +606,21 @@ def open_card(page, name):
 @when(names('they open "{name}" in the project list'))
 def open_listed(page, name):
     page.locator("#nav a", has_text=name).click()
+
+
+@when(
+    parsers.re(
+        r'they set the archive to "(?P<name>[^"]*)", layer "(?P<layer>[^"]*)", '
+        r'project "(?P<project>[^"]*)", shot from "(?P<a>[^"]*)" to "(?P<b>[^"]*)"'
+    )
+)
+def set_archive(page, name, layer, project, a, b):
+    box = page.locator("section.archive")
+    box.get_by_label("Archive name").fill(name)
+    box.get_by_label("Layer").select_option(layer)
+    box.get_by_label("Project").select_option(project)
+    box.get_by_label("From shoot date").fill(a)
+    box.get_by_label("To shoot date").fill(b)
 
 
 @then(names('the project list reads "{names}"'))

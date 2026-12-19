@@ -101,7 +101,8 @@ An edit is one video as data, checked before anything renders (every broken rule
 - **`brightness`** (−0.2..0.2): grades the footage only, never the text.
 - **`annotations`:** the shoot's `annotations/<yymmdd>.json`; then every cut must lie in a kept segment.
 
-Only on request: `clean` keeps one version; `archive` copies an edit to cold storage, sha256-checked.
+Only on request: `clean` keeps one version; `archive <name> <layer|all> [project|yymmdd-yymmdd] [plan] [remove]`
+copies layers into `archive/<name>/`, sha256-checked.
 
 ## License
 

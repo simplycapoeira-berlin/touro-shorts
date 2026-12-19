@@ -176,12 +176,36 @@ function gold(app, p) {
 }
 
 // Jobs: the platform's history, from the shared Drive, so every account sees what ran and how it ended.
+// Archive: copy layers, picked by project or shoot date, into a named archive; remove only on a second press.
+function archiving(app) {
+  const field = (label, input) => el("label", {}, label, input);
+  const name = el("input", { value: "A", "aria-label": "Archive name", size: 6 });
+  const layer = el("select", { "aria-label": "Layer" }, ...["all", "bronze", "silver", "gold"].map((l) => el("option", { value: l, textContent: l })));
+  const project = el("select", { "aria-label": "Project" }, el("option", { value: "", textContent: "every project" }), ...app.data.projects.map((p) => el("option", { value: p.name, textContent: p.name })));
+  const from = el("input", { placeholder: "261201", "aria-label": "From shoot date", size: 7 }), to = el("input", { placeholder: "261231", "aria-label": "To shoot date", size: 7 });
+  const picks = (...more) => {
+    const days = from.value || to.value ? [`${from.value.trim() || "000000"}-${to.value.trim() || "999999"}`] : [];
+    return [name.value.trim(), layer.value, ...(project.value ? [project.value] : []), ...days, ...more];
+  };
+  const kept = app.data.archives?.length ? `In the store: ${app.data.archives.join(", ")}.` : "No archive yet.";
+  return el("section", { className: "archive" },
+    el("p", { className: "kick", textContent: "Archive" }),
+    el("h3", { textContent: "Store finished work in a named archive" }),
+    el("p", { textContent: `Copies are checked file by file. ${kept}` }),
+    el("div", { className: "row" }, field("Name", name), field("Layer", layer), field("Project", project), field("Shot from", from), field("to", to)),
+    el("div", { className: "row" },
+      button("Preview", () => app.step("archive", picks("plan"), "Counting what the archive would hold…")),
+      button("Archive a copy", () => app.step("archive", picks(), "Archiving…")),
+      twice("Archive and remove from the layer", () => app.step("archive", picks("remove"), "Archiving, then removing the checked copies from the layer…"))));
+}
+
 function history(app) {
   const row = (j) => el("tr", { className: j.status },
     ...[j.started?.replace("T", " "), j.job, (j.args || []).join(" "), j.who, j.status, `${j.seconds}s`, j.output].map((t) => el("td", { textContent: String(t ?? "") })));
   $("#work").replaceChildren(
     el("section", { className: "hero" }, el("p", { className: "kick", textContent: "Jobs · history" }), el("h2", { textContent: "What ran, and how it ended" }),
-      el("p", { textContent: "Every step from the app or from Claude: copying to bronze, cutting silver, renders, shares and removals. It lives in the shared Drive, so everyone sees the same list." })),
+      el("p", { textContent: "Every step from the app or from Claude: sorting into bronze, cutting silver, renders, shares, removals and archives. It lives in the store, so everyone sees the same list." })),
+    archiving(app),
     app.data.jobs?.length
       ? el("div", { className: "scroll" }, el("table", { className: "jobs" }, el("tr", {}, ...["When", "Job", "For", "Who", "Status", "Took", "Output"].map((t) => el("th", { textContent: t }))), ...app.data.jobs.map(row)))
       : el("p", { className: "empty", textContent: "No jobs yet." }),

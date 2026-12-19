@@ -4,7 +4,8 @@ Usage:
     touro-shorts peaks <clip>                  # strongest motion moments, to time cuts and cards
     touro-shorts render <edit.json>            # render a new version: gold/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
-    touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
+    touro-shorts archive <name> <layer|all> [<project>|<yymmdd-yymmdd>...] [plan] [remove]
+                                               # copy layers to archive/<name>/, verified; remove only if asked
     touro-shorts slice <project>               # cut the kept segments into silver, with segments.json
     touro-shorts segment <shoot> <i> <start> <end> [keep|reject]  # change one segment, cut silver again
     touro-shorts share <project> <file>        # check a render or cover in gold before the Share wall
@@ -26,7 +27,6 @@ The edit file format is in the README; the design rules behind it are in STYLE.m
 """
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -185,23 +185,6 @@ def clean(edit_path, keep=None):
     print(f"kept {kept.name}; deleted {len(before) - 1} other version(s)")
 
 
-def archive_edit(edit_path, folder):
-    """Archive a rendered edit to <folder>/<edit name>/: raw source clips in inputs/, plus the
-    render and the edit file. The folder must already exist (e.g. a synced Google Drive folder),
-    so a mistyped path fails instead of silently creating a local copy."""
-    root = Path(os.path.expanduser(os.path.expandvars(folder)))  # outside the data folder
-    if not root.is_dir():
-        sys.exit(f"archive folder not found: {root} (is Google Drive for desktop running?)")
-    edit = models.load(edit_path)
-    render_path = versions.latest(timeline.source(edit["output"]))
-    if render_path is None:
-        sys.exit(f"render {edit['output']} first: the archive keeps inputs and output together")
-    dest = root / Path(edit_path).stem
-    clips = archive.archive([timeline.source(c["src"]) for c in edit["clips"]], dest / "inputs")
-    files = archive.archive([render_path, timeline.source(edit_path)], dest)
-    print(f"{dest}  ({len(clips)} inputs + {len(files)} files, sha256-verified; in/ untouched)")
-
-
 def chat(session=None):
     for event in studio.chat(sys.stdin.read(), session):
         print(json.dumps(event), flush=True)
@@ -211,7 +194,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "render": (render, 1, 1),
     "peaks": (peaks, 1, 1),
     "clean": (clean, 1, 2),
-    "archive": (archive_edit, 2, 2),
+    "archive": (archive.archive_layers, 2, 99),
     "slice": (clips.slice, 1, 1),
     "segment": (clips.segment, 4, 5),
     "share": (layers.share, 2, 2),

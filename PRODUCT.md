@@ -77,7 +77,7 @@ and change everything; friends see Share. Everyone sees the same jobs, since the
 | Video types `sequence` and `educational`; cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders, cleanup and cold archive on request (`clean`, `archive`) | built |
-| Layers in a shared Google Drive: raw footage in bronze, cut segments in silver, every version in gold, as the one store (`store`, `migrate`, `slice`, `segment`, `drop`) | built |
+| Layers in a shared Google Drive: raw footage in bronze, cut segments in silver, every version in gold, as the one store (`store`, `migrate`, `slice`, `segment`, `drop`, `archive` by layer and date) | built |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |

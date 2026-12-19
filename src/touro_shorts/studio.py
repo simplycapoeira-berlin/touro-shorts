@@ -17,7 +17,7 @@ from pathlib import Path
 from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import clips, data, jobs, layers, review, store
+from . import archive, clips, data, jobs, layers, review, store
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
@@ -89,6 +89,7 @@ def state():
         "inbox": files(data.path(data.INBOX)),
         "shoots": sorted(p.stem for p in data.path(data.LABELS).glob("*.json") if p.stem != "lessons"),
         "projects": [project(p) for p in store.projects()],
+        "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "jobs": jobs.recent(),
     }
 
@@ -139,12 +140,15 @@ STEPS = {  # what the page's buttons may run: name -> (function, how many argume
     "slice": (clips.slice, 1),
     "segment": (clips.segment, 5),
     "store": (store.init, None),  # no folder: look for it; one folder: the one the user picked
+    "archive": (archive.archive_layers, None),
 }
 
 
 def allowed(name, args):
     """The step a page's request names, if its arguments are a real project, file or shoot."""
     step, count = STEPS.get(name, (None, -1))
+    if name == "archive":  # archive_layers checks its name, layer and picks itself, before it copies anything
+        return step if isinstance(args, list) and 2 <= len(args) <= 40 else None
     if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
     if name == "store":

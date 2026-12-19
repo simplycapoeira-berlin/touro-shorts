@@ -33,8 +33,8 @@ Several sessions work in the same checkout at once, and everything meets on GitH
 
 1. "Keep this one": `uv run touro-shorts clean gold/<p>/edits/<file>.json [n]`. Say which files it
    deletes before you run it.
-2. `uv run touro-shorts archive gold/<p>/edits/<file>.json "<folder>"` to their cold storage; the
-   folder must exist. Never write that folder's path into a committed file.
+2. `uv run touro-shorts archive <name> <layer|all> <project or yymmdd-yymmdd> plan`, show the count,
+   then run it without `plan`; add `remove` only when the user asks to free the layer.
 3. Delete raw clips only on an explicit request, and only after the archive succeeded.
 
 ## Mistakes not to repeat
