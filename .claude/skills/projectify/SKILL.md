@@ -44,5 +44,7 @@ the affected edits, and run the tests. Save the name in project memory too.
 
 - Sorting before the user agreed to the groups and names.
 - Guessed move names: the user knows the capoeira, ask.
+- One project for a whole session: a session often drills 2-3 moves (Dec 8 mixed aú and compasso,
+  Dec 15 three moves). Name each clip's move from its own frames; split where the pattern differs.
 - A clip filmed partly from behind or without counts still belongs to its move; say so, don't drop it.
 - Undated folders made the list hard to read in shoot order: always prefix the shoot date.
