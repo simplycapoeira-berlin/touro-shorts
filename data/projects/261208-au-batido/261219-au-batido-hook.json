@@ -1,0 +1,18 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261208.json",
+  "clips": [
+    {
+      "src": "projects/261208-au-batido/in/IMG_7372.MOV",
+      "start": 3.0,
+      "end": 5.6,
+      "hook": true,
+      "text": "Aú batido",
+      "kick": "right",
+      "kick_at": 1.5,
+      "move": "the full move"
+    }
+  ],
+  "output": "projects/261208-au-batido/out/261219-au-batido-hook.mp4",
+  "brightness": -0.05
+}
