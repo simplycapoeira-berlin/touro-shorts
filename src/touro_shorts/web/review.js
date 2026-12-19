@@ -1,7 +1,7 @@
 // The review page: keep, reject, trim and tag every annotated segment; saved to the shoot's file.
 import { $, el } from "./dom.js";
 
-const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", talk: "talk", rest: "rest"};
+const LABELS = {"": "not labelled", count: "finger count", move: "move", fail: "fail", reaction: "reaction", fun: "fun to camera", talk: "talk", rest: "rest"};
 const VERDICTS = {all: "all", todo: "to review", keep: "kept", reject: "rejected"};
 const QUALITY = ["", "poor", "weak", "ok", "good", "best"];
 const MARGIN = 5, MIN_LENGTH = 0.3;  // the trim bar shows 5 s of the clip on each side, so a segment can grow
@@ -180,6 +180,7 @@ function card(s, box = player(s)) {
   }
   meta.append(row, project(s));
   if (s.label === "move" || s.label === "fail") meta.append(text(s, "move", "Which move"));
+  if (s.label === "fun") meta.append(text(s, "move", "What they do, e.g. arms in an X"));
   meta.append(stars(s), slider(s, video, head.querySelector("small")));
 
   // the pressed button says what the take is now and that a second click undoes it

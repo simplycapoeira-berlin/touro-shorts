@@ -25,6 +25,8 @@ Why clips become renders, and pages show them, the way they do.
   black: a removed video drops its source, and video responses are small (512 KB).
 - A second click on Keep silently un-kept 14 takes: pressed buttons read "✓ Kept · undo".
 - Reloading the whole page after every action lost the user's place.
+- Finding fun camera moments by motion (upper vs lower body): a finger wag measured like walking
+  back. Claude reads them on a `sheet` (one frame per second, timestamped) instead.
 
 ## Log
 

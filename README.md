@@ -30,8 +30,7 @@ Claude, and get brand-consistent [Simplesmente Capoeira](https://sc-capoeira.de/
 
 - [PRODUCT.md](PRODUCT.md): what the product is and why.
 - [STYLE.md](STYLE.md): the visual rules and the two video types (`sequence`, `educational`).
-- [decisions/](decisions/): why each rule exists.
-- [AGENTS.md](AGENTS.md): how to change this repo (for people and AI agents).
+- [decisions/](decisions/): why each rule exists. [AGENTS.md](AGENTS.md): how to change this repo.
 
 ## Setup
 
@@ -45,6 +44,7 @@ uv sync && mkdir -p data/in   # all footage, edits and renders live in data/ ($T
 
 ```bash
 uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
+uv run touro-shorts sheet in/<clip>.MOV                 # every second on one page: spot moves and fun moments
 uv run touro-shorts review annotations/<yymmdd>.json      # in your browser: keep, reject, trim, tag projects
 uv run touro-shorts studio                                 # the studio: drop clips, chat with Claude, see versions
 uv run touro-shorts sort annotations/<yymmdd>.json        # tagged clips move into projects/<p>/in/
@@ -80,9 +80,9 @@ An edit is one video as data, checked before anything renders (every broken rule
   - `start`/`end` are seconds in the source; `speed` is 0.5–2 (0.5 = slow motion).
   - A multi-clip video opens with a hook: the leading clips marked `"hook": true`.
   - `intro` [start, end] plays a second cut of the same source first (an educational step's
-    finger count). `text` names a step, or on a hook its card. In an educational hook,
-    `kick`/`kick_at` (s into the clip) let the move knock that card away; so can an `outro`.
-  - Educational footage facts, all checked: `count`, `move`, `hand`, `landing` ([§8](STYLE.md)).
+    finger count). `text` names a step, or on a hook its card; `kick`/`kick_at` (s into the
+    clip) let an educational hook or `outro` move knock that card away.
+  - Footage facts, all checked: `count`, `move`, `hand`, `landing`; `"fun": true` marks the closing fun tag ([§8](STYLE.md)).
   - Paths are inside the data folder (`projects/<p>/in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
 - **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
   final timeline.

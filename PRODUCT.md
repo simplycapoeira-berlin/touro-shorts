@@ -78,13 +78,13 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Versioned renders and cleanup on request (`clean`) | built |
 | Cold archive to a Google Drive folder (`archive`) | built, not yet used on a real Drive |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
+| Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
 | Studio: one local page to drop clips, chat or speak with Claude, watch versions (`studio`, or as a Mac app installed from its claude.ai artifact) | built; sharing and feedback away from the editing computer is next |
 
 ## Not in scope (for now)
 
-- Music, voice-over or subtitles of speech.
-- Posting to Instagram on the user's behalf.
+- Music, voice-over or subtitles of speech; posting to Instagram on the user's behalf.
 - Brands other than Simplesmente Capoeira. The style is one brand. A second brand would be a
   product decision, not an edit option.

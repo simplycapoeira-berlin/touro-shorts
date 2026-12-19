@@ -14,10 +14,10 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
 
 0. **Brief, annotate, review.** Ask once for what's missing (movement, format, clips, texts).
    `touro-shorts annotate`, label segments from frames, flag `data/annotations/lessons.json` matches
-   (`suggest`, `flags`), rate takes (`estimate` 1-5). The user picks in `touro-shorts review`; cut
-   only kept segments (`annotations`), best-scored first. **Classify** on a sheet of every clip:
-   `ffmpeg -i data/<clip> -vf "fps=2,scale=96:-2,tile=21x2" -frames:v 1 sheet.png`. Make sure the
-   tile holds every frame (fps × duration ≤ 42), or the sheet silently cuts the end off.
+   (`suggest`, `flags`), rate takes (`estimate` 1-5). Mark `fun` segments too: Touro or Nego playing
+   to the camera (grin, pose, wag, dance; not a finger count). The user picks in `touro-shorts review`;
+   cut only kept segments (`annotations`), best-scored first. **Classify** on `touro-shorts sheet <clip>`
+   (every second of the clip, timestamped, in `data/out/sheets/`):
    - One continuous flowing clip → `sequence`.
    - Several "stand, show one move, return" clips → `educational`, one step per clip in
      recording order.

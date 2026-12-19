@@ -26,10 +26,13 @@ HOOK_SHRINK = 1.3  # then snaps small into its corner, so the hook move (and the
 LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the video ends on a held stance
 MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
 OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
+FUN_MAX = 2.5  # a closing fun moment (Touro or Nego playing to the camera): a last personal beat, not a scene
+FUN_KEYS = {"src", "start", "end", "fun"}  # just a cut: real speed, no card, no step facts
 
 EDIT_KEYS = {"type", "clips", "output", "brightness", "cards", "annotations"}  # annotations: cut only kept footage
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
 CLIP_KEYS |= {"move", "count", "landing", "hand", "outro"}  # what the footage shows, checked by `step_problems`
+CLIP_KEYS |= {"fun"}  # the closing fun moment, checked by `fun_problems`
 CARD_KEYS = {"text", "in", "hit", "out", "kick", "shrink", "beats", "side"}
 PLAY_KEYS = ("src", "start", "end", "speed")
 
@@ -79,7 +82,7 @@ def edit_cards(edit):
         if card["out"] > HOOK_SHRINK:  # a very short hook has no time to sit small
             card["shrink"] = HOOK_SHRINK
         steps.append(card)
-    for n, clip in enumerate(edit["clips"][hooks:], 1):
+    for n, clip in enumerate(body(edit["clips"])[hooks:], 1):  # the closing fun moment has no card
         start, end = next(spans)
         if clip.get("outro"):  # the closing move shows the name once more, and its kick knocks it away
             card = {"text": clip["text"], "in": start, "hit": start + HOOK_HIT, "out": end - HOOK_GAP}
@@ -108,7 +111,7 @@ def edit_cards(edit):
 def step_problems(clips, require):
     """The educational rules on what the footage shows: counts match, nothing repeats, the last
     step lands. These catch picking the wrong take, which the frames alone make easy to miss."""
-    steps = [c for c in clips if not c.get("hook") and not c.get("outro")]
+    steps = [c for c in clips if not (c.get("hook") or c.get("outro") or c.get("fun"))]
     for n, clip in enumerate(steps, 1):
         intro = clip.get("intro", [0, 0.5])
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
@@ -127,8 +130,9 @@ def step_problems(clips, require):
     if all("end" in c for c in clips):
         hooks = sum(1 for c in clips if c.get("hook"))
         limit = MAX_SECONDS + FAIL_HOOK_EXTRA * (hooks > 1) + OUTRO_EXTRA * any(c.get("outro") for c in clips)
+        limit += FUN_MAX * any(c.get("fun") for c in clips)
         total = sum(span[1] - span[0] for span in timeline.segments(play_clips({"clips": clips})))
-        require(total <= limit, f"the video runs {total:.1f} s, over {limit} s")
+        require(total <= limit, f"the video runs {total:.1f} s, over {limit:g} s")
 
 
 def hook_problems(kind, clips, require):
@@ -151,6 +155,21 @@ def hook_problems(kind, clips, require):
             require(hook.get("speed", 1) < 1, "a sequence hook plays in slow motion (speed < 1)")
         if kind == "educational":
             require(hook.get("speed", 1) == 1, "an educational hook plays at Touro's real speed (no speed change)")
+
+
+def body(clips):
+    """The clips before the closing fun moment, if there is one: the hook, steps and outro."""
+    return clips[:-1] if clips and clips[-1].get("fun") else clips
+
+
+def fun_problems(clips, require):
+    """At most one fun moment, and it closes the video: a short cut of real footage."""
+    funs = [c for c in clips if c.get("fun")]
+    require(len(funs) <= 1 and body(clips) == clips[: len(clips) - len(funs)], "one fun moment at most, last")
+    for clip in funs:
+        require(set(clip) <= FUN_KEYS, f"a fun moment is a plain cut (src, start, end): no speed, card or kick: {clip}")
+        length = clip.get("end", float("inf")) - clip.get("start", 0)
+        require(length <= FUN_MAX, f"a fun moment lasts at most {FUN_MAX} s (start, end): {clip}")
 
 
 def problems(edit):
@@ -176,7 +195,8 @@ def problems(edit):
         if kind == "educational":
             require("start" in clip and "end" in clip, f"educational steps are explicit cuts (start, end): {clip}")
     clips = edit.get("clips", [])
-    hook_problems(kind, clips, require)
+    fun_problems(clips, require)
+    hook_problems(kind, body(clips), require)
     if kind == "educational":
         step_problems(clips, require)
     if found:
