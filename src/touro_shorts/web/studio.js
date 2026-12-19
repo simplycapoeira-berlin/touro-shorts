@@ -1,19 +1,23 @@
-// The studio page. One page, two backends with the same five calls:
-//   state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot)
-// local.js when `touro-shorts studio` serves it; desktop.js when it runs as the installed artifact app.
-import { $, el } from "./dom.js";
+// The app: one page for the four stages, Ingest, Work, Pick and Share (PRODUCT.md). Two backends
+// with the same six calls, state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot) ·
+// step(name, args): local.js when `touro-shorts studio` serves it, desktop.js in the installed app.
+// Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
+import { $, el, fileName } from "./dom.js";
 import * as local from "./local.js";
 import { connect, savedRepo, setIcon } from "./desktop.js";
-import { draw } from "./views.js";
+import { draw, STAGES } from "./views.js";
+import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
 
-const app = { page: "start", project: "", data: { inbox: [], shoots: [], projects: [] } };
+const app = { page: "ingest", project: "", friend: false, data: { inbox: [], phone: [], shoots: [], projects: [] } };
 
-// The page lives in the URL (#start, #projects, #project-<name>), so back and forward work.
+// The page lives in the URL (#ingest, #work, #work-<project>, #pick, #share), so back and forward work.
 // Plain names only: a claude.ai artifact passes no "/" in its hash, and project folders are slugs.
 function route() {
-  const hash = location.hash.slice(1), project = hash.startsWith("project-") ? hash.slice(8) : "";
-  Object.assign(app, { page: project || hash === "projects" ? "projects" : "start", project });
+  const hash = location.hash.slice(1), project = hash.startsWith("work-") ? hash.slice(5) : "";
+  const page = app.friend ? "share" : project ? "work" : STAGES.find(([p]) => p === hash)?.[0] || "ingest";
+  Object.assign(app, { page, project });
+  document.body.classList.toggle("friend", app.friend);
 }
 
 async function refresh() {
@@ -33,14 +37,43 @@ async function upload(files) {
     if (ok) added.push(text); else say(app.backend, "tool", `${file.name}: ${text}`);
   }
   $("#status").textContent = "";
-  location.hash = "start";
+  location.hash = "ingest";
   await refresh();
   if (added.length) app.send(`I just added ${added.join(", ")}. What do they show, and what should we make?`);
+}
+
+// A step the page runs itself, then shows what changed on disk.
+async function step(name, args, doing) {
+  $("#status").textContent = doing;
+  const { ok, text } = await app.backend.step(name, args);
+  $("#status").textContent = ok ? text.trim().split("\n").pop() : "Stopped: " + text;
+  await refresh();
+  return ok;
+}
+
+// Promote: the render and its newest cover go to gold, and the video joins the Share list as ready.
+async function promote(p, render) {
+  if (!(await step("share", [p.name, render], `Promoting ${render} to gold…`))) return;
+  const cover = p.out.find((f) => fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v")));
+  await catalog(app, p, render, cover).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
+}
+
+// The database and uploads of the shared app; they answer late, or never outside claude.ai.
+function services() {
+  app.shareView = share(app);
+  if (!window.claude) return;
+  Promise.all(["db", "assets"].map((name) => window.claude.use(name).catch(() => null))).then(([db, assets]) => {
+    Object.assign(app, { db, assets, checked: true });
+    app.shareView = share(app);
+    if (app.page === "share") draw(app);
+  });
 }
 
 function start(backend) {
   Object.assign(app, {
     backend,
+    step,
+    promote,
     send: chat(backend, refresh),
     draft: (text) => { $("#text").value = text; $("#text").focus(); },
     review: (shoot) => {
@@ -55,8 +88,21 @@ function start(backend) {
   addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); upload(e.dataTransfer.files); });
   addEventListener("hashchange", () => { route(); draw(app); });
   route();
+  services();
   mic();
   refresh();
+}
+
+// A friend: no editing computer here, only the gold videos everyone was given.
+async function friend(desktop) {
+  app.friend = true;
+  route();
+  services();
+  draw(app);
+  if (["available", "installed"].includes(await desktop?.install.state())) {
+    const open = desktop.install.open;
+    $("#status").replaceChildren(el("button", { className: "ask", type: "button", textContent: open ? "Open the editor app" : "Edit on this computer", onclick: () => desktop.install[open ? "open" : "request"]() }));
+  }
 }
 
 // In the desktop app: ask once where the repo is, then work on it directly.
@@ -75,20 +121,20 @@ function setup(desktop) {
   $("#work").replaceChildren(form);
 }
 
-// On claude.ai, outside the installed app: offer to install it, since only the app can reach the disk.
-async function install(desktop) {
-  const state = await desktop?.install.state();
-  const open = state === "installed" && desktop.install.open;
-  if (!open && state !== "available") {
-    return $("#work").replaceChildren(el("p", { className: "empty", textContent: "This studio works on your own computer: install it as an app from the Claude desktop app, or run `touro-shorts studio`." }));
-  }
-  const button = el("button", { className: "ask", type: "button", textContent: open ? "Open the studio app" : "Install the studio as an app" });
-  button.onclick = () => desktop.install[open ? "open" : "request"]();
-  $("#work").replaceChildren(el("p", { textContent: "The studio reads your clips and runs Claude on your computer." }), button);
+// Auto, Light or Dark, kept like the Shorts manager kept it (sc-theme).
+function theme(choice) {
+  if (choice === "light" || choice === "dark") document.documentElement.dataset.sc = choice;
+  else delete document.documentElement.dataset.sc;
+  for (const b of document.querySelectorAll("#theme button")) b.setAttribute("aria-pressed", String(b.dataset.t === (choice || "auto")));
+  try { localStorage.setItem("sc-theme", choice || "auto"); } catch { /* a preference, not data */ }
 }
+let saved = "auto";
+try { saved = localStorage.getItem("sc-theme") || "auto"; } catch { /* private mode */ }
+theme(saved);
+$("#theme").onclick = (e) => e.target.dataset.t && theme(e.target.dataset.t);
 
 const desktop = await window.claude?.use("desktop");
 if (desktop?.fs) setIcon(desktop).catch(() => {});
 if (!window.claude) start(local);
 else if (desktop?.fs) savedRepo() ? connect(desktop, savedRepo()).then(start, () => setup(desktop)) : setup(desktop);
-else install(desktop);
+else friend(desktop);

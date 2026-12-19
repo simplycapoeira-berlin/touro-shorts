@@ -63,3 +63,27 @@ def test_the_drive_folder_can_come_from_the_data_folder(setup, monkeypatch, tmp_
 def test_without_a_drive_the_studio_shows_no_gold(setup, monkeypatch):
     monkeypatch.delenv("TOURO_DRIVE")
     assert layers.gold("armada") == []
+
+
+def test_share_pushes_silver_and_promotes_the_render_with_its_newest_cover(setup, tmp_path):
+    out = tmp_path / "data/projects/armada/out"
+    for name in ["armada-cover-v1.jpg", "armada-cover-v2.jpg"]:
+        (out / name).write_bytes(name.encode())
+    layers.share("armada", "armada-v2.mp4")
+    assert layers.gold("armada") == ["armada-cover-v2.jpg", "armada-v2.mp4"]
+    assert (setup / "silver/armada/armada-v1.mp4").exists(), "every alternative stays in silver"
+
+
+def test_collect_brings_new_phone_clips_into_the_inbox_and_keeps_them_in_drive(setup, tmp_path):
+    phone = setup / "bronze/inbox"
+    phone.mkdir(parents=True)
+    for name in ["IMG_9.MOV", "IMG_8.mp4", "notes.txt", ".IMG_7.MOV"]:
+        (phone / name).write_bytes(name.encode())
+    assert [f.name for f in layers.phone()] == ["IMG_8.mp4", "IMG_9.MOV"]
+    layers.collect()
+    assert sorted(f.name for f in (tmp_path / "data/in").glob("*")) == ["IMG_8.mp4", "IMG_9.MOV"]
+    assert layers.phone() == [] and (phone / "IMG_9.MOV").exists(), "collected once, never moved"
+
+
+def test_without_a_drive_inbox_there_is_nothing_to_collect(setup):
+    assert layers.phone() == []

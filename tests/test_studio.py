@@ -66,15 +66,47 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         assert Path("in/IMG_1.MOV").read_bytes() == b"clip" and not Path("in/IMG_2.MOV").exists()
         state = json.load(urllib.request.urlopen(url + "/state"))
         assert state["inbox"] == ["in/IMG_1.MOV"] and state["projects"][0]["out"] == ["projects/armada/out/a-v1.mp4"]
+        assert state["projects"][0]["stage"] == "editing" and state["phone"] == []
         render = url + "/file/projects%2Farmada%2Fout%2Fa-v1.mp4"
         ranged = urllib.request.Request(render, headers={"Range": "bytes=2-4"})
         assert urllib.request.urlopen(ranged).read() == b"234"
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(url + "/file/pyproject.toml")
         assert b"studio.js" in urllib.request.urlopen(url).read()
-        for module in ("studio.js", "local.js", "desktop.js", "views.js", "chat.js", "dom.js", "base.css"):
+        for module in ("studio.js", "local.js", "desktop.js", "views.js", "chat.js", "dom.js", "share.js", "base.css"):
             assert urllib.request.urlopen(f"{url}/{module}").status == 200
         with pytest.raises(urllib.error.HTTPError):  # only page files, by bare name
             urllib.request.urlopen(url + "/..%2Fstudio.py")
+    finally:
+        server.shutdown()
+
+
+def post(url, path, body):
+    request = urllib.request.Request(url + path, data=json.dumps(body).encode(), method="POST")
+    request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode()
+
+
+def test_promote_from_the_page_puts_a_render_in_gold(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "drive"))
+    (tmp_path / "drive").mkdir()
+    out = tmp_path / "data/projects/armada/out"
+    out.mkdir(parents=True)
+    (out / "a-v1.mp4").write_bytes(b"render")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), studio.handler())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        assert post(url, "/share", {"project": "armada", "render": "../in/x.mp4"})[0] == 404
+        assert post(url, "/share", {"project": "armada", "render": "a-v1.mp4"})[0] == 200
+        assert studio.state()["projects"][0]["stage"] == "ready"
+        monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "unmounted"))
+        status, why = post(url, "/collect", {})
+        assert status == 409 and "Drive" in why, "a stopped step says why instead of failing silently"
     finally:
         server.shutdown()

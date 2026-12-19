@@ -7,6 +7,8 @@ Usage:
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
     touro-shorts push <project> bronze|silver  # copy raw clips (in/) or renders (out/) to their Drive layer
     touro-shorts promote <project> <file>...   # copy chosen renders from silver to gold, to share them
+    touro-shorts share <project> <render>      # Promote in one step: push silver, render + newest cover to gold
+    touro-shorts collect                       # bring clips dropped in the Drive inbox (bronze/inbox/) into in/
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
     touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
@@ -193,6 +195,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "archive": (archive_edit, 2, 2),
     "push": (layers.push, 2, 2),
     "promote": (layers.promote, 2, 999),
+    "share": (layers.share, 2, 2),
+    "collect": (layers.collect, 0, 0),
     "annotate": (annotate, 2, 999),
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),

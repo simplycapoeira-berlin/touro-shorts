@@ -46,7 +46,7 @@ uv sync && mkdir -p data/in   # all footage, edits and renders live in data/ ($T
 uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
 uv run touro-shorts sheet in/<clip>.MOV                 # every second on one page: spot moves and fun moments
 uv run touro-shorts review annotations/<yymmdd>.json      # in your browser: keep, reject, trim, tag projects
-uv run touro-shorts studio                                 # the studio: drop clips, chat with Claude, see versions
+uv run touro-shorts studio                                 # the app: Ingest, Work, Pick and Share (chat with Claude)
 uv run touro-shorts sort annotations/<yymmdd>.json        # tagged clips move into projects/<p>/in/
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
 cp projects/261120-talent-practice/261120-sequence.json projects/<p>/<yymmdd>-<name>.json  # one folder per video

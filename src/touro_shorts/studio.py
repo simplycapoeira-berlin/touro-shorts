@@ -4,6 +4,8 @@ The chat runs Claude Code headless in this repo, so it follows the same skills, 
 as any other session; the page only shows what is on disk and passes messages along. It listens on
 127.0.0.1 only and refuses requests from other sites, because a chat message can run commands."""
 
+import contextlib
+import io
 import json
 import mimetypes
 import os
@@ -53,22 +55,31 @@ def files(folder):
     return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
 
 
+def project(folder):
+    """A project as the app shows it, with its stage: filmed (raw clips only), editing (renders in
+    silver) or ready (something in gold). Scheduled and published are set in the Share list."""
+    out, gold = files(folder / "out"), layers.gold(folder.name)
+    renders = [f for f in out if Path(f).suffix.lower() in VIDEO]
+    stage = "ready" if gold else "editing" if renders else "filmed"
+    edits = sorted(e.name for e in folder.glob("*.json"))
+    return {
+        "name": folder.name,
+        "stage": stage,
+        "edits": edits,
+        "clips": files(folder / "in"),
+        "out": out,
+        "gold": gold,
+    }
+
+
 def state():
     return {
         "accepts": sorted(VIDEO),
         "data": str(data.root().resolve()),  # where the desktop app reads clips and writes uploads
         "inbox": files(data.path("in")),
+        "phone": [f.name for f in layers.phone()],  # clips dropped in the Drive inbox, not yet here
         "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
-        "projects": [
-            {
-                "name": p.name,
-                "edits": sorted(e.name for e in p.glob("*.json")),
-                "out": files(p / "out"),
-                "gold": layers.gold(p.name),
-            }
-            for p in sorted(data.path(projects.ROOT).glob("*"))
-            if p.is_dir()
-        ],
+        "projects": [project(p) for p in sorted(data.path(projects.ROOT).glob("*")) if p.is_dir()],
     }
 
 
@@ -135,6 +146,10 @@ class Studio(review.Review):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/chat":
             self.stream(str(body["message"]))
+        elif self.path == "/share" and shown(rel := f"projects/{body.get('project')}/out/{body.get('render')}"):
+            self.run(layers.share, body["project"], Path(rel).name)
+        elif self.path == "/collect":
+            self.run(layers.collect)
         elif self.path == "/review" and body.get("shoot") in state()["shoots"]:
             # shortcut: every click starts another review server on a free port; fine for one user
             threading.Thread(target=review.serve, args=(f"annotations/{body['shoot']}.json",), daemon=True).start()
@@ -164,6 +179,16 @@ class Studio(review.Review):
                 left -= len(chunk)
         part.replace(dst)
         self.reply(200, str(dst).encode(), "text/plain")
+
+    def run(self, step, *args):
+        """A pipeline step the page starts itself (Promote, collect): what it printed, or why it stopped."""
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                step(*args)
+        except SystemExit as stop:
+            return self.reply(409, str(stop).encode(), "text/plain")
+        self.reply(200, out.getvalue().encode(), "text/plain")
 
     def stream(self, message):
         """The chat turn's events, one JSON object per line, as they come."""
