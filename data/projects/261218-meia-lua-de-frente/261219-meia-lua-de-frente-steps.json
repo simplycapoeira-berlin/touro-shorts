@@ -1,0 +1,77 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261218.json",
+  "clips": [
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7548.MOV",
+      "start": 2.9,
+      "end": 5.6,
+      "text": "Meia lua de frente",
+      "kick": "right",
+      "kick_at": 1.35,
+      "hook": true,
+      "move": "the full move (hook)"
+    },
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV",
+      "intro": [
+        10.0,
+        10.7
+      ],
+      "start": 14.6,
+      "end": 17.3,
+      "count": 1,
+      "move": "step 1",
+      "hand": "right"
+    },
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV",
+      "intro": [
+        20.6,
+        21.1
+      ],
+      "start": 21.2,
+      "end": 23.6,
+      "count": 2,
+      "move": "step 2",
+      "hand": "right"
+    },
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV",
+      "intro": [
+        28.5,
+        29.2
+      ],
+      "start": 29.4,
+      "end": 32.0,
+      "count": 3,
+      "move": "step 3",
+      "hand": "right"
+    },
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV",
+      "intro": [
+        33.4,
+        34.0
+      ],
+      "start": 34.1,
+      "end": 36.6,
+      "count": 4,
+      "move": "step 4",
+      "hand": "right",
+      "landing": 35.8
+    },
+    {
+      "src": "projects/261218-meia-lua-de-frente/in/IMG_7548.MOV",
+      "start": 2.9,
+      "end": 5.6,
+      "text": "Like this: meia lua de frente",
+      "kick": "right",
+      "kick_at": 1.35,
+      "outro": true,
+      "move": "the full move"
+    }
+  ],
+  "output": "projects/261218-meia-lua-de-frente/out/261219-meia-lua-de-frente-steps.mp4",
+  "brightness": -0.05
+}

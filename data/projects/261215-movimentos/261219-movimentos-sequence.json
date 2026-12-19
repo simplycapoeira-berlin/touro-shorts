@@ -1,0 +1,13 @@
+{
+  "type": "sequence",
+  "clips": [
+    {"src": "projects/261215-movimentos/in/IMG_7509.MOV", "start": 22.0, "end": 23.2, "speed": 0.5, "hook": true},
+    {"src": "projects/261215-movimentos/in/IMG_7509.MOV", "start": 7.0, "end": 24.0}
+  ],
+  "output": "projects/261215-movimentos/out/261219-movimentos-sequence.mp4",
+  "brightness": -0.05,
+  "cards": [
+    {"text": "It starts in the ginga", "in": 0.3, "hit": 0.85, "shrink": 2.4, "beats": [4.9], "out": 9.0, "kick": "left"},
+    {"text": "and it never stops", "in": 9.6, "hit": 10.25, "beats": [14.97, 15.97], "out": 17.8, "kick": "left"}
+  ]
+}
