@@ -7,6 +7,7 @@
 
 The shared folder is where Google Drive for desktop shows it on this computer: $TOURO_DRIVE, else
 the first line of drive.local in the data folder (git-ignored, since the path names the user).
+`link` finds it by itself: the folder under Drive for desktop that holds bronze/ and gold/.
 Bronze and gold copies are archive copies: sha256-verified, never overwritten (archive.py). A
 version leaves gold only when a user removes it (`drop`); silver is cut again from bronze whenever
 its segments change.
@@ -22,6 +23,8 @@ from . import archive, data, timeline, versions
 
 FOLDERS = {"bronze": "in", "gold": "out"}  # the layers copied from a project folder; silver is cut (clips.py)
 VIDEO = {".mov", ".mp4", ".m4v"}
+LAYERS = ("bronze", "silver", "gold")
+PLACES = ("~/Library/CloudStorage", "~/Google Drive", "~/My Drive")  # where Drive for desktop shows Drive
 
 
 def root():
@@ -30,6 +33,41 @@ def root():
     setting = os.environ.get("TOURO_DRIVE") or (local.read_text().strip() if local.is_file() else "")
     folder = Path(os.path.expanduser(setting))
     return folder if setting and folder.is_dir() else None
+
+
+def find(base, depth=8):
+    """Folders under base that hold the layers (bronze/ and gold/), nearest first; hidden folders skipped."""
+    found, level = [], [Path(os.path.expanduser(base))]
+    for _ in range(depth):
+        below = []
+        for folder in level:
+            try:
+                subs = [f for f in folder.iterdir() if f.is_dir() and not f.name.startswith(".")]
+            except OSError:  # unreadable, or a Drive folder that isn't on this computer
+                continue
+            names = {f.name for f in subs}
+            if {"bronze", "gold"} <= names:
+                found.append(folder)
+            else:
+                below += subs
+        level = below
+    return found
+
+
+def link(folder=""):
+    """Remember this computer's shared folder in drive.local. Without a folder, look for it where Drive
+    for desktop keeps Drive; with one, use the layers in or under it, or start them there."""
+    places = [folder] if folder else [p for p in PLACES if Path(os.path.expanduser(p)).is_dir()]
+    found = [f for place in places for f in find(place)]
+    if folder and not found and Path(os.path.expanduser(folder)).is_dir():
+        found = [Path(os.path.expanduser(folder))]
+        for layer in LAYERS:
+            (found[0] / layer).mkdir(exist_ok=True)
+    if len(found) != 1:
+        where = "\n".join(map(str, found)) or "no folder with bronze/ and gold/ in it"
+        sys.exit(f"{where}\npick the shared folder that holds bronze, silver and gold")
+    data.path("drive.local").write_text(f"{found[0]}\n")
+    print(f"drive: {found[0]}")
 
 
 def drive(layer, project):

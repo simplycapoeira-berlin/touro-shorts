@@ -13,6 +13,27 @@ export function savedRepo() {
   try { return localStorage.getItem(REPO_KEY) || ""; } catch { return ""; }
 }
 
+// The repo, looked for once in the home folder (three levels down, not hidden folders or media
+// libraries), so most people never type a path.
+const SKIP = new Set(["Library", "Applications", "Movies", "Music", "Pictures", "node_modules"]);
+export async function findRepo(desktop) {
+  let level = ["~"];
+  for (let depth = 0; depth < 4 && level.length; depth++) {
+    const below = [];
+    for (const folder of level) {
+      const entries = await desktop.fs.readdir(folder).catch(() => []);
+      for (const e of entries) {
+        if (!e.isDirectory || e.name.startsWith(".") || SKIP.has(e.name)) continue;
+        const path = `${folder}/${e.name}`;
+        if (e.name === "touro-shorts" && (await desktop.fs.exists(`${path}/src/touro_shorts/studio.py`))) return desktop.fs.realpath(path);
+        below.push(path);
+      }
+    }
+    level = below;
+  }
+  return "";
+}
+
 export async function connect(desktop, folder) {
   const repo = folder.trim().replace(/\/+$/, "");
   if (!(await desktop.fs.exists(`${repo}/src/touro_shorts/studio.py`))) throw new Error(`${repo} is not a touro-shorts folder`);

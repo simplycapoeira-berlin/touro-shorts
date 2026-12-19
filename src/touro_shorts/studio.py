@@ -72,6 +72,7 @@ def state():
         "accepts": sorted(VIDEO),
         "data": str(data.root().resolve()),  # where the desktop app reads clips and writes uploads
         "inbox": files(data.path("in")),
+        "drive": str(layers.root() or ""),  # the shared folder with the layers, once found
         "phone": [f.name for f in layers.phone()],  # clips dropped in the Drive inbox, not yet here
         "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
         "projects": [project(p) for p in sorted(data.path(projects.ROOT).glob("*")) if p.is_dir()],
@@ -126,17 +127,20 @@ STEPS = {  # what the page's buttons may run: name -> (function, how many argume
     "slice": (clips.slice, 1),
     "segment": (clips.segment, 5),
     "collect": (layers.collect, 0),
+    "drive": (layers.link, None),  # no folder: look for it; one folder: the one the user picked
 }
 
 
 def allowed(name, args):
     """The step a page's request names, if its arguments are a real project, file or shoot."""
     step, count = STEPS.get(name, (None, -1))
-    if not isinstance(args, list) or len(args) != count:
+    if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
     names = {p.name for p in data.path(projects.ROOT).glob("*") if p.is_dir()}
     if name in ("share", "drop"):
         ok = shown(f"projects/{args[0]}/out/{args[1]}")
+    elif name == "drive":
+        ok = True  # a folder on this computer; link only reads it, or starts the three layer folders in it
     elif name == "segment":
         ok = args[0] in state()["shoots"] and args[4] in ("keep", "reject")
     else:

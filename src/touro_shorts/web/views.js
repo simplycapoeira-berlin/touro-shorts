@@ -52,6 +52,23 @@ For each group give its goal: the video type (sequence or educational) and what 
 Annotate the clips as a shoot dated today, tagging every segment with its project.
 Then show me the groups as a short list and wait: run \`touro-shorts sort\` only after I say OK.`;
 
+// The shared Drive folder that holds the three layers: found by itself, or picked once.
+function drive(app) {
+  const path = app.data.drive;
+  const folder = el("input", { placeholder: "~/Library/CloudStorage/GoogleDrive-…/My Drive/…/touro-shorts", "aria-label": "Shared Drive folder", value: path || "" });
+  const pick = el("form", { className: "row folder", hidden: Boolean(path) }, folder, el("button", { className: "ask", textContent: "Use this folder" }));
+  pick.onsubmit = (e) => { e.preventDefault(); app.step("drive", [folder.value.trim()], "Checking that folder…"); };
+  const find = el("button", { className: "ask", type: "button", textContent: "Find it again", onclick: () => app.step("drive", [], "Looking for the shared Drive folder…") });
+  const change = el("button", { className: "ask", type: "button", textContent: "Change", onclick: () => { pick.hidden = !pick.hidden; } });
+  const where = path ? `…/${path.split("/").slice(-2).join("/")}` : "Not found yet";
+  const help = path ? "Everyone who syncs this folder sees the same bronze, silver, gold and jobs." : "Pick the folder that holds bronze, silver and gold, as Google Drive for desktop shows it in Finder. An empty folder works too: I start the three layers in it.";
+  return el("section", { className: "drive" + (path ? " ok" : "") },
+    el("p", { className: "kick", textContent: "Shared Drive" }),
+    el("h3", { textContent: where, title: path || "" }),
+    el("p", { textContent: help }),
+    el("div", { className: "row" }, ...(path ? [change] : []), find), pick);
+}
+
 function ingest(app) {
   const clips = app.data.inbox, phone = app.data.phone || [];
   const go = el("button", { className: "big", type: "button", disabled: !clips.length, textContent: clips.length ? `Projectify ${clips.length} clip(s)` : "The inbox is empty", onclick: () => app.send(PROJECTIFY) });
@@ -59,6 +76,7 @@ function ingest(app) {
   const ask = (c) => [["What is this?", () => app.send(`What is in ${c}? Classify it and tell me which project it belongs to.`)]];
   const shoots = app.data.shoots.map((s) => el("button", { className: "ask", type: "button", onclick: () => app.review(s) }, `${s} review ↗`));
   $("#work").replaceChildren(
+    ...(app.data.drive ? [] : [drive(app)]),  // first, while there is no shared folder yet
     el("section", { className: "hero" },
       el("p", { className: "kick", textContent: "1 · Ingest · bronze" }),
       el("h2", { textContent: "Bring a shoot into projects" }),
@@ -66,6 +84,7 @@ function ingest(app) {
       el("div", { className: "row" }, go, ...(phone.length ? [fetch] : [])),
       ...(shoots.length ? [el("p", {}, "Check the picks of a shoot: ", ...shoots)] : []),
     ),
+    ...(app.data.drive ? [drive(app)] : []),
     el("h2", { textContent: `Inbox: ${clips.length} raw clip(s)` }),
     grid(clips.map((c) => tile(app, c, ask(c))), "Drop clips anywhere on this page."),
   );
@@ -149,7 +168,7 @@ function gold(app, p) {
   $("#work").replaceChildren(
     el("section", { className: "hero" },
       el("p", { className: "kick", textContent: "3 · Edits · gold" }),
-      el("h2", { textContent: "every version of every edit" }),
+      el("h2", { textContent: "Every version of every edit" }),
       el("p", { textContent: "Tell Claude what to make; each render is a new version here. Share the good ones with friends, remove the ones you don't need." })),
     ...(shown.length ? shown.map((x) => edits(app, x)) : [el("p", { className: "empty", textContent: "No versions yet: tell Claude what to make." })]),
   );
@@ -166,7 +185,7 @@ function history(app) {
   const row = (j) => el("tr", { className: j.status },
     ...[j.started?.replace("T", " "), j.job, (j.args || []).join(" "), j.who, j.status, `${j.seconds}s`, j.output].map((t) => el("td", { textContent: String(t ?? "") })));
   $("#work").replaceChildren(
-    el("section", { className: "hero" }, el("p", { className: "kick", textContent: "Jobs · history" }), el("h2", { textContent: "what ran, and how it ended" }),
+    el("section", { className: "hero" }, el("p", { className: "kick", textContent: "Jobs · history" }), el("h2", { textContent: "What ran, and how it ended" }),
       el("p", { textContent: "Every step from the app or from Claude: copying to bronze, cutting silver, renders, shares and removals. It lives in the shared Drive, so everyone sees the same list." })),
     app.data.jobs?.length
       ? el("div", { className: "scroll" }, el("table", { className: "jobs" }, el("tr", {}, ...["When", "Job", "For", "Who", "Status", "Took", "Output"].map((t) => el("th", { textContent: t }))), ...app.data.jobs.map(row)))
