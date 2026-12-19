@@ -17,9 +17,8 @@ Why the repo, the tools and the way people work together are set up as they are.
   commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
 - **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
   the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
-- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/`, or
-  wherever `$TOURO_DATA` points, and every stored path is relative to it, so the folder can be
-  shared or moved without changing a file.
+- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/` (or
+  `$TOURO_DATA`), every stored path relative to it, so the folder moves without changing a file.
 - **One project per movement, in a `<yymmdd>-<move>` folder** (shoot date first, so they list in
   shoot order). Edits, raw clips and renders sit together; new footage lands in the inbox, Claude
   tags annotation segments with a project, and `sort` moves the clips.
@@ -43,15 +42,9 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 ## Log
 
-Compacted on 2026-12-04 from 13 files; `git log -- decisions/` has the originals. New decisions
+Compacted on 2026-12-04: 35 decision files became five area files (reasons, mistakes, log),
+replacing "never rewrite an old decision"; `git log -- decisions/` has the originals. New decisions
 go below, oldest first, using the template in [README.md](README.md).
-
-### 2026-12-04: Compact the decisions into one file per area (project owner)
-
-**Feedback:** "Compact the decisions … summarized in a way that previous mistakes are not done."
-
-**Decision:** The 35 decision files became five area files (reasons, mistakes, log; rules in
-[README.md](README.md)), replacing "never rewrite an old decision". The originals stay in git history.
 
 ### 2026-12-04: All data in one folder (project owner)
 
@@ -73,3 +66,10 @@ set on every load, replacing a drawn "ts" tile. The logo is not under the repo's
 
 **Decision:** All 17 folders renamed to `<yymmdd>-<move>` (filming date from the clips, Berlin time),
 e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep their own date.
+
+### 2026-12-19: Recurring jobs become skills (project owner)
+
+**Feedback:** "Let's create skills for our regular things … so that later you can also be aware …"
+
+**Decision:** From the project's history, `projectify` (inbox to dated projects), `movement-videos`
+(a move's steps, hook and fail videos, covers) and `ship-work` (hand over, commit, finish) join.
