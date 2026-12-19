@@ -2,5 +2,11 @@
   {"src": "projects/261218-meia-lua-de-frente/in/IMG_7548.MOV", "start": 0, "end": 9.02, "label": "", "note": "Touro: meia lua de frente (7548 full move, 7549 counted steps)", "project": "261218-meia-lua-de-frente"},
   {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 0, "end": 51.71, "label": "", "note": "Touro: meia lua de frente (7548 full move, 7549 counted steps)", "project": "261218-meia-lua-de-frente"},
   {"src": "projects/261218-finta/in/IMG_7551.MOV", "start": 0, "end": 14.94, "label": "", "note": "Touro: finta; three fintas, first into queixada, second into armada, third into meia lua de compasso", "project": "261218-finta"},
-  {"src": "projects/261218-finta/in/IMG_7552.MOV", "start": 0, "end": 25.04, "label": "", "note": "Touro: finta; three fintas, first into queixada, second into armada, third into meia lua de compasso", "project": "261218-finta"}
+  {"src": "projects/261218-finta/in/IMG_7552.MOV", "start": 0, "end": 25.04, "label": "", "note": "Touro: finta; three fintas, first into queixada, second into armada, third into meia lua de compasso", "project": "261218-finta"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7548.MOV", "start": 2.9, "end": 5.6, "label": "move", "move": "the full move", "note": "picked by Claude from zoomed frames", "verdict": "keep", "estimate": 4, "project": "261218-meia-lua-de-frente"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 9.8, "end": 37.0, "label": "move", "move": "counted steps 1-4", "note": "picked by Claude from zoomed frames", "verdict": "keep", "estimate": 4, "project": "261218-meia-lua-de-frente"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 10.0, "end": 10.7, "label": "count", "count": 1, "note": "cut in 261219-meia-lua-de-frente-steps", "verdict": "keep", "project": "261218-meia-lua-de-frente"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 20.6, "end": 21.1, "label": "count", "count": 2, "note": "cut in 261219-meia-lua-de-frente-steps", "verdict": "keep", "project": "261218-meia-lua-de-frente"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 28.5, "end": 29.2, "label": "count", "count": 3, "note": "cut in 261219-meia-lua-de-frente-steps", "verdict": "keep", "project": "261218-meia-lua-de-frente"},
+  {"src": "projects/261218-meia-lua-de-frente/in/IMG_7549.MOV", "start": 33.4, "end": 34.0, "label": "count", "count": 4, "note": "cut in 261219-meia-lua-de-frente-steps", "verdict": "keep", "project": "261218-meia-lua-de-frente"}
 ]}
