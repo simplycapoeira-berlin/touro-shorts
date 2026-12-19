@@ -1,5 +1,6 @@
 """Layers: every project lives in three folders of a shared Google Drive, like a medallion.
 
+    bronze/inbox/       new clips dropped from a phone, which `collect` brings into the inbox
     bronze/<project>/   its raw clips, copied from the project's in/
     silver/<project>/   every render and alternative, copied from its out/
     gold/<project>/     the videos chosen to share, promoted from silver
@@ -12,10 +13,11 @@ overwritten, never deleted (archive.py).
 """
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
-from . import archive, data
+from . import archive, data, versions
 
 FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio fills, and the project folder each copies
 
@@ -62,3 +64,35 @@ def promote(project, *names):
         sys.exit(f"not in silver yet (push {project} silver first): {', '.join(missing)}")
     archive.archive([silver / n for n in names], drive("gold", project))
     print(f"gold: {project} + {', '.join(names)}")
+
+
+def share(project, render):
+    """Promote in one step: push the project's silver, then put the render and its newest cover in gold."""
+    out = data.path(f"projects/{project}/out")
+    stem = out / render
+    covers = versions.all_versions(stem.with_name(f"{stem.stem.rsplit('-v', 1)[0]}-cover.jpg"))
+    push(project, "silver")
+    promote(project, render, *[c.name for c in covers[-1:]])
+
+
+def phone():
+    """Clips waiting in the Drive inbox (bronze/inbox/) that the inbox doesn't have yet."""
+    folder, inbox = root(), data.path("in")
+    found = folder / "bronze" / "inbox" if folder else None
+    if not found or not found.is_dir():
+        return []
+    clips = [f for f in sorted(found.glob("*")) if f.suffix.lower() in {".mov", ".mp4", ".m4v"}]
+    return [f for f in clips if not f.name.startswith(".") and not (inbox / f.name).exists()]
+
+
+def collect():
+    """Copy the Drive inbox's new clips into the inbox; the Drive copies stay where they are."""
+    drive("bronze", "inbox")  # stops with a reason when this computer has no Drive
+    inbox = data.path("in")
+    inbox.mkdir(parents=True, exist_ok=True)
+    clips = phone()
+    for clip in clips:
+        part = inbox / f".{clip.name}.part"  # never a half clip under the real name
+        shutil.copy2(clip, part)
+        part.rename(inbox / clip.name)
+    print(f"inbox: + {len(clips)} clip(s) from the Drive inbox")

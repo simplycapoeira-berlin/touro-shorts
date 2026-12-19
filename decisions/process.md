@@ -29,8 +29,8 @@ Why the repo, the tools and the way people work together are set up as they are.
   the same skills and rules; no separate app duplicating them. Local only (127.0.0.1), posts must be
   JSON from the page's own origin, Claude runs only `touro-shorts`, ffmpeg and file edits, and uploads
   never overwrite a clip. Its pages are ES modules with two backends (local server, installed
-  claude.ai app) offering the same five calls. It opens on Start (Projectify asks Claude to group the
-  inbox and waits for an OK before `sort`), then Projects. Installed, its icon is the Verein logo.
+  claude.ai app) offering the same six calls. Its tabs are the four stages (PRODUCT.md); Projectify
+  asks Claude to group the inbox and waits for an OK before `sort`. Installed, its icon is the logo.
 - **Pages open themselves.** `review` opens the browser and takes any free port when 8771 is busy.
 
 ## Mistakes not to repeat

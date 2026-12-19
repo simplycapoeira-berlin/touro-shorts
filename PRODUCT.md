@@ -81,8 +81,7 @@ forward only when a user says so, and each stage fills one layer of the shared D
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| Studio: drop clips, chat or speak with Claude, watch versions (`studio`, also a Mac app from its artifact) | built; becomes Work |
-| One app: the Shorts manager as home with Ingest, Work, Pick and Share, one catalog, friends see gold only | next, step by step |
+| One app (`studio`, or the Shorts manager link installed as a Mac app): Ingest (+ phone via `collect`), Work (chat or speak), Pick (`share`), Share; friends see gold only | built, first iteration |
 
 ## Not in scope (for now)
 

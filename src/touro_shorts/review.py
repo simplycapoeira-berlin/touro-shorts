@@ -14,7 +14,7 @@ from urllib.parse import unquote
 from . import annotations, projects, timeline
 
 WEB = resources.files(__package__) / "web"  # every page's HTML, CSS and JS modules
-TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript"}
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png"}
 CHUNK = 512 << 10  # bytes per range response: small, so every response finishes and frees its connection
 # (Firefox stops reading a video once it has a frame; a big response would hold one of its 6 connections)
 

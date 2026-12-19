@@ -1,0 +1,152 @@
+// Share (gold): the Shorts manager's wall. Every promoted video as a poster with its status, a Download
+// link to its gold folder in the shared Drive, Mark published, and its caption, link and numbers.
+// The list lives in the app's database (collection `videos`), so friends who open the shared app see
+// it too; only gold statuses show here. Without a database (the local `touro-shorts studio` page)
+// the wall lists the gold files on this computer instead.
+import { $, el, fileName } from "./dom.js";
+import { player } from "./views.js";
+
+export const GOLD = [["ready", "Ready to post"], ["scheduled", "Scheduled"], ["published", "Published"]];
+const LABEL = Object.fromEntries(GOLD);
+const FLOW = { ready: 0, scheduled: 1, published: 2 };
+const TYPES = ["steps", "hook", "fail", "sequence", "fun", "other"];
+const FIELDS = ["title", "move", "type", "status", "players", "shot", "pub", "drive", "url", "caption", "notes", "views", "likes", "comments", "saves"];
+const NUMBERS = ["views", "likes", "comments", "saves"];
+
+const https = (url) => (/^https:\/\/[^\s"'<>]+$/.test(url || "") ? url : "");
+const blob = (id) => (/^[A-Za-z0-9_-]+$/.test(id || "") ? "/_blob/" + id : "");
+const today = () => new Date().toLocaleDateString("sv");  // yyyy-mm-dd in local time
+const short = (iso) => (iso ? new Date(iso + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
+const big = (n) => (n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k" : Number(n).toLocaleString());
+
+// The video's id in the list: one per project and edit, so a newer version of the same edit replaces it.
+export const videoId = (project, render) => `${project}--${render.replace(/-v\d+\.\w+$/, "")}`;
+const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
+
+// After Promote: the video joins the list as ready, or an entry already there for that project and
+// type moves to the new version. Its newest cover becomes the poster, uploaded once.
+export async function catalog({ db, assets, backend }, p, render, cover) {
+  if (!db) return;
+  const base = p.name.replace(/^\d{6}-/, "");
+  const found = (await db.collection("videos").get()).docs.find((d) => [p.name, base].includes(d.data().project) && d.data().type === kind(render));
+  const old = found?.data() || {};
+  const doc = { project: p.name, version: "v" + render.match(/-v(\d+)\.\w+$/)[1], file: render, layer: "gold", updated: new Date().toISOString() };
+  if (!found) Object.assign(doc, { title: base.replace(/-/g, " "), move: "", type: kind(render), players: "Touro", shot: "20" + p.name.slice(0, 2) + "-" + p.name.slice(2, 4) + "-" + p.name.slice(4, 6) });
+  if (!["scheduled", "published"].includes(old.status)) doc.status = "ready";
+  if (cover && !old.thumb && assets) {
+    const image = await (await fetch(await backend.media(cover))).blob();
+    doc.thumb = (await assets.upload(new File([image], fileName(cover), { type: image.type || "image/jpeg" }))).id;
+  }
+  await db.collection("videos").doc(found?.id || videoId(p.name, render)).set({ ...old, ...doc });
+}
+
+function poster(v, app, ...extra) {
+  if (v.local) return el("div", { className: "poster" }, player(app.backend, v.local), ...extra);
+  if (blob(v.thumb)) return el("div", { className: "poster" }, el("img", { src: blob(v.thumb), alt: "", loading: "lazy" }), ...extra);
+  const words = (v.move || v.title || "new").split(/[ ,:]+/).filter(Boolean), last = words.pop() || "";
+  return el("div", { className: "poster blank" }, el("span", {}, words.join(" ") + " ", el("mark", { textContent: last })), ...extra);
+}
+
+export function share(app) {
+  const state = { videos: [], loaded: false, filter: "", gold: "", editing: null };
+
+  function list() {
+    const q = $("#q")?.value.trim().toLowerCase() || "";
+    return state.videos
+      .filter((v) => FLOW[v.status] !== undefined && (!state.filter || v.status === state.filter))
+      .filter((v) => !q || [v.title, v.move, v.caption, v.notes, v.players, v.project].join(" ").toLowerCase().includes(q))
+      .sort((a, b) => FLOW[a.status] - FLOW[b.status] || (b.shot || "").localeCompare(a.shot || ""));
+  }
+
+  function card(v) {
+    const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
+    const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
+    const link = https(v.drive) || state.gold;
+    const acts = [
+      ...(v.status !== "published" && app.db ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
+      ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
+      ...(link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
+    ];
+    const meta = [v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
+    const open = () => app.db && !app.friend && edit(v);
+    return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => e.key === "Enter" && open() },
+      poster(v, app, sticker, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
+  }
+
+  function draw() {
+    if (app.page !== "share") return;
+    const count = (s) => state.videos.filter((v) => v.status === s).length;
+    const chip = (s, label, n) => el("button", { type: "button", className: "chip", "aria-pressed": String(state.filter === s), onclick: () => { state.filter = s; draw(); } }, label, el("b", { textContent: String(n) }));
+    const shown = list(), gold = state.videos.filter((v) => FLOW[v.status] !== undefined).length;
+    const nums = [[gold, "in gold"], [count("ready") + count("scheduled"), "ready to go"], [count("published"), "published"]];
+    const search = $("#q") || el("input", { id: "q", type: "search", placeholder: "Search", "aria-label": "Search title, move, caption, notes", oninput: draw });
+    $("#work").replaceChildren(
+      el("section", { className: "hero" },
+        el("p", { className: "kick", textContent: "4 · Share · gold" }),
+        el("h2", {}, "every short, ready to ", el("mark", { textContent: "share" })),
+        el("p", { textContent: app.friend ? "These are the group's finished videos. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
+        el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
+      el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), search),
+      el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: state.loaded ? "Nothing in gold yet. Promote a version in Pick." : "Loading videos…" })])),
+    );
+    $("#chips").replaceChildren();
+  }
+
+  async function save(v) {
+    const { id, local, ...data } = { ...v, updated: new Date().toISOString() };
+    try {
+      await app.db.collection("videos").doc(id).set(data);
+    } catch (error) {
+      $("#status").textContent = "Couldn't save: " + error.message;
+    }
+  }
+
+  function published(v, button) {
+    button.textContent = "axé!";
+    save({ ...v, status: "published", pub: v.pub || today() });
+  }
+
+  function edit(v) {
+    const input = (k) => {
+      if (k === "type") return el("select", { name: k }, ...TYPES.map((t) => el("option", { value: t, textContent: t, selected: v.type === t })));
+      if (k === "status") return el("select", { name: k }, ...GOLD.map(([s, l]) => el("option", { value: s, textContent: l, selected: v.status === s })));
+      if (k === "caption" || k === "notes") return el("textarea", { name: k, value: v[k] ?? "" });
+      const type = NUMBERS.includes(k) ? "number" : k === "shot" || k === "pub" ? "date" : k === "drive" || k === "url" ? "url" : "text";
+      return el("input", { name: k, type, value: v[k] ?? "" });
+    };
+    const names = { drive: "Gold folder in Google Drive", url: "Instagram link", shot: "Shoot date", pub: "Publish date", caption: "Caption and hashtags" };
+    const form = el("form", { className: "fields", method: "dialog" },
+      ...FIELDS.map((k) => el("label", { className: ["title", "drive", "url", "caption", "notes"].includes(k) ? "full" : "" }, names[k] || k[0].toUpperCase() + k.slice(1), input(k))),
+      el("div", { className: "fb" }, el("button", { type: "button", className: "btn ghost", textContent: "Cancel", onclick: () => dialog.close() }), el("button", { className: "btn", textContent: "Save" })));
+    const dialog = el("dialog", {}, el("div", { className: "dh" }, el("h2", { textContent: v.title || "video" })), form);
+    form.onsubmit = () => {
+      const data = Object.fromEntries(new FormData(form));
+      for (const k of NUMBERS) data[k] = data[k] === "" ? null : Number(data[k]);
+      if (data.status === "published" && !data.pub) data.pub = today();
+      save({ ...v, ...data });
+    };
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  // The list: the database when there is one (claude.ai, the installed app), else this computer's gold.
+  function local() {
+    state.videos = app.data.projects.flatMap((p) => p.gold.filter((f) => /\.(mp4|mov|m4v)$/i.test(f))
+      .map((f) => ({ id: videoId(p.name, f), title: f, project: p.name, status: "ready", local: `projects/${p.name}/out/${f}` })));
+    state.loaded = true;
+  }
+
+  if (app.db) {
+    const timer = setTimeout(() => { state.loaded = true; draw(); }, 10000);
+    app.db.collection("videos").onSnapshot((snap) => {
+      if (snap.metadata?.fromCache && !snap.docs.length && !state.loaded) return;
+      clearTimeout(timer);
+      state.videos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      state.loaded = true;
+      draw();
+    }, (error) => { clearTimeout(timer); state.loaded = true; $("#status").textContent = "Couldn't load videos: " + error.message; draw(); });
+    app.db.doc("settings/app").get().then((snap) => { state.gold = https(snap.exists && snap.data().gold); draw(); }, () => {});
+  }
+  return () => { if (!app.db && !app.friend) local(); draw(); };
+}
