@@ -39,6 +39,7 @@ function tabs(app) {
 }
 
 const renders = (p) => p.out.filter((f) => !isImage(f));
+export const kind = (f) => (isImage(f) ? "thumbnail" : "video");  // what a file in gold is (layers.kind)
 
 function nav(app) {
   const item = (p) => el("a", { href: `#${app.page}-${p.name}`, "aria-current": String(app.project === p.name) }, p.name, el("small", { className: "stage " + p.stage, textContent: p.stage }));
@@ -146,7 +147,8 @@ function project(app, p) {
   ];
 }
 
-// Edits (gold): every version of a project's edits, newest first, to share, give feedback on or remove.
+// Edits (gold): every version of a project's edits, newest first, then its covers: each one a video or a
+// thumbnail (an alternative cover), to put in gold, share, give feedback on or remove.
 function edits(app, p) {
   const acts = (f) => [
     ...(shared(p, f) ? [] : [button("Put in gold", () => app.step("share", [p.name, fileName(f)], `Copying ${fileName(f)} to gold…`))]),
@@ -154,13 +156,12 @@ function edits(app, p) {
     button("Feedback…", () => app.draft(`About ${f}: `)),
     twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
   ];
-  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), ...(shared(p, f) ? [el("strong", { className: "tag", textContent: "in gold" })] : []), el("div", {}, ...acts(f))));
-  const covers = p.out.filter(isImage);
+  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }),
+    ...(shared(p, f) ? [el("strong", { className: "tag", textContent: "in gold" })] : []), el("div", {}, ...acts(f))));
   return el("section", { className: "pick" },
     el("h2", {}, el("a", { href: "#edits-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage }),
       button("Copy every version to gold", () => app.step("push", [p.name, "gold"], `Copying ${p.name}'s versions to gold…`))),
-    el("div", { className: "strip" }, ...renders(p).map(card), ...covers.map((c) => el("figure", {}, player(app.backend, c),
-      el("figcaption", {}, fileName(c), el("div", {}, twice("Remove", () => app.step("drop", [p.name, fileName(c)], `Removing ${fileName(c)}…`))))))));
+    el("div", { className: "strip" }, ...renders(p).map(card), ...p.out.filter(isImage).map(card)));
 }
 
 function gold(app, p) {

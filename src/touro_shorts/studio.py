@@ -61,7 +61,8 @@ def project(folder):
     out, gold, segs = files(folder / "out"), layers.gold(folder.name), clips.segments(folder.name)
     renders = [f for f in out if Path(f).suffix.lower() in VIDEO]
     kept = any(s.get("verdict") == "keep" for s in segs)
-    stage = "ready" if gold else "edited" if renders else "clipped" if kept else "filmed"
+    videos = [f for f in gold if layers.kind(f) == "video"]  # a thumbnail alone doesn't make it ready
+    stage = "ready" if videos else "edited" if renders else "clipped" if kept else "filmed"
     found = {"name": folder.name, "stage": stage, "edits": sorted(e.name for e in folder.glob("*.json"))}
     found |= {"clips": files(folder / "in"), "out": out, "gold": gold, "segments": segs}
     return found | {"silver": [s["piece"] for s in clips.listing(folder.name)]}

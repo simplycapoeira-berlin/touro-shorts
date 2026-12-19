@@ -481,6 +481,16 @@ def not_tagged(page, name, tag):
     expect(page.locator("#work figure", has_text=name).locator(".tag", has_text=tag)).to_have_count(0)
 
 
+@then(names('"{name}" is marked as a {kind}'))
+def marked(page, name, kind):
+    expect(page.locator("#work figure", has_text=name).locator(".kind")).to_have_text(kind)
+
+
+@then(names('the card "{title}" downloads "{file}"'))
+def downloads(page, title, file):
+    expect(card(page, title).get_by_role("link", name="Download")).to_have_attribute("download", file)
+
+
 @then(names('"{name}" shows the button "{label}"'))
 def shows_button(page, name, label):
     expect(page.locator("#work figure", has_text=name).get_by_role("button", name=label, exact=True)).to_be_visible()

@@ -53,6 +53,21 @@ Feature: Share, the friends' wall (gold)
       | Scheduled     | 1 |
       | Published     | 1 |
 
+  Scenario Outline: The kind chips tell videos from thumbnails
+    Given the Share list holds these videos
+      | id    | title        | status | kind      | thumb  |
+      | cover | armada cover | ready  | thumbnail | abc123 |
+    When a friend opens the shared link
+    And they filter by "<chip>"
+    Then the chip "<chip>" counts <n>
+    And the wall shows <n> card(s)
+    And the card "armada cover" <link>
+
+    Examples:
+      | chip       | n | link                                 |
+      | All        | 4 | links "Download" to "/_blob/abc123"  |
+      | Thumbnails | 1 | links "Download" to "/_blob/abc123"  |
+
   Scenario Outline: Search finds videos by any word, in any case
     When a friend opens the shared link
     And they search for "<q>"
@@ -75,7 +90,7 @@ Feature: Share, the friends' wall (gold)
     When a friend opens the shared link
     Then the numbers say "3 in gold, 2 ready to go, 1 published"
 
-  Scenario: On the editing computer the wall lists the versions in gold
+  Scenario: On the editing computer the wall lists the versions and thumbnails in gold
     Given the mock shoot is on this computer
     And an editor opens the studio
     When they open the "Share" tab
@@ -83,4 +98,5 @@ Feature: Share, the friends' wall (gold)
     When they open the "Edits" tab
     And they press "Put in gold" on "armada-hook-v2.mp4"
     And they open the "Share" tab
-    Then the wall shows "armada-hook-v2.mp4"
+    Then the wall shows "armada-hook-cover-v1.jpg, armada-hook-v2.mp4"
+    And the card "armada-hook-cover-v1.jpg" shows "Thumbnail"

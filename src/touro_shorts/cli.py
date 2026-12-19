@@ -8,7 +8,7 @@ Usage:
     touro-shorts push <project> bronze|gold    # copy raw clips (in/) to bronze or every version (out/) to gold
     touro-shorts slice <project>               # cut the kept segments into silver, with segments.json
     touro-shorts segment <shoot> <i> <start> <end> [keep|reject]  # change one segment, cut silver again
-    touro-shorts share <project> <render>      # one render and its newest cover to gold now
+    touro-shorts share <project> <file>        # a render and its newest cover, or one cover, to gold now
     touro-shorts drop <project> <file>         # remove one version or cover, in out/ and in gold
     touro-shorts jobs                          # the platform's history: every step, newest first, as JSON
     touro-shorts drive [folder]                # find the shared Drive folder (bronze, silver, gold), remember it
