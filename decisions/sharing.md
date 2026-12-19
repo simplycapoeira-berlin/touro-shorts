@@ -4,15 +4,14 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 ## Why it works this way
 
-- **Three layers, like a medallion, in one shared Google Drive.** Per project: `bronze/` for raw
-  clips, `silver/` for every render and alternative, `gold/` for what is chosen to share
-  (`src/touro_shorts/layers.py`). The studio fills bronze and silver; only `promote` writes gold,
-  so nothing is shared by accident.
+- **Three layers, like a medallion, in one shared Google Drive.** Per project: `bronze/` raw clips,
+  `silver/` every render, `gold/` what is chosen to share (`layers.py`); only `promote` writes gold.
 - **Drive for desktop does the cloud part.** The layers are plain folders on the editing computer
-  (`$TOURO_DRIVE`, never committed); Drive syncs them, and sharing is Drive's own sharing. No API,
-  no login, no servers. Copies are archive copies: verified, never overwritten, never deleted.
-- **The Shorts manager links to gold.** Each video carries its gold folder's Drive link; friends
-  open it from the artifact and download in Drive, on an iPhone or a computer.
+  (`$TOURO_DRIVE`, never committed), synced and shared by Drive: no API, login or servers. Copies are
+  archive copies: verified, never overwritten, never deleted.
+- **One app, four stages.** The Shorts manager is home: Ingest fills bronze, Work silver, Pick
+  (Promote) gold, and Share lists gold with each video's Drive link, so friends download it on a
+  phone. Friends see only Share; bronze and silver need the editing computer.
 
 ## Mistakes not to repeat
 
@@ -20,12 +19,6 @@ Why footage and finished videos are stored and reach friends the way they do.
   commits): too much to run and pay for, rejected by the owner for Drive.
 
 ## Log
-
-### 2026-12-19: share project videos with friends through signed links (bkavlak)
-
-**Feedback:** "users could see different alternative videos for that project … download these videos"
-
-**Decision:** a Cloud Storage bucket behind a signed-link function. Replaced the same day, below.
 
 ### 2026-12-19: bronze, silver and gold layers (bkavlak)
 
@@ -43,3 +36,10 @@ to download these through Artifact … without complicating with Google Cloud sy
 **Decision:** the layers are folders in a shared Drive, filled through Drive for desktop; the
 artifact links each video to its gold folder. Buckets, function and Terraform removed.
 The studio shows what is in gold and offers "Share in gold"; its brief and the skill push and promote.
+
+### 2026-12-19: one product, the Shorts manager as home (bkavlak)
+
+**Feedback:** "this short manager is going to be our data management … push them into gold"
+
+**Decision:** studio and manager merge into one app with four stages (PRODUCT.md), migrated one pull
+request at a time. The owner chose one app for editors and friends, friends limited to gold.

@@ -1,9 +1,8 @@
 # Product design
 
-**touro-shorts is an AI editing assistant for capoeira video editors.** An editor brings raw clips
-and a few words. In the studio they tell Claude what they want, by typing or speaking, and get finished,
-brand-consistent Instagram shorts in which the text moves with the capoeira. The same inputs
-always give the same video.
+**touro-shorts is one app for a capoeira group's shorts, from shoot to share.** Editors bring a shoot,
+tell Claude what they want, and get brand-consistent shorts whose text moves with the capoeira. It is
+also the group's video library: shoots move through bronze, silver and gold, and friends download gold.
 
 This file describes *what* the product is and *why*. [STYLE.md](STYLE.md) holds the current
 visual rules, [decisions/](decisions/) the history of every choice, and the code how it works.
@@ -16,22 +15,26 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
   instead of learning an editor.
 - **Players on camera** (first: Touro). Their movement is the content. The product's job is to
   frame it, never to cover it.
+- **Friends of the group**, who open the shared app on a phone to download the gold videos and
+  post them on their own platforms.
 - **Developers and contributors** who extend the product through Claude, in parallel, on GitHub.
 
-## What a user does
+## What a user does: four stages, one per layer
 
-1. **Bring footage.** Drop raw clips on the studio (they land in `data/in/`) and press Projectify: Claude says what each shows, groups them into projects with a goal, annotates and tags them, you check the
-   picks on the review page, and `sort` moves each clip into `data/projects/<project>/in/`.
-2. **Say what you want.** For example: "a sequence with *it is not about talent / it is about
-   practice*", or "an educational video of these five steps".
-3. **Get a version.** Claude classifies the clips into a video type, finds the moves, cuts,
-   times the text to the kicks, checks the frames, and renders `data/projects/<project>/out/<edit>-v1.mp4`.
-4. **Give feedback, get the next version.** Each round adds a new version (`-v2`, `-v3`, …); nothing
-   is overwritten. Each round's design choice is written down as a decision.
-5. **Finish.** When the user is happy, they tell Claude which version to keep. Claude deletes the
-   other versions and, if asked, archives inputs + kept version + edit to cold storage (e.g.
-   Google Drive). Raw clips are deleted only on the user's explicit instruction, after the
-   archive succeeded.
+The Shorts manager is the app's home: one board of projects, each in a stage. A project moves
+forward only when a user says so, and each stage fills one layer of the shared Drive.
+
+1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app on the editing computer, or put
+   them in the Drive inbox from a phone. Claude projectifies them: one proposed project per
+   movement, with a name, a goal and its clips. The user confirms; each project shows *filmed*.
+2. **Work (silver).** In a project's clip manager, keep, reject or trim parts of clips and mark fun
+   moments, then tell Claude what to edit. Each render is a new version (`-v2`) in silver.
+3. **Pick (into gold).** Compare a project's versions and press Promote on the good ones: the video
+   and its cover are copied to gold and show *ready*. Nothing reaches gold any other way.
+4. **Share (gold).** The gold wall: every ready video with its cover, caption and a Download
+   button. The owner marks it *scheduled* or *published* and adds its numbers.
+
+**Who sees what.** Editors, on the computer that runs the engine, see all four stages; friends see Share.
 
 ## Core concepts
 
@@ -44,8 +47,9 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | **Beat / kick** | A real movement moment. A beat makes the card pop; a kick knocks the text away. | `cards.py` |
 | **Style spec** | The current brand and motion rules, derived from the website and user feedback. | STYLE.md |
 | **Decision** | A Log entry per design choice (what was asked, by whom, what was decided) in its area file. | `decisions/` |
-| **Version** | Every render is a new file; identical renders aren't duplicated. | `versions.py` |
-| **Archive** | Verified cold storage of a finished edit. | `archive.py` |
+| **Project / stage** | One video project per movement, and where it is: filmed, editing, ready, scheduled, published. | `projects.py` |
+| **Layer** | A project's folder in the shared Drive: bronze (raw clips), silver (versions), gold (to share). | `layers.py` |
+| **Version / archive** | Every render is a new file, never duplicated; an archive is a verified cold copy. | `versions.py`, `archive.py` |
 
 ## Product principles
 
@@ -56,11 +60,10 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 3. **One brand, every time.** Archivo, black and yellow, from sc-capoeira.de. No ad-hoc styles.
 4. **Repeatable.** Every choice is a rule, a type recipe or a decision. The same inputs render
    byte-identical outputs.
-5. **Nothing is lost by accident.** Renders are versions, never overwritten. Deleting versions or
-   raw clips and archiving only happen when a user asks. Archives are checksum-verified.
-6. **Private by default.** Footage and renders never go to GitHub. GPS and device metadata are
-   stripped. Personal paths never appear in committed files. Friends reach only the gold folder of
-   the shared Drive.
+5. **Nothing is lost by accident.** Renders are versions, never overwritten. Deleting versions,
+   archiving and deleting raw clips happen only when a user asks, in that order; archives are verified.
+6. **Private by default.** Footage, renders and personal paths never go to GitHub; GPS and device
+   metadata are stripped. Friends reach only gold.
 7. **Built to be extended by many people.** Modules are split by area, edits are validated, and
    tests run in CI. `main` changes only through pull requests with green tests.
 
@@ -68,23 +71,20 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 
 | Feature | Status |
 |---|---|
-| Brand text cards (kicker + key word, marker, arc swing); snap shrink, beats, kick exits | built |
+| Brand text cards (kicker + key word, marker, arc swing); snap shrink, beats, kick exits; numbered steps | built |
 | Instagram covers from a real frame + the name card, never generated (`thumbnail`) | built |
-| Video types `sequence` and `educational`, recorded in output metadata | built |
-| Cutting, joining, slow-motion hooks, grading, any iPhone source | built |
-| Educational steps: finger count + move, automatic numbered cards | built |
+| Video types `sequence` and `educational`; cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
-| Versioned renders and cleanup on request (`clean`) | built |
-| Cold archive to a Google Drive folder (`archive`) | built, not yet used on a real Drive |
+| Versioned renders, cleanup and cold archive on request (`clean`, `archive`) | built |
 | Layers in a shared Google Drive: raw clips in bronze, renders in silver, chosen videos in gold, which friends open from the Shorts manager (`push`, `promote`) | built, not yet used on a real Drive |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| Studio: one local page to drop clips, chat or speak with Claude, watch versions (`studio`, or as a Mac app installed from its claude.ai artifact) | built; feedback away from the editing computer is next |
+| Studio: drop clips, chat or speak with Claude, watch versions (`studio`, also a Mac app from its artifact) | built; becomes Work |
+| One app: the Shorts manager as home with Ingest, Work, Pick and Share, one catalog, friends see gold only | next, step by step |
 
 ## Not in scope (for now)
 
 - Music, voice-over or subtitles of speech; posting to Instagram on the user's behalf.
-- Brands other than Simplesmente Capoeira. The style is one brand. A second brand would be a
-  product decision, not an edit option.
+- Brands other than Simplesmente Capoeira: a second brand would be a product decision, not an edit option.
