@@ -88,7 +88,7 @@ Feature: Switching between the stage tabs
     And they open the "<to>" tab
     Then the page is "<page>"
     And the work area shows the "<page>" stage
-    And the status says "The touro-shorts folder on this computer is older than this app: update it (git pull) to see silver and jobs."
+    And the status says "The touro-shorts folder on this computer is older than this app: update it (git pull), then move its data into the store (touro-shorts migrate)."
 
     Examples:
       | from   | to     | page   |

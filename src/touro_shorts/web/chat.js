@@ -2,7 +2,7 @@
 import { $, el } from "./dom.js";
 import { player } from "./views.js";
 
-const RENDER = /projects\/[\w.-]+\/out\/[\w.-]+\.(mp4|jpe?g|png)/g;  // Claude names renders by repo path (studio.py's brief)
+const RENDER = /gold\/[\w.-]+\/[\w.-]+\.(mp4|jpe?g|png)/g;  // Claude names renders by store path (studio.py's brief)
 
 export function say(backend, who, text) {
   const line = el("div", { className: "msg " + who, textContent: text });

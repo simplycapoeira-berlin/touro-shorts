@@ -94,9 +94,5 @@ Feature: Share, the friends' wall (gold)
     Given the mock shoot is on this computer
     And an editor opens the studio
     When they open the "Share" tab
-    Then the page shows "Nothing in gold yet. Share a version from Edits."
-    When they open the "Edits" tab
-    And they press "Put in gold" on "armada-hook-v2.mp4"
-    And they open the "Share" tab
-    Then the wall shows "armada-hook-cover-v1.jpg, armada-hook-v2.mp4"
+    Then the wall shows "armada-hook-cover-v1.jpg, armada-hook-v1.mp4, armada-hook-v2.mp4"
     And the card "armada-hook-cover-v1.jpg" shows "Thumbnail"

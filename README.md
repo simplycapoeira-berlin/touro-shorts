@@ -47,8 +47,8 @@ footage, the same versions and the same history. The app finds that folder by it
 Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install uv ffmpeg`).
 
 ```bash
-uv sync && mkdir -p data/in        # footage, edits and renders live in data/ ($TOURO_DATA moves it)
-uv run touro-shorts drive           # find the shared Drive folder (the one with bronze/ and gold/)
+uv sync
+uv run touro-shorts store           # find the shared store in Drive (or `store <folder>` to start one)
 uv run touro-shorts studio          # open the app: Ingest, Clips, Edits, Share, Jobs, and the chat
 ```
 
@@ -56,20 +56,18 @@ The same app installs as a Mac app from its claude.ai link: it finds this folder
 
 ## Under the hood
 
-Every button runs a command, and every command is logged as a job. Paths are inside `data/`.
+Every button runs a command, and every command is logged as a job. Paths are inside the store.
 
 ```bash
-uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...     # candidate segments per clip; Claude labels them
-uv run touro-shorts review annotations/<yymmdd>.json         # keep, reject, trim and tag clips in the browser
-uv run touro-shorts sort annotations/<yymmdd>.json           # tagged clips move into projects/<p>/in/
-uv run touro-shorts push <p> bronze                          # raw footage to bronze, with delivery.json
-uv run touro-shorts slice <p>                                # cut the kept segments into silver
-uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json # a new version: out/<name>-v<n>.mp4
-uv run touro-shorts thumbnail projects/<p>/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
-uv run touro-shorts share <p> <render or cover>             # a version and its cover, or one thumbnail, to gold
+uv run touro-shorts annotate <yymmdd> bronze/inbox/<clip>.MOV ...  # candidate segments; Claude labels them
+uv run touro-shorts review silver/annotations/<yymmdd>.json   # keep, reject, trim and tag clips in the browser
+uv run touro-shorts sort silver/annotations/<yymmdd>.json     # tagged clips move into bronze/<p>/
+uv run touro-shorts slice <p>                                 # cut the kept segments into silver
+uv run touro-shorts render gold/<p>/edits/<yymmdd>-<name>.json # a new version: gold/<p>/<name>-v<n>.mp4
+uv run touro-shorts thumbnail gold/<p>/edits/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
 ```
 
-`peaks`, `sheet`, `segment`, `drop`, `collect`, `jobs`, `clean` and `archive` are listed by `uv run touro-shorts`.
+`peaks`, `sheet`, `segment`, `share`, `drop`, `check`, `jobs`, `migrate`, `clean` and `archive` are listed by `uv run touro-shorts`.
 
 ## The edit file
 
@@ -79,10 +77,10 @@ An edit is one video as data, checked before anything renders (every broken rule
 {
   "type": "sequence",
   "clips": [
-    {"src": "in/IMG_7011.MOV", "start": 11.6, "end": 12.7, "speed": 0.5, "hook": true},
-    {"src": "in/IMG_7011.MOV", "start": 1.0, "end": 16.6}
+    {"src": "bronze/261120-talent-practice/IMG_7011.MOV", "start": 11.6, "end": 12.7, "speed": 0.5, "hook": true},
+    {"src": "bronze/261120-talent-practice/IMG_7011.MOV", "start": 1.0, "end": 16.6}
   ],
-  "output": "out/261120-sequence.mp4",
+  "output": "gold/261120-talent-practice/261120-sequence.mp4",
   "brightness": -0.05,
   "cards": [
     {"text": "It is not about talent", "in": 0.9, "hit": 1.55, "shrink": 3.0, "beats": [9.0], "out": 9.6, "kick": "left"},

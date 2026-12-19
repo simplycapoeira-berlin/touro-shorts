@@ -1,0 +1,9 @@
+{
+  "type": "educational",
+  "annotations": "silver/annotations/261208.json",
+  "clips": [
+    {"src": "bronze/261208-au/IMG_7389.MOV", "start": 2.4, "end": 5.2, "hook": true, "text": "Like this: aú", "kick": "right", "kick_at": 1.1, "move": "aú, the full move"}
+  ],
+  "output": "gold/261208-au/261217-au-hook.mp4",
+  "brightness": -0.05
+}

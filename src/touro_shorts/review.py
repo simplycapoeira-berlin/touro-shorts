@@ -11,7 +11,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import annotations, projects, timeline
+from . import annotations, store, timeline
 
 WEB = resources.files(__package__) / "web"  # every page's HTML, CSS and JS modules
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png"}
@@ -19,7 +19,7 @@ CHUNK = 512 << 10  # bytes per range response: small, so every response finishes
 # (Firefox stops reading a video once it has a frame; a big response would hold one of its 6 connections)
 
 
-PREVIEWS = "out/previews"  # in the data folder
+PREVIEWS = "silver/previews"  # in the store
 PREVIEW_W = 480  # sharp in a card, light enough for many players at once
 
 
@@ -83,7 +83,7 @@ class Review(BaseHTTPRequestHandler):
             self.page("review.html")
         elif self.path == "/data":
             data = {"annotations": annotations.load(self.path_), "lessons": annotations.lessons()}
-            data["projects"] = sorted(p.name for p in timeline.source(projects.ROOT).glob("*") if p.is_dir())
+            data["projects"] = store.projects()
             self.reply(200, json.dumps(data).encode(), "application/json")
         elif self.path.startswith("/clip/"):
             self.clip(unquote(self.path.removeprefix("/clip/")))

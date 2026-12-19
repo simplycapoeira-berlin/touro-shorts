@@ -50,9 +50,3 @@ Feature: Clips, keeping and trimming segments (silver)
     When they open the project "261218-armada"
     And they set segment 1 to 0.8 to 0.2 as "keep"
     Then the status starts with "Stopped:"
-
-  Scenario: Raw footage is copied to bronze
-    When they open the project "261218-armada"
-    And they press "Copy raw footage to bronze"
-    Then the status says "bronze: 261218-armada (1 files)"
-    And the bronze layer holds "261218-armada/IMG_9002.MOV, 261218-armada/delivery.json"

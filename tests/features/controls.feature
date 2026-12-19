@@ -14,26 +14,26 @@ Feature: Every button and link does what it says
   Scenario: "What is this?" asks Claude about one clip
     Given an editor opens the studio
     When they press "What is this?" on "IMG_9001.MOV"
-    Then Claude was asked "What is in in/IMG_9001.MOV?"
+    Then Claude was asked "What is in bronze/inbox/IMG_9001.MOV?"
 
   Scenario: A shoot's review button opens its review page
     Given an editor opens the studio
     When they start "261218 review ↗"
     Then the status says "Opening the review page in your browser (previews can take a minute)…"
-    And the review page opened for "annotations/261218.json"
+    And the review page opened for "silver/annotations/261218.json"
 
-  Scenario: Change shows and hides the Drive folder form
+  Scenario: Change shows and hides the store folder form
     Given an editor opens the studio
-    Then the Drive folder form is hidden
+    Then the store folder form is hidden
     When they press "Change"
-    Then the Drive folder form is shown
+    Then the store folder form is shown
     When they press "Change"
-    Then the Drive folder form is hidden
+    Then the store folder form is hidden
 
-  Scenario: Find it again says why when there is no Drive folder to find
+  Scenario: Find it again says why when there is no store to find
     Given an editor opens the studio
     When they press "Find it again"
-    Then the status starts with "Stopped: no folder with bronze/ and gold/ in it"
+    Then the status starts with "Stopped: no store, or folder with bronze/ and gold/, in it"
 
   Scenario: A project card opens the project's clips
     Given an editor opens the studio
@@ -46,7 +46,7 @@ Feature: Every button and link does what it says
     Given an editor opens the studio
     When they open the project "261218-armada"
     And they press "Annotate this" on "IMG_9002.MOV"
-    Then Claude was asked "Annotate projects/261218-armada/in/IMG_9002.MOV for 261218-armada"
+    Then Claude was asked "Annotate bronze/261218-armada/IMG_9002.MOV for 261218-armada"
 
   Scenario Outline: The project list narrows Edits to one project, and All projects widens it again
     Given an editor opens the studio
@@ -83,12 +83,11 @@ Feature: Every button and link does what it says
     And they press "Press again to remove" on "armada-hook-cover-v1.jpg"
     Then the page does not show "armada-hook-cover-v1.jpg"
 
-  Scenario: Share with friends on the editing computer puts the version and its cover in gold
+  Scenario: Share with friends on the editing computer checks the version is in gold
     Given an editor opens the studio
     When they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v2.mp4"
-    Then the status says "gold: 261218-armada + armada-hook-v2.mp4 (video), armada-hook-cover-v1.jpg (thumbnail)"
-    And "armada-hook-v2.mp4" is tagged "in gold"
+    Then the status says "gold: 261218-armada + armada-hook-v2.mp4 (video)"
 
   Scenario Outline: In the desktop app a video loads when its Play button is pressed
     When an editor opens the desktop app

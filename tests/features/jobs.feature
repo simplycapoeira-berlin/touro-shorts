@@ -18,4 +18,3 @@ Feature: Jobs, the platform's history
       | project       | button                     | job   | args                 | status |
       | 261218-armada | Cut silver                 | slice | 261218-armada        | done   |
       | 261218-au     | Cut silver                 | slice | 261218-au            | failed |
-      | 261218-au     | Copy raw footage to bronze | push  | 261218-au bronze     | done   |

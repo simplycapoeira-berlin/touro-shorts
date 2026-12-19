@@ -24,7 +24,9 @@ from . import archive, data
 LAYERS = ("bronze", "silver", "gold")
 VERSION = 1
 LOCAL = Path(__file__).parents[2] / "store.local"
-SHARED = ("inbox", "annotations")  # layer folders that belong to no project
+OLD = Path(__file__).parents[2] / "data"  # where data lived before the store (migrate)
+PLACES = ("~/Library/CloudStorage", "~/Google Drive", "~/My Drive")  # where Drive for desktop shows Drive
+SHARED = ("inbox", "annotations", "previews", "sheets")  # layer folders that belong to no project
 
 
 def root():
@@ -42,35 +44,53 @@ def here():
     return folder
 
 
-def init(folder):
-    """Make a folder a store (its layers and store.json) and remember it as this computer's store."""
-    folder = Path(os.path.expanduser(folder))
-    if not folder.is_dir():
-        sys.exit(f"{folder} is not a folder: create it, or pick the shared Drive folder")
+def find(base, depth=12):
+    """Folders under base that are a store, or hold the layers (bronze/ and gold/), nearest first."""
+    found, level = [], [Path(os.path.expanduser(base))]
+    for _ in range(depth):
+        below = []
+        for folder in level:
+            try:
+                subs = [f for f in folder.iterdir() if f.is_dir() and not f.name.startswith(".")]
+            except OSError:  # unreadable, or a Drive folder that isn't on this computer
+                continue
+            if (folder / "store.json").is_file() or {"bronze", "gold"} <= {f.name for f in subs}:
+                found.append(folder)
+            else:
+                below += subs
+        level = below
+    return found
+
+
+def init(folder=""):
+    """Make a folder this computer's store (its layers and store.json) and remember it in store.local.
+    Without a folder, look for it where Drive for desktop keeps Drive; with one, use the store in or
+    under it, or start one there."""
+    places = [folder] if folder else [p for p in PLACES if Path(os.path.expanduser(p)).is_dir()]
+    found = [f for place in places for f in find(place)]
+    if folder and not found and Path(os.path.expanduser(folder)).is_dir():
+        found = [Path(os.path.expanduser(folder))]
+    if len(found) != 1:
+        where = "\n".join(map(str, found)) or "no store, or folder with bronze/ and gold/, in it"
+        sys.exit(f"{where}\npick the shared folder that holds bronze, silver and gold")
     for layer in (*LAYERS, "archive"):
-        (folder / layer).mkdir(exist_ok=True)
-    mark = folder / "store.json"
+        (found[0] / layer).mkdir(exist_ok=True)
+    mark = found[0] / "store.json"
     if not mark.is_file():
         mark.write_text(json.dumps({"version": VERSION, "layers": list(LAYERS)}, indent=2) + "\n")
-    LOCAL.write_text(f"{folder}\n")
-    print(f"store: {folder}")
-
-
-def layer(name, project=""):
-    """A layer's folder in the store, or one project's folder in it."""
-    if name not in LAYERS:
-        sys.exit(f"layer is bronze, silver or gold, not {name!r}")
-    return here() / name / project if project else here() / name
+    LOCAL.write_text(f"{found[0]}\n")
+    print(f"store: {found[0]}")
 
 
 def projects():
     """Every project in the store, in any layer, newest shoot first."""
-    names = {f.name for name in LAYERS for f in layer(name).glob("*") if f.is_dir() and not f.name.startswith(".")}
+    names = {f.name for name in LAYERS for f in data.path(name).glob("*") if f.is_dir() and not f.name.startswith(".")}
     return sorted(names - set(SHARED), reverse=True)
 
 
 def relocate(text):
     """Paths in an edit or annotation file, from the data folder's layout to the store's."""
+    text = re.sub(r'(?<=")annotations/', "silver/annotations/", text)
     text = re.sub(r"projects/([\w.-]+)/in/", r"bronze/\1/", text)
     text = re.sub(r"projects/([\w.-]+)/out/", r"gold/\1/", text)
     return re.sub(r'(?<=")in/', "bronze/inbox/", text)
@@ -90,15 +110,17 @@ def _copy(files, dest, rewrite=False):
     return len(files)
 
 
-def migrate():
+def migrate(source=""):
     """Copy an older data folder into the store: raw clips to bronze, renders and edits to gold,
     annotations to silver, the inbox to bronze/inbox. Copies are verified; nothing is deleted."""
-    store, source = here(), data.root()
-    count = _copy(sorted(data.path("in").glob("*")), store / "bronze/inbox")
-    count += _copy(sorted(data.path("annotations").glob("*.json")), store / "silver/annotations", rewrite=True)
-    for folder in sorted(data.path("projects").glob("*")):
+    store, old = here(), Path(os.path.expanduser(source)) if source else OLD
+    if not old.is_dir():
+        sys.exit(f"no data folder at {old}: nothing to move")
+    count = _copy(sorted((old / "in").glob("*")), store / data.INBOX)
+    count += _copy(sorted((old / "annotations").glob("*.json")), store / data.LABELS, rewrite=True)
+    for folder in sorted((old / "projects").glob("*")):
         if folder.is_dir():
-            count += _copy(sorted((folder / "in").glob("*")), store / "bronze" / folder.name)
-            count += _copy(sorted((folder / "out").glob("*")), store / "gold" / folder.name)
-            count += _copy(sorted(folder.glob("*.json")), store / "gold" / folder.name / "edits", rewrite=True)
-    print(f"store: {count} files from {source} are in {store}, verified; {source} can go once you've checked")
+            count += _copy(sorted((folder / "in").glob("*")), store / data.raw(folder.name))
+            count += _copy(sorted((folder / "out").glob("*")), store / data.results(folder.name))
+            count += _copy(sorted(folder.glob("*.json")), store / data.edits(folder.name), rewrite=True)
+    print(f"store: {count} files from {old} are in {store}, verified; {old} can go once you've checked")

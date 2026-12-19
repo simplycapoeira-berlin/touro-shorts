@@ -47,49 +47,48 @@ function nav(app) {
 }
 
 // What the Projectify button asks: Claude groups the inbox by the video each clip serves, then waits.
-const PROJECTIFY = `Projectify the inbox. Look at frames of every clip in in/ and say what each shows and whether the take is usable.
-Group the usable clips by the video they are for: an existing project in projects/, or a new one named by the shoot date and the move (e.g. 261218-meia-lua-de-frente).
+const PROJECTIFY = `Projectify the inbox. Look at frames of every clip in bronze/inbox/ and say what each shows and whether the take is usable.
+Group the usable clips by the video they are for: an existing project in the store, or a new one named by the shoot date and the move (e.g. 261218-meia-lua-de-frente).
 For each group give its goal: the video type (sequence or educational) and what the video should show or teach.
 Annotate the clips as a shoot dated today, tagging every segment with its project.
 Then show me the groups as a short list and wait: run \`touro-shorts sort\` only after I say OK.`;
 
-// The shared Drive folder that holds the three layers: found by itself, or picked once.
+// The store: the shared Drive folder with the three layers, found by itself or picked once.
 function drive(app) {
   const path = app.data.drive;
-  const folder = el("input", { placeholder: "~/Library/CloudStorage/GoogleDrive-…/My Drive/…/touro-shorts", "aria-label": "Shared Drive folder", value: path || "" });
+  const folder = el("input", { placeholder: "~/Library/CloudStorage/GoogleDrive-…/My Drive/…/touro-shorts", "aria-label": "Store folder", value: path || "" });
   const pick = el("form", { className: "row folder", hidden: Boolean(path) }, folder, el("button", { className: "ask", textContent: "Use this folder" }));
-  pick.onsubmit = (e) => { e.preventDefault(); app.step("drive", [folder.value.trim()], "Checking that folder…"); };
-  const find = el("button", { className: "ask", type: "button", textContent: "Find it again", onclick: () => app.step("drive", [], "Looking for the shared Drive folder…") });
+  pick.onsubmit = (e) => { e.preventDefault(); app.step("store", [folder.value.trim()], "Checking that folder…"); };
+  const find = el("button", { className: "ask", type: "button", textContent: "Find it again", onclick: () => app.step("store", [], "Looking for the store in your Drive…") });
   const change = el("button", { className: "ask", type: "button", textContent: "Change", onclick: () => { pick.hidden = !pick.hidden; } });
   const where = path ? `…/${path.split("/").slice(-2).join("/")}` : "Not found yet";
-  const help = path ? "Everyone who syncs this folder sees the same bronze, silver, gold and jobs." : "Pick the folder that holds bronze, silver and gold, as Google Drive for desktop shows it in Finder. An empty folder works too: I start the three layers in it.";
+  const help = path ? "Everything lives here: everyone who syncs this folder sees the same bronze, silver, gold, archives and jobs." : "Pick the folder that holds bronze, silver and gold, as Google Drive for desktop shows it in Finder. An empty folder works too: I start the store in it.";
   return el("section", { className: "drive" + (path ? " ok" : "") },
-    el("p", { className: "kick", textContent: "Shared Drive" }),
+    el("p", { className: "kick", textContent: "Store" }),
     el("h3", { textContent: where, title: path || "" }),
     el("p", { textContent: help }),
     el("div", { className: "row" }, ...(path ? [change] : []), find), pick);
 }
 
 function ingest(app) {
-  const clips = app.data.inbox, phone = app.data.phone || [];
+  const clips = app.data.inbox;
   const go = el("button", { className: "big", type: "button", disabled: !clips.length, textContent: clips.length ? `Projectify ${clips.length} clip(s)` : "The inbox is empty", onclick: () => app.send(PROJECTIFY) });
-  const fetch = el("button", { className: "big ghost", type: "button", textContent: `Bring ${phone.length} clip(s) from the Drive inbox`, onclick: () => app.step("collect", [], "Copying the phone's clips into the inbox…") });
   const ask = (c) => [["What is this?", () => app.send(`What is in ${c}? Classify it and tell me which project it belongs to.`)]];
   const shoots = app.data.shoots.map((s) => el("button", { className: "ask", type: "button", onclick: () => app.review(s) }, `${s} review ↗`));
   $("#work").replaceChildren(
-    ...(app.data.drive ? [] : [drive(app)]),  // first, while there is no shared folder yet
+    ...(app.data.drive ? [] : [drive(app)]),  // first, while there is no store yet
     el("section", { className: "hero" },
       el("p", { className: "kick", textContent: "1 · Ingest · bronze" }),
       el("h2", { textContent: "Bring a shoot into projects" }),
-      el("p", { textContent: "Drop clips anywhere on this page, or put them in the Drive inbox (bronze/inbox) from your phone. Claude looks at every clip, groups them into one project per move with a goal, and asks before it moves anything. Sorted clips go to bronze." }),
-      el("div", { className: "row" }, go, ...(phone.length ? [fetch] : [])),
+      el("p", { textContent: "Drop clips anywhere on this page, or put them in the store's inbox (bronze/inbox) from your phone. Claude looks at every clip, groups them into one project per move with a goal, and asks before it moves anything. Sorted clips go to the project in bronze." }),
+      el("div", { className: "row" }, go),
       ...(shoots.length ? [el("p", {}, "Check the picks of a shoot: ", ...shoots)] : []),
     ),
     ...(app.data.drive ? [drive(app)] : []),
     el("h2", { textContent: `Inbox: ${clips.length} raw clip(s)` }),
     grid(clips.map((c) => tile(app, c, ask(c))), "Drop clips anywhere on this page."),
   );
-  return [["Annotate only", "Annotate the new clips in in/ as a shoot dated today, then tell me when the review is ready."]];
+  return [["Annotate only", "Annotate the new clips in bronze/inbox/ as a shoot dated today, then tell me when the review is ready."]];
 }
 
 // Every project as a card: its cover if it has one, its edits and renders.
@@ -105,7 +104,6 @@ function overview(app) {
   return [["Where are we?", "Give me a one-line status of every project: what is rendered, what is missing, what is next."]];
 }
 
-const shared = (p, f) => p.gold.includes(fileName(f));
 const button = (label, onclick, className = "ask") => el("button", { className, type: "button", textContent: label, onclick });
 
 // A button that acts on the second press: removing a version can't be undone.
@@ -135,7 +133,6 @@ function project(app, p) {
   const ask = (c) => [["Annotate this", () => app.send(`Annotate ${c} for ${p.name}: propose its segments, label them from frames, and tag them with the project.`)]];
   $("#work").replaceChildren(
     el("div", { className: "row head" }, el("h2", { textContent: `${p.name}: ${p.segments.length} segment(s), ${p.silver.length} cut in silver` }),
-      button("Copy raw footage to bronze", () => app.step("push", [p.name, "bronze"], "Copying raw footage to bronze…")),
       button("Cut silver", () => app.step("slice", [p.name], "Cutting the kept segments into silver…"))),
     grid(p.segments.map((s) => segment(app, s)), "No segments yet: ask Claude to annotate the clips below."),
     el("h2", { textContent: `Raw footage (bronze): ${p.clips.length}` }),
@@ -148,19 +145,16 @@ function project(app, p) {
 }
 
 // Edits (gold): every version of a project's edits, newest first, then its covers: each one a video or a
-// thumbnail (an alternative cover), to put in gold, share, give feedback on or remove.
+// thumbnail (an alternative cover), to share, give feedback on or remove.
 function edits(app, p) {
   const acts = (f) => [
-    ...(shared(p, f) ? [] : [button("Put in gold", () => app.step("share", [p.name, fileName(f)], `Copying ${fileName(f)} to gold…`))]),
     button("Share with friends", () => app.promote(p, fileName(f))),
     button("Feedback…", () => app.draft(`About ${f}: `)),
     twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
   ];
-  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }),
-    ...(shared(p, f) ? [el("strong", { className: "tag", textContent: "in gold" })] : []), el("div", {}, ...acts(f))));
+  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }), el("div", {}, ...acts(f))));
   return el("section", { className: "pick" },
-    el("h2", {}, el("a", { href: "#edits-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage }),
-      button("Copy every version to gold", () => app.step("push", [p.name, "gold"], `Copying ${p.name}'s versions to gold…`))),
+    el("h2", {}, el("a", { href: "#edits-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage })),
     el("div", { className: "strip" }, ...renders(p).map(card), ...p.out.filter(isImage).map(card)));
 }
 

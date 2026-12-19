@@ -1,4 +1,4 @@
-"""Card drawing obeys the motion grammar (STYLE.md §3) for every committed edit."""
+"""Card drawing obeys the motion grammar (STYLE.md §3) for every example edit."""
 
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ from touro_shorts import cards, models
 BLANK = Image.new("RGBA", (cards.W, cards.H))
 CASES = [
     (path.name, index, card)
-    for path in sorted((Path(__file__).parents[1] / "data/projects").glob("*/*.json"))
+    for path in sorted((Path(__file__).parent / "store/gold").glob("*/edits/*.json"))
     for index, card in enumerate(models.edit_cards(json.loads(path.read_text())))
 ]
 

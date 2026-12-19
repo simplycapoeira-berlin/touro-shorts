@@ -25,3 +25,10 @@ medallion architecture data store that is pointed to this app"
 
 **Decision:** first step: `store <folder>` and `migrate`. Then every command moves to the store and
 `data/` goes. The user chose to keep edit files (gold) and annotations (silver) in the store, not git.
+
+### 2026-12-19: every command and app tab works in the store (bkavlak)
+
+**Feedback:** "let's double check our features and they work with our new data store"
+
+**Decision:** `push`, `collect` and `drive` are gone: clips sort into bronze, renders land in gold, the
+phone drops into `bronze/inbox/`. `check` replaces CI's check of real edits; tests use `tests/store/`.

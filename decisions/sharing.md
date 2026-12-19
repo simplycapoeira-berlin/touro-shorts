@@ -8,7 +8,7 @@ Why footage and finished videos are stored and reach friends the way they do.
   as delivered, `silver/` its kept segments cut (`clips.py`), `gold/` every version (`layers.py`).
 - **Drive for desktop does the cloud part.** The layers are plain folders on the editing computer
   (`$TOURO_DRIVE`, never committed), synced and shared by Drive; copies are verified archive copies.
-  The app finds that folder by its `bronze/` and `gold/` (`touro-shorts drive`), and the repo too.
+  The app finds that folder by its `store.json` or layers (`touro-shorts store`), and the repo too.
 - **One platform.** The Shorts manager's link is the app: Ingest, Clips, Edits, Share and Jobs. The
   history (`jobs.jsonl`) is in the Drive, so every account sees it; friends see only Share.
 

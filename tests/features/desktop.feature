@@ -80,7 +80,7 @@ Feature: The installed desktop app
     Examples:
       | file         | why                                     |
       | notes.txt    | only .m4v/.mov/.mp4 clips               |
-      | IMG_9001.MOV | in/IMG_9001.MOV is already in the inbox |
+      | IMG_9001.MOV | bronze/inbox/IMG_9001.MOV is already in the inbox |
 
   Scenario: The desktop chat answers, and says why when Claude can't be started
     When an editor opens the desktop app

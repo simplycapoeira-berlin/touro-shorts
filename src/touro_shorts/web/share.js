@@ -149,7 +149,7 @@ export function share(app) {
   // The list: the database when there is one (claude.ai, the installed app), else this computer's gold.
   function local() {
     state.videos = app.data.projects.flatMap((p) => p.gold.filter((f) => /\.(mp4|mov|m4v|jpe?g|png)$/i.test(f))
-      .map((f) => ({ id: `${p.name}--${f}`, title: f, project: p.name, status: "ready", kind: kindOf(f), local: `projects/${p.name}/out/${f}` })));
+      .map((f) => ({ id: `${p.name}--${f}`, title: f, project: p.name, status: "ready", kind: kindOf(f), local: `gold/${p.name}/${f}` })));
     state.loaded = true;
   }
 

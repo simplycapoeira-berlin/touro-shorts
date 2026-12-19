@@ -14,8 +14,8 @@ from PIL import Image
 
 from touro_shorts import annotations, models, projects, review
 
-ROOT = Path(__file__).parents[1] / "data"
-FILES = sorted((ROOT / "annotations").glob("[0-9]*.json"))
+ROOT = Path(__file__).parent / "store"
+FILES = sorted((ROOT / "silver/annotations").glob("[0-9]*.json"))
 SHOOT = {
     "shoot": "t",
     "segments": [
@@ -31,7 +31,7 @@ def test_annotation_file_is_valid(path):
 
 
 def test_lessons_are_rules():
-    assert annotations.lesson_problems(json.loads((ROOT / "annotations/lessons.json").read_text())) == []
+    assert annotations.lesson_problems(json.loads((ROOT / "silver/annotations/lessons.json").read_text())) == []
 
 
 @pytest.mark.parametrize(
@@ -154,26 +154,36 @@ def test_scores_are_one_to_five(field, value):
 
 def test_sort_moves_tagged_clips_into_their_project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
-    Path("in").mkdir()
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the store is the temp folder
+    monkeypatch.setattr(projects.layers.timeline, "duration", lambda f: 1.0)
+    Path("bronze/inbox").mkdir(parents=True)
     for name in ("a.mov", "b.mov", "c.mov"):
-        Path("in", name).write_bytes(b"clip")
+        Path("bronze/inbox", name).write_bytes(b"clip")
     shoot = copy.deepcopy(SHOOT)
+    for seg in shoot["segments"]:
+        seg["src"] = "bronze/inbox/a.mov"
     shoot["segments"][0]["project"] = "armada"  # a.mov: kept and tagged
     shoot["segments"] += [
-        {"src": "in/b.mov", "start": 0.0, "end": 1.0, "project": "ginga", "verdict": "reject"},  # rejected: stays
-        {"src": "in/c.mov", "start": 0.0, "end": 1.0},  # no project yet: stays in the inbox
+        {
+            "src": "bronze/inbox/b.mov",
+            "start": 0.0,
+            "end": 1.0,
+            "project": "ginga",
+            "verdict": "reject",
+        },  # rejected: stays
+        {"src": "bronze/inbox/c.mov", "start": 0.0, "end": 1.0},  # no project yet: stays in the inbox
     ]
-    Path("annotations").mkdir()
-    annotations.save("annotations/t.json", shoot, [])
-    Path("projects/armada").mkdir(parents=True)
-    edit = '{"clips": [{"src": "in/a.mov"}]}'
-    Path("projects/armada/261204-armada.json").write_text(edit)
-    projects.sort("annotations/t.json")
-    assert Path("projects/armada/in/a.mov").exists() and not Path("in/a.mov").exists()
-    assert Path("in/b.mov").exists() and Path("in/c.mov").exists()
-    assert annotations.load("annotations/t.json")["segments"][0]["src"] == "projects/armada/in/a.mov"
-    assert "projects/armada/in/a.mov" in Path("projects/armada/261204-armada.json").read_text()
+    Path("silver/annotations").mkdir(parents=True)
+    annotations.save("silver/annotations/t.json", shoot, [])
+    Path("gold/armada/edits").mkdir(parents=True)
+    edit = '{"clips": [{"src": "bronze/inbox/a.mov"}]}'
+    Path("gold/armada/edits/261204-armada.json").write_text(edit)
+    projects.sort("silver/annotations/t.json")
+    assert Path("bronze/armada/a.mov").exists() and not Path("bronze/inbox/a.mov").exists()
+    assert Path("bronze/inbox/b.mov").exists() and Path("bronze/inbox/c.mov").exists()
+    assert annotations.load("silver/annotations/t.json")["segments"][0]["src"] == "bronze/armada/a.mov"
+    assert "bronze/armada/a.mov" in Path("gold/armada/edits/261204-armada.json").read_text()
+    assert json.loads(Path("bronze/armada/delivery.json").read_text())["clips"]["a.mov"]["seconds"] == 1.0
 
 
 def test_project_is_a_folder_name():

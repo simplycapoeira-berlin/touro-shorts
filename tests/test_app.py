@@ -19,7 +19,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from app_world import Claude, Desktop, clip, files, jpeg, shoot
-from touro_shorts import studio
+from touro_shorts import store, studio
 
 scenarios("features")
 FAKE_CLAUDE = (Path(__file__).parent / "fake_claude.js").read_text()
@@ -89,10 +89,8 @@ def listed(text):
 
 @given("the mock shoot is on this computer")
 def mock_shoot(world):
-    data, drive = shoot(world.root, clip(world.cache))
-    world.data, world.drive = data, drive
-    world.env.setenv("TOURO_DATA", str(data))
-    world.env.setenv("TOURO_DRIVE", str(drive))
+    world.data = world.drive = shoot(world.root, clip(world.cache))
+    world.env.setenv("TOURO_DATA", str(world.data))
     world.env.setattr(studio, "chat", world.claude)
     world.reviews = []
     world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
@@ -102,7 +100,7 @@ def mock_shoot(world):
 def big_shoot(world, n, k):
     video = clip(world.cache)
     for i in range(n):
-        out = world.data / f"projects/2612{i:02d}-move-{i}/out"
+        out = world.data / f"gold/2612{i:02d}-move-{i}"
         out.mkdir(parents=True)
         for v in range(1, k + 1):
             (out / f"move-{i}-hook-v{v}.mp4").write_bytes(video + bytes(v))
@@ -111,30 +109,32 @@ def big_shoot(world, n, k):
 
 @given("the touro-shorts folder on this computer is older than the app")
 def older_backend(world):
-    """What `state` said before silver and jobs existed (PR 31): no segments, silver, jobs or drive."""
+    """What `state` said before silver, jobs and the store existed (PR 31): no segments, silver, jobs or
+    drive, and the phone's clips apart from the inbox."""
     newer = studio.state
 
     def state():
         found = newer()
         for p in found["projects"]:
             del p["segments"], p["silver"]
-        return {k: v for k, v in found.items() if k not in ("jobs", "drive")}
+        return {**{k: v for k, v in found.items() if k not in ("jobs", "drive")}, "phone": []}
 
     world.env.setattr(studio, "state", state)
 
 
 @given(parsers.parse("the inbox holds {n:d} clip(s)"))
 def inbox_holds(world, n):
-    inbox = world.data / "in"
+    inbox = world.data / "bronze/inbox"
     for old in inbox.glob("*"):
         old.unlink()
     for i in range(n):
         (inbox / f"IMG_95{i:02d}.MOV").write_bytes(b"clip")
 
 
-@given("this computer has no shared Drive")
-def no_drive(world):
-    world.env.delenv("TOURO_DRIVE")
+@given("this computer has no store yet")
+def no_store(world):
+    world.env.delenv("TOURO_DATA")
+    world.env.setattr(store, "LOCAL", world.root / "store.local")
 
 
 @given("Claude can't be started")
@@ -336,8 +336,8 @@ def set_status(page, label, title):
     edit_video(page, title, "status", label)
 
 
-@when("they pick the folder of the shared Drive")
-def pick_drive(page, world):
+@when("they pick the store's folder")
+def pick_store(page, world):
     page.locator("section.drive input").fill(str(world.drive))
     page.get_by_role("button", name="Use this folder").click()
     settled(page)
@@ -442,14 +442,14 @@ def status_starts(page, text):
     expect(page.locator("#status")).to_have_text(re.compile("^" + re.escape(text)))
 
 
-@then(names('the Drive card says "{text}"'))
+@then(names('the Store card says "{text}"'))
 def drive_card(page, text):
     expect(page.locator("section.drive h3")).to_have_text(text)
 
 
-@then("the Drive card names the shared Drive")
-def drive_named(page, world):
-    expect(page.locator("section.drive h3")).to_have_text(f"…/{world.drive.parent.name}/drive")
+@then("the Store card names the store")
+def store_named(page, world):
+    expect(page.locator("section.drive h3")).to_have_text(f"…/{world.drive.parent.name}/store")
 
 
 @then(names('the project card "{name}" says "{text}"'))
@@ -460,7 +460,7 @@ def project_card(page, name, text):
 @then(names('the {layer} layer holds "{paths}"'))
 def layer_holds(world, layer, paths):
     folder = world.drive / layer
-    want = {p for p in files(folder) if p.startswith("inbox/")} | set(listed(paths))
+    want = {p for p in files(folder) if p.split("/")[0] in store.SHARED} | set(listed(paths))
     assert eventually(lambda: files(folder) == want), files(folder)
 
 
@@ -592,7 +592,7 @@ def review_opened(world, path):
     assert eventually(lambda: world.reviews == [path]), world.reviews
 
 
-@then(names("the Drive folder form is {shown}"))
+@then(names("the store folder form is {shown}"))
 def drive_form(page, shown):
     form = page.locator("section.drive form")
     expect(form).to_be_visible() if shown == "shown" else expect(form).to_be_hidden()
