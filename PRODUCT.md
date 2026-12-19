@@ -59,8 +59,8 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 5. **Nothing is lost by accident.** Renders are versions, never overwritten. Deleting versions or
    raw clips and archiving only happen when a user asks. Archives are checksum-verified.
 6. **Private by default.** Footage and renders never go to GitHub. GPS and device metadata are
-   stripped. Personal paths never appear in committed files. Footage and renders in the cloud sit in
-   private buckets; friends reach only gold, through 15-minute signed links.
+   stripped. Personal paths never appear in committed files. Friends reach only the gold folder of
+   the shared Drive.
 7. **Built to be extended by many people.** Modules are split by area, edits are validated, and
    tests run in CI. `main` changes only through pull requests with green tests.
 
@@ -76,7 +76,7 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders and cleanup on request (`clean`) | built |
 | Cold archive to a Google Drive folder (`archive`) | built, not yet used on a real Drive |
-| Cloud layers: raw clips in bronze, renders in silver, chosen videos in gold; friends download gold through signed links (`push`, `pull`, `promote`, [cloud/downloads](cloud/downloads/README.md)) | built, not yet deployed |
+| Layers in a shared Google Drive: raw clips in bronze, renders in silver, chosen videos in gold, which friends open from the Shorts manager (`push`, `promote`) | built, not yet used on a real Drive |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |

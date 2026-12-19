@@ -5,8 +5,7 @@ Usage:
     touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
-    touro-shorts push <project> bronze|silver  # upload raw clips (in/) or renders (out/) to their cloud layer
-    touro-shorts pull <project> bronze|silver  # download a layer into the project on this computer
+    touro-shorts push <project> bronze|silver  # copy raw clips (in/) or renders (out/) to their Drive layer
     touro-shorts promote <project> <file>...   # copy chosen renders from silver to gold, to share them
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
@@ -192,7 +191,6 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "clean": (clean, 1, 2),
     "archive": (archive_edit, 2, 2),
     "push": (layers.push, 2, 2),
-    "pull": (layers.pull, 2, 2),
     "promote": (layers.promote, 2, 999),
     "annotate": (annotate, 2, 999),
     "review": (review.serve, 1, 2),

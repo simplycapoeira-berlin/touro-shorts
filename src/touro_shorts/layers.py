@@ -1,59 +1,48 @@
-"""Cloud layers: every project lives in three private Cloud Storage buckets, like a medallion.
+"""Layers: every project lives in three folders of a shared Google Drive, like a medallion.
 
-    bronze  gs://<prefix>-bronze/<project>/   its raw clips, the project's in/
-    silver  gs://<prefix>-silver/<project>/   every render and alternative, the project's out/
-    gold    gs://<prefix>-gold/<project>/     the videos chosen to share, promoted from silver
+    bronze/<project>/   its raw clips, copied from the project's in/
+    silver/<project>/   every render and alternative, copied from its out/
+    gold/<project>/     the videos chosen to share, promoted from silver
 
-The studio works with bronze and silver (`push`, `pull`); only `promote` writes gold, and gold is
-all the Shorts manager and its download page can read (cloud/downloads/). The bucket prefix comes
-from $TOURO_BUCKETS and the commands use `gcloud storage`, signed in on the editing computer.
-Nothing here deletes: a sync only adds and updates, and promoting never replaces a gold file.
+$TOURO_DRIVE points to the shared folder as Google Drive for desktop shows it on this computer
+(never committed). The studio fills bronze and silver; only `promote` writes gold, and gold is what
+friends open from the Shorts manager. Copies are archive copies: sha256-verified, never
+overwritten, never deleted (archive.py).
 """
 
 import os
-import subprocess
 import sys
+from pathlib import Path
 
-from . import data
+from . import archive, data
 
-FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio syncs, and the project folder each mirrors
-
-
-def bucket(layer):
-    prefix = os.environ.get("TOURO_BUCKETS")
-    if not prefix:
-        sys.exit("set TOURO_BUCKETS to the bucket prefix (terraform output touro_buckets, see infra/README.md)")
-    return f"gs://{prefix}-{layer}"
+FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio fills, and the project folder each copies
 
 
-def _ends(project, layer):
-    if layer not in FOLDERS:
-        sys.exit(f"layer is bronze or silver, not {layer!r}: gold is written only by promote")
-    return data.path(f"projects/{project}/{FOLDERS[layer]}"), f"{bucket(layer)}/{project}"
-
-
-def _gcloud(*args):
-    if subprocess.run(["gcloud", "storage", *args]).returncode != 0:
-        sys.exit(f"gcloud storage {args[0]} failed (is gcloud signed in?)")
+def drive(layer, project):
+    root = Path(os.path.expanduser(os.environ.get("TOURO_DRIVE", "")))
+    if not os.environ.get("TOURO_DRIVE") or not root.is_dir():
+        sys.exit(f"set TOURO_DRIVE to the shared Drive folder on this computer (now: {root or 'unset'})")
+    return root / layer / project
 
 
 def push(project, layer):
-    """Upload the project's in/ (bronze) or out/ (silver); files already there and unchanged are skipped."""
-    local, remote = _ends(project, layer)
-    if not local.is_dir():
-        sys.exit(f"nothing to push: {local} does not exist")
-    _gcloud("rsync", "--recursive", str(local), remote)
-
-
-def pull(project, layer):
-    """Download a layer into the project on this computer, e.g. to edit somewhere else."""
-    local, remote = _ends(project, layer)
-    local.mkdir(parents=True, exist_ok=True)
-    _gcloud("rsync", "--recursive", remote, str(local))
+    """Copy the project's in/ (bronze) or out/ (silver) into its Drive layer; unchanged files are skipped."""
+    if layer not in FOLDERS:
+        sys.exit(f"layer is bronze or silver, not {layer!r}: gold is written only by promote")
+    local = data.path(f"projects/{project}/{FOLDERS[layer]}")
+    files = sorted(f for f in local.glob("*") if f.is_file() and not f.name.startswith("."))
+    if not files:
+        sys.exit(f"nothing to push: {local} has no files")
+    archive.archive(files, drive(layer, project))
+    print(f"{layer}: {project} ({len(files)} files)")
 
 
 def promote(project, *names):
-    """Copy chosen silver files to gold, where friends can see and download them."""
-    for name in names:
-        _gcloud("cp", "--no-clobber", f"{bucket('silver')}/{project}/{name}", f"{bucket('gold')}/{project}/{name}")
-        print(f"gold: {project}/{name}")
+    """Copy chosen silver files into gold, where friends can see and download them."""
+    silver = drive("silver", project)
+    missing = [n for n in names if not (silver / n).is_file()]
+    if missing:
+        sys.exit(f"not in silver yet (push {project} silver first): {', '.join(missing)}")
+    archive.archive([silver / n for n in names], drive("gold", project))
+    print(f"gold: {project} + {', '.join(names)}")

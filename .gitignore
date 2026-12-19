@@ -5,7 +5,3 @@ data/out/
 __pycache__/
 data/projects/*/in/
 data/projects/*/out/
-infra/.terraform/
-infra/.terraform.lock.hcl
-*.tfstate*
-*.tfvars

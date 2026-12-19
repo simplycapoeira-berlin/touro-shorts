@@ -4,42 +4,41 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 ## Why it works this way
 
-- **Three layers, like a medallion.** Private buckets per project: bronze for raw clips, silver
-  for every render and alternative, gold for what is chosen to share (`src/touro_shorts/layers.py`).
-  The studio syncs bronze and silver; only `promote` writes gold, so nothing is shared by accident.
-- **The Shorts manager sees gold only.** Its function (`cloud/downloads/main.py`) runs as an
-  account that can read gold and nothing else, and hands out V4 links that expire in 15 minutes.
-- **One shared access key, kept in the artifact.** Everyone invited to it can download; replacing
-  the key in Terraform shuts everyone else out. Artifact pages may not call other hosts, so the
-  manager only links to the download page, which opens in the device's own browser.
-- **The cloud is code.** Buckets, accounts, rights and the function are Terraform (`infra/`), its
-  state in a private bucket of its own. Nothing deletes: syncs add or update, gold is never replaced.
+- **Three layers, like a medallion, in one shared Google Drive.** Per project: `bronze/` for raw
+  clips, `silver/` for every render and alternative, `gold/` for what is chosen to share
+  (`src/touro_shorts/layers.py`). The studio fills bronze and silver; only `promote` writes gold,
+  so nothing is shared by accident.
+- **Drive for desktop does the cloud part.** The layers are plain folders on the editing computer
+  (`$TOURO_DRIVE`, never committed); Drive syncs them, and sharing is Drive's own sharing. No API,
+  no login, no servers. Copies are archive copies: verified, never overwritten, never deleted.
+- **The Shorts manager links to gold.** Each video carries its gold folder's Drive link; friends
+  open it from the artifact and download in Drive, on an iPhone or a computer.
 
 ## Mistakes not to repeat
 
-- None recorded yet.
+- **Google Cloud for a few friends** (buckets, a signed-link function, Terraform; PR 28's first
+  commits): too much to run and pay for, rejected by the owner for Drive.
 
 ## Log
 
 ### 2026-12-19: share project videos with friends through signed links (bkavlak)
 
-**Feedback:** "users could see different alternative videos for that project. They can send
-signed URL requests to download these videos … either iPhone or computer."
+**Feedback:** "users could see different alternative videos for that project … download these videos"
 
-**Decision:** a function in front of a private bucket, a page per project and a 15-minute signed
-redirect per download, behind one key kept in the artifact. Rejected: pre-signed links stored in
-the artifact (expire within 7 days, need refreshing) and a public bucket (names can be guessed).
+**Decision:** a Cloud Storage bucket behind a signed-link function. Replaced the same day, below.
 
 ### 2026-12-19: bronze, silver and gold layers (bkavlak)
 
 **Feedback:** "a medallion architecture … This short management will have access to gold layer
 only. In studio, we will deal with bronze and silver."
 
-**Decision:** `<prefix>-bronze|silver|gold`, folders named after the project; `push`/`pull` sync
-`in/` and `out/`, `promote` copies chosen renders to gold. The download function reads gold only.
+**Decision:** three layers, folders named after the project; `push` fills bronze and silver from
+`in/` and `out/`, `promote` copies chosen renders to gold. The manager reaches gold only.
 
-### 2026-12-19: manage the buckets with Terraform (bkavlak)
+### 2026-12-19: Google Drive instead of Google Cloud (bkavlak)
 
-**Feedback:** "Let's do buckets management with Terraform."
+**Feedback:** "This got a bit complex. What I want to use Google Drive … my friends will be able
+to download these through Artifact … without complicating with Google Cloud systems?"
 
-**Decision:** `infra/` replaces the setup script; layer buckets get `prevent_destroy`; state sits in `<prefix>-tfstate`.
+**Decision:** the layers are folders in a shared Drive, filled through Drive for desktop; the
+artifact links each video to its gold folder. Buckets, function and Terraform removed.
