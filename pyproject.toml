@@ -21,8 +21,10 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "mypy>=1.18",
+    "playwright>=1.66.1",
     "pre-commit>=4.3",
     "pytest>=9.2.0",
+    "pytest-bdd>=9.0.1",
     "ruff>=0.14",
     "vulture>=2.14",
 ]

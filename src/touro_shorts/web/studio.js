@@ -1,4 +1,4 @@
-// The app: one page for the four stages, Ingest, Work, Pick and Share (PRODUCT.md). Two backends
+// The app: one page for the stages, Ingest, Clips, Edits and Share, and the Jobs history (PRODUCT.md). Two backends
 // with the same six calls, state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot) ·
 // step(name, args): local.js when `touro-shorts studio` serves it, desktop.js in the installed app.
 // Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
@@ -47,10 +47,14 @@ async function upload(files) {
   if (added.length) app.send(`I just added ${added.join(", ")}. What do they show, and what should we make?`);
 }
 
-// A step the page runs itself, then shows what changed on disk.
+// A step the page runs itself, then shows what changed on disk. One at a time: a second press
+// while the first runs would cut or copy the same files at once.
+let running = false;
 async function step(name, args, doing) {
+  if (running) return false;
+  running = true;
   $("#status").textContent = doing;
-  const { ok, text } = await app.backend.step(name, args);
+  const { ok, text } = await app.backend.step(name, args).finally(() => { running = false; });
   $("#status").textContent = ok ? text.trim().split("\n").pop() : "Stopped: " + text;
   await refresh();
   return ok;

@@ -1,0 +1,61 @@
+Feature: Share, the friends' wall (gold)
+  Friends open the shared link: no editing computer, only the gold videos, read-only.
+
+  Background:
+    Given the Share list holds these videos
+      | id        | title           | status    | type  | shot       | drive                         | url                              | views |
+      | armada    | armada hook     | ready     | hook  | 2026-12-18 | https://drive.google.com/a    |                                  | 0     |
+      | au        | au steps        | scheduled | steps | 2026-12-08 | javascript:alert(1)           |                                  | 0     |
+      | queixada  | queixada fail   | published | fail  | 2026-12-01 | https://drive.google.com/q    | https://instagram.com/p/q        | 12500 |
+      | draft     | ginga draft     | idea      | other | 2026-11-24 |                               |                                  | 0     |
+
+  Scenario: A friend sees only Share and no editing buttons
+    When a friend opens the shared link
+    Then there are no stage tabs
+    And the wall shows "queixada fail, armada hook, au steps"
+    And no card has a "Mark published" button
+
+  Scenario Outline: The filter chips count and filter by status
+    When a friend opens the shared link
+    And they filter by "<chip>"
+    Then the chip "<chip>" counts <n>
+    And the wall shows <n> card(s)
+
+    Examples:
+      | chip          | n |
+      | All           | 3 |
+      | Ready to post | 1 |
+      | Scheduled     | 1 |
+      | Published     | 1 |
+
+  Scenario Outline: Search finds videos by any word, in any case
+    When a friend opens the shared link
+    And they search for "<q>"
+    Then the wall shows <n> card(s)
+
+    Examples:
+      | q        | n |
+      | ARMADA   | 1 |
+      | steps    | 1 |
+      | nothing  | 0 |
+
+  Scenario: Only safe links are offered
+    When a friend opens the shared link
+    Then the card "au steps" has no "Download" link
+    And the card "armada hook" links "Download" to "https://drive.google.com/a"
+    And the card "queixada fail" links "Open post" to "https://instagram.com/p/q"
+    And the card "queixada fail" shows "▶ 12.5k"
+
+  Scenario: The headline numbers add up
+    When a friend opens the shared link
+    Then the numbers say "3 in gold, 2 ready to go, 1 published"
+
+  Scenario: On the editing computer the wall lists the versions in gold
+    Given the mock shoot is on this computer
+    And an editor opens the studio
+    When they open the "Share" tab
+    Then the page shows "Nothing in gold yet. Share a version from Edits."
+    When they open the "Edits" tab
+    And they press "Put in gold" on "armada-hook-v2.mp4"
+    And they open the "Share" tab
+    Then the wall shows "armada-hook-v2.mp4"

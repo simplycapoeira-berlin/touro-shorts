@@ -5,46 +5,39 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 ## Why it works this way
 
-- **An app, not scripts.** The package `src/touro_shorts/`, one command `touro-shorts`, one module
-  per area, so people working on different parts rarely touch the same file. `models.load`
-  validates every edit before anything runs and lists every broken rule at once.
-- **One instruction file for every agent.** AGENTS.md is read by Claude, Codex, Cursor and Copilot;
-  CLAUDE.md only imports it and adds Claude's skills.
+- **An app, not scripts.** The package `src/touro_shorts/`, one command `touro-shorts`, one module per
+  area, so people rarely touch the same file. `models.load` lists every broken rule of an edit at once.
+- **One instruction file for every agent.** AGENTS.md, read by Claude, Codex, Cursor and Copilot.
 - **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format,
   mypy, vulture, pytest), run through `uv run` on every commit and as the `checks` job in CI.
   `main` is protected: pull requests only, `checks` must pass, the branch up to date, admins too.
+- **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
 - **Each fact lives in one place.** Docs link instead of copying; `tests/test_docs.py` checks links,
   commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
 - **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
   the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
-- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/` (or
-  `$TOURO_DATA`), every stored path relative to it, so the folder moves without changing a file.
-- **One project per movement, in a `<yymmdd>-<move>` folder** (shoot date first, so they list in
-  shoot order). Edits, raw clips and renders sit together; new footage lands in the inbox, Claude
-  tags annotation segments with a project, and `sort` moves the clips.
-- **Look at footage before cutting.** `annotate` proposes segments, Claude labels and rates them, the
-  user keeps or rejects them on the review page, and rejections with "avoid this" become shared
-  lessons that Claude applies to the next shoot. An edit naming `annotations` cuts only kept segments.
+- **All data in one folder,** `data/` or `$TOURO_DATA`; stored paths are relative, so it moves whole.
+- **One project per movement, in a `<yymmdd>-<move>` folder** (listed in shoot order) with its edits,
+  raw clips and renders. New footage lands in the inbox; Claude tags segments, `sort` moves the clips.
+- **Look at footage before cutting.** `annotate` proposes segments, Claude labels them, the user keeps
+  or rejects them on the review page; "avoid this" reasons become lessons for the next shoot.
 - **The studio is Claude Code itself.** One chat-first page, run headless in this repo, so it follows
-  the same skills and rules; no separate app duplicating them. Local only (127.0.0.1), posts must be
-  JSON from the page's own origin, Claude runs only `touro-shorts`, ffmpeg and file edits, and uploads
-  never overwrite a clip. Its pages are ES modules with two backends (local server, installed
-  claude.ai app) offering the same six calls. Its tabs are the four stages (PRODUCT.md); Projectify
-  asks Claude to group the inbox and waits for an OK before `sort`. Installed, its icon is the logo.
-- **Pages open themselves.** `review` opens the browser and takes any free port when 8771 is busy.
+  the same skills and rules. Local only (127.0.0.1), posts only JSON from its own origin; Claude runs
+  only `touro-shorts`, ffmpeg and file edits; uploads never overwrite a clip. ES modules, two backends
+  (local server, installed claude.ai app) with the same six calls, one step at a time. Projectify asks
+  Claude to group the inbox and waits for an OK before `sort`. Installed, its icon is the logo.
 
 ## Mistakes not to repeat
 
 - Copies of the same fact drifted (three field references, README examples that failed
   validation, two different cut lengths): link to one place and let the tests check it.
-- A fixed port failed when another app held it; a launcher with machine paths belongs on the
-  user's Desktop, never in the repo. No machine-specific paths are committed anywhere.
+- A fixed port failed when another app held it: pages take any free port. A launcher with machine
+  paths belongs on the user's Desktop; no machine-specific paths are committed anywhere.
 
 ## Log
 
-Compacted on 2026-12-04: 35 decision files became five area files (reasons, mistakes, log),
-replacing "never rewrite an old decision"; `git log -- decisions/` has the originals. New decisions
-go below, oldest first, using the template in [README.md](README.md).
+Compacted on 2026-12-04: 35 decision files became five area files; `git log -- decisions/` has the
+originals. New decisions go below, oldest first, using the template in [README.md](README.md).
 
 ### 2026-12-04: All data in one folder (project owner)
 
@@ -73,3 +66,10 @@ e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep th
 
 **Decision:** From the project's history, `projectify` (inbox to dated projects), `movement-videos`
 (a move's steps, hook and fail videos, covers) and `ship-work` (hand over, commit, finish) join.
+
+### 2026-12-19: The app's features are Gherkin scenarios for simulated users (bkavlak)
+
+**Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"
+
+**Decision:** 79 scenarios, 8 features. Fixed what they found: Share search lost focus, rejecting the last
+kept segment left silver stale, a missing `claude` left the chat silent, a double press cut twice.

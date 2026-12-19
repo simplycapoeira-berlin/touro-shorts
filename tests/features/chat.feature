@@ -1,0 +1,45 @@
+Feature: Chatting with Claude
+  Claude is simulated: it answers with a line that names a render.
+
+  Background:
+    Given the mock shoot is on this computer
+    And an editor opens the studio
+
+  Scenario Outline: A message gets an answer, and a named render plays in the chat
+    When they send "<message>" by <how>
+    Then the chat shows "<message>"
+    And the chat shows "Here it is"
+    And the chat plays "projects/261218-armada/out/armada-hook-v2.mp4"
+
+    Examples:
+      | message                   | how          |
+      | make the armada hook      | pressing Send |
+      | render the next version   | pressing Enter |
+
+  Scenario: An empty message is not sent
+    When they send "   " by pressing Send
+    Then Claude was asked 0 time(s)
+
+  Scenario Outline: A suggestion asks Claude in one press
+    When they open the "<tab>" tab
+    And they press the suggestion "<chip>"
+    Then Claude was asked 1 time(s)
+    And the chat shows "<asked>"
+
+    Examples:
+      | tab   | chip             | asked                                     |
+      | Ingest | Annotate only   | Annotate the new clips in in/             |
+      | Clips  | Where are we?   | Give me a one-line status of every project |
+      | Jobs   | What happened?  | Summarise the last jobs in the history    |
+
+  Scenario: A second message waits for the first answer
+    Given Claude answers slowly
+    When they send "first" by pressing Send
+    And they send "second" by pressing Enter
+    Then Claude was asked 1 time(s)
+
+  Scenario: When Claude can't be started the chat says why
+    Given Claude can't be started
+    When they send "make the armada hook" by pressing Send
+    Then the chat shows "Chat failed"
+    And the chat shows "claude is not installed"
