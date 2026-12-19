@@ -35,7 +35,7 @@ def root():
     return folder if setting and folder.is_dir() else None
 
 
-def find(base, depth=8):
+def find(base, depth=12):
     """Folders under base that hold the layers (bronze/ and gold/), nearest first; hidden folders skipped."""
     found, level = [], [Path(os.path.expanduser(base))]
     for _ in range(depth):

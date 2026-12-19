@@ -96,7 +96,9 @@ def test_without_a_drive_inbox_there_is_nothing_to_collect(setup):
 
 def test_drive_finds_the_shared_folder_by_its_layers(setup, monkeypatch, tmp_path):
     monkeypatch.delenv("TOURO_DRIVE")
-    shared = tmp_path / "CloudStorage/GoogleDrive-x/My Drive/sc/touro-shorts"
+    shared = (
+        tmp_path / "CloudStorage/GoogleDrive-x/My Drive/projects/sport/club/content/media/video/touro-shorts"
+    )  # a real depth
     for layer in ("bronze", "gold", ".hidden"):
         (shared / layer).mkdir(parents=True)
     (tmp_path / "data").mkdir(exist_ok=True)
