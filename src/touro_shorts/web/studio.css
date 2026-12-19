@@ -1,8 +1,8 @@
 /* The app: the stage tabs on top, the project list left of Work, the chat on the right (not on Share).
    Light and dark like the Shorts manager: Auto follows the system, the switch is saved as sc-theme. */
 :root { --bg: #f6f5f1; --fg: #111; --card: #fff; --line: #e3e0d7; --muted: #66635c; --soft: #ebe8df; color-scheme: light; }
-:root[data-sc="dark"] { --bg: #111; --fg: #f4f3ef; --card: #1c1c1b; --line: #2f2e2b; --muted: #a9a69e; --soft: #262624; color-scheme: dark; }
-@media (prefers-color-scheme: dark) { :root:not([data-sc="light"]) { --bg: #111; --fg: #f4f3ef; --card: #1c1c1b; --line: #2f2e2b; --muted: #a9a69e; --soft: #262624; color-scheme: dark; } }
+:root[data-sc="dark"], :root[data-theme="dark"]:not([data-sc="light"]) { --bg: #111; --fg: #f4f3ef; --card: #1c1c1b; --line: #2f2e2b; --muted: #a9a69e; --soft: #262624; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-sc="light"]):not([data-theme="light"]) { --bg: #111; --fg: #f4f3ef; --card: #1c1c1b; --line: #2f2e2b; --muted: #a9a69e; --soft: #262624; color-scheme: dark; } }
 body { height: 100vh; display: grid; grid-template: auto 1fr / 230px minmax(0, 1fr) 400px; background: var(--bg); color: var(--fg); font-family: Archivo, system-ui, sans-serif; }
 header { grid-column: 1 / -1; align-items: center; flex-wrap: wrap; }
 header img { width: 34px; height: 34px; border-radius: 50%; background: #fff; }

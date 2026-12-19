@@ -63,7 +63,7 @@ function services() {
   app.shareView = share(app);
   if (!window.claude) return;
   Promise.all(["db", "assets"].map((name) => window.claude.use(name).catch(() => null))).then(([db, assets]) => {
-    Object.assign(app, { db, assets });
+    Object.assign(app, { db, assets, checked: true });
     app.shareView = share(app);
     if (app.page === "share") draw(app);
   });

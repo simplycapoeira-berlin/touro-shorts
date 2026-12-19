@@ -63,7 +63,7 @@ export function share(app) {
     const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
     const link = https(v.drive) || state.gold;
     const acts = [
-      ...(v.status !== "published" && app.db ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
+      ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
       ...(link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
     ];
@@ -87,7 +87,7 @@ export function share(app) {
         el("p", { textContent: app.friend ? "These are the group's finished videos. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
         el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
       el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), search),
-      el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: state.loaded ? "Nothing in gold yet. Promote a version in Pick." : "Loading videos…" })])),
+      el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: state.loaded ? "Nothing in gold yet. Promote a version in Pick." : app.checked ? "Open this page on claude.ai, signed in, to see the videos." : "Loading videos…" })])),
     );
     $("#chips").replaceChildren();
   }
