@@ -86,10 +86,8 @@ texts) instead.
 
 ## 6. Decisions
 
-Every round of feedback becomes a Log entry in its area file in [`decisions/`](decisions/): what
-was asked, by whom, and the decision it led to. Each area file also sums up the current reasons and
-the mistakes not to repeat. The sections above always hold the *current* rules. See
-[decisions/README.md](decisions/README.md) for the template.
+Every round of feedback becomes a Log entry in its area file in [`decisions/`](decisions/) (template
+in [decisions/README.md](decisions/README.md)). The sections above always hold the *current* rules.
 
 ## 7. References consulted
 
@@ -151,5 +149,7 @@ the same video. So each type below is a recipe with no free choices left except 
     say the same thing. On the move's peak the number pops (an automatic beat). It leaves 0.35 s before the step ends.
   - Cards alternate left/right; a step's `hand` (the raised hand's side) puts it opposite.
 
-Shared by all types: brand (§1), composition (§2), motion (§3), grade −0.05, 1080×1920/30 fps. Cover
+Shared by all types: brand (§1), composition (§2), motion (§3), grade −0.05, 1080×1920/30 fps.
+**Fun tag** (sometimes): one closing `"fun": true` cut of Touro or Nego playing to the camera (a
+kept `fun` annotation), ≤ 2.5 s, real speed, no card, after the last move or outro. Cover
 (`thumbnail`): a real frame at the move's peak + its name at rest, in the 4:5 grid; fail hook: last step.

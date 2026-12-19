@@ -2,12 +2,15 @@
 
 import copy
 import json
+import shutil
+import subprocess
 import threading
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from touro_shorts import annotations, models, projects, review
 
@@ -94,6 +97,20 @@ def test_candidates_merge_overlapping_peaks():
     assert annotations.add_candidates(data, "in/b.mov", [2.0, 3.0, 9.0], 10.0) == 2
     assert [(s["start"], s["end"]) for s in data["segments"]] == [(0.6, 4.3), (7.6, 10.0)]
     assert annotations.add_candidates(data, "in/b.mov", [5.0], 10.0) == 0  # already covered: left alone
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_sheet_shows_every_second_of_a_clip(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))
+    clip = "in/p.mov"  # 13 s of portrait footage: one full row of 12 and one frame on the next
+    (tmp_path / "in").mkdir()
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=360x640:rate=30:duration=13", tmp_path / clip],
+        check=True,
+    )
+    page = Image.open(annotations.sheet(clip))
+    assert page.size == (annotations.SHEET_COLS * annotations.SHEET_W, 2 * annotations.SHEET_H)
+    assert max(page.getpixel((annotations.SHEET_W + 40, annotations.SHEET_H + 100))) < 20, "no 14th frame"
 
 
 def test_review_server_serves_and_saves(tmp_path, monkeypatch):

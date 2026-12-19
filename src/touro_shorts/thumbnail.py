@@ -28,7 +28,7 @@ def subject(edit):
     clips = edit["clips"]
     clip = next((c for c in clips if c.get("outro")), clips[0])
     if clip.get("text") == FAIL_CARD:  # a cover never sells the wrong way (decisions/style.md)
-        last = clips[-1]
+        last = models.body(clips)[-1]
         name = last.get("move") and f"Like this: {last['move']}"  # the fail format's closing card
         return last, name, last["start"] + models.PEAK_LEAD
     return clip, clip.get("text"), clip["start"] + clip.get("kick_at", PEAK)

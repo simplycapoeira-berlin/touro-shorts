@@ -8,6 +8,7 @@ Usage:
     touro-shorts push <project> bronze|silver  # copy raw clips (in/) or renders (out/) to their Drive layer
     touro-shorts promote <project> <file>...   # copy chosen renders from silver to gold, to share them
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
+    touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
     touro-shorts sort <annotations.json>       # move tagged clips from in/ into projects/<project>/in/
     touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
@@ -193,6 +194,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "push": (layers.push, 2, 2),
     "promote": (layers.promote, 2, 999),
     "annotate": (annotate, 2, 999),
+    "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),
     "sort": (projects.sort, 1, 1),
     "thumbnail": (thumbnail.make, 1, 2),

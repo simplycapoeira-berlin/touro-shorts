@@ -215,3 +215,33 @@ def test_a_hook_only_video_names_its_move():
     assert any("names its move" in p for p in models.problems(edit))
     hook["text"] = "Queixada com martelo"
     assert models.problems(edit) == []
+
+
+FUN = {"src": "in/n.mov", "start": 0.5, "end": 2.5, "fun": True}  # Nego crosses his arms at the camera
+
+
+def test_a_fun_moment_closes_the_video_without_a_card():
+    edit = copy.deepcopy(ARMADA)
+    edit["clips"].append(dict(FUN))
+    assert [c["text"] for c in models.edit_cards(edit)] == ["Not like this", "Step 1", "Step 2"]
+    assert models.problems(edit) == []
+    outro = {"src": "in/o.mov", "start": 2.6, "end": 5.6, "outro": True, "text": "Like this: armada"}
+    edit["clips"].insert(-1, outro)  # the outro still closes the moves, the fun moment comes after it
+    assert models.problems(edit) == []
+
+
+@pytest.mark.parametrize(
+    "change, expected",
+    [
+        (lambda c: c.insert(2, dict(FUN)), "one fun moment at most, last"),
+        (lambda c: c.extend([dict(FUN), dict(FUN)]), "one fun moment at most, last"),
+        (lambda c: c.append(dict(FUN, speed=0.5)), "plain cut"),
+        (lambda c: c.append(dict(FUN, text="Ha ha")), "plain cut"),
+        (lambda c: c.append(dict(FUN, end=4.0)), "at most 2.5 s"),
+    ],
+)
+def test_fun_moment_rules(change, expected):
+    edit = copy.deepcopy(ARMADA)
+    change(edit["clips"])
+    found = models.problems(edit)
+    assert any(expected in message for message in found), found

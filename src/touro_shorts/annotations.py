@@ -11,10 +11,16 @@ An edit that names its annotations may only cut inside kept segments.
 
 import json
 import re
+import subprocess
+from pathlib import Path
 
+from PIL import Image, ImageDraw, ImageFont
+
+from . import cards
 from . import data as folder  # `data` names an annotation file's contents here
 
-LABELS = ("", "count", "move", "fail", "reaction", "talk", "rest")  # "" = not labelled yet
+# "" = not labelled yet; fun = Touro or Nego playing to the camera, found on a `sheet`, may close an edit
+LABELS = ("", "count", "move", "fail", "reaction", "fun", "talk", "rest")
 VERDICTS = (None, "keep", "reject")  # None = not reviewed yet
 SEGMENT_KEYS = {
     "src",
@@ -37,6 +43,7 @@ LESSON_KEYS = {"rule", "example", "date"}
 LESSONS = "annotations/lessons.json"  # shared by every shoot
 CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
 SLACK = 0.05  # a cut may touch a segment's edge (times are rounded)
+SHEET_COLS, SHEET_W, SHEET_H = 12, 120, 214  # one frame per second, a whole clip on one page
 
 
 def load(path):
@@ -158,3 +165,28 @@ def add_candidates(data, src, peaks, length):
             merged.append([start, end])
     data["segments"] += [{"src": src, "start": round(a, 1), "end": round(b, 1), "label": ""} for a, b in merged]
     return len(merged)
+
+
+def sheet(src):
+    """A timestamped sheet of a whole clip, one frame per second, in out/sheets/<clip>.jpg. Claude
+    reads it to label what every second shows: a fun moment to the camera is a small gesture that
+    motion peaks don't tell apart from walking (decisions/pipeline.md), but frames do."""
+    fit = f"scale={SHEET_W}:{SHEET_H}:force_original_aspect_ratio=decrease,pad={SHEET_W}:{SHEET_H}:-1:-1"
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(folder.path(src)), "-vf", f"fps=1,{fit}", "-f", "rawvideo"]
+        + ["-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    size = SHEET_W * SHEET_H * 3
+    count = len(raw) // size
+    page = Image.new("RGB", (SHEET_COLS * SHEET_W, -(-count // SHEET_COLS) * SHEET_H))
+    draw, font = ImageDraw.Draw(page), ImageFont.truetype(str(cards.KICKER_FONT), 18)
+    for i in range(count):
+        x, y = i % SHEET_COLS * SHEET_W, i // SHEET_COLS * SHEET_H
+        page.paste(Image.frombuffer("RGB", (SHEET_W, SHEET_H), raw[i * size : (i + 1) * size]), (x, y))
+        draw.text((x + 4, y + 2), f"{i // 60}:{i % 60:02d}", font=font, fill=cards.MARK, stroke_width=2, stroke_fill=0)
+    out = folder.path(f"out/sheets/{Path(src).stem}.jpg")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    page.save(out, quality=85)
+    return out
