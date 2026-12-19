@@ -20,7 +20,7 @@ HEIGHT = 1280  # pieces are previews of the footage, not sources for renders: cu
 def segments(project):
     """The project's segments from every shoot, each with where it is stored (shoot, index)."""
     found = []
-    for file in sorted(data.path(data.LABELS).glob("*.json")):
+    for file in data.records(f"{data.LABELS}/*.json"):
         if file.stem == "lessons":
             continue
         for i, seg in enumerate(annotations.load(f"{data.LABELS}/{file.name}")["segments"]):

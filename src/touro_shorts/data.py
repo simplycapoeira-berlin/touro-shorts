@@ -54,5 +54,10 @@ def results(project):
     return f"gold/{project}"
 
 
+def records(pattern):
+    """The store's JSON files matching pattern, without the manifest.json that verified copies leave."""
+    return sorted(f for f in path(".").glob(pattern) if f.name != "manifest.json")
+
+
 def edits(project):
     return f"gold/{project}/edits"

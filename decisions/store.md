@@ -37,4 +37,4 @@ phone drops into `bronze/inbox/`. `check` replaces CI's check of real edits; tes
 
 **Feedback:** the Mac's 273 files were migrated and verified, and the user chose to migrate now.
 
-**Decision:** tracked `data/` is removed; `check` skips the `manifest.json` that migrate writes.
+**Decision:** tracked `data/` is removed; every listing of shoots and edits skips the `manifest.json` that verified copies leave.

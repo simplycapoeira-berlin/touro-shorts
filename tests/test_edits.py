@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from touro_shorts import models
+from touro_shorts import models, studio
 
 STORE = Path(__file__).parent / "store"
 EDITS = sorted((STORE / "gold").glob("*/edits/*.json"))
@@ -50,9 +50,14 @@ def test_check_runs_the_rules_on_every_edit_in_the_store(capsys):
     assert capsys.readouterr().out.strip() == f"{len(EDITS)} edit(s) follow the rules"
 
 
-def test_check_skips_the_manifest_that_migrate_and_archive_write(capsys, tmp_path, monkeypatch):
+def test_the_manifest_that_migrate_and_archive_write_is_no_edit_or_shoot(capsys, tmp_path, monkeypatch):
     shutil.copytree(STORE, tmp_path / "store")
-    (tmp_path / "store" / EDITS[0].parent.relative_to(STORE) / "manifest.json").write_text("{}")
+    edits = tmp_path / "store" / EDITS[0].parent.relative_to(STORE)
+    for folder in (edits, tmp_path / "store/silver/annotations"):
+        (folder / "manifest.json").write_text('{"x.json": "abc"}')
     monkeypatch.setenv("TOURO_DATA", str(tmp_path / "store"))
     models.check()
     assert capsys.readouterr().out.strip() == f"{len(EDITS)} edit(s) follow the rules"
+    state = studio.state()
+    assert "manifest" not in state["shoots"]
+    assert not any("manifest.json" in p["edits"] for p in state["projects"])

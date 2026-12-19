@@ -61,7 +61,7 @@ def project(name):
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
-    found = {"name": name, "stage": stage, "edits": sorted(e.name for e in data.path(data.edits(name)).glob("*.json"))}
+    found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
     found |= {
         "clips": files(data.path(data.raw(name))),
         "out": out,
@@ -87,7 +87,7 @@ def state():
         "data": str(data.root().resolve()),  # the store: where the desktop app reads clips and writes uploads
         "drive": str(data.root().resolve()),  # the page's name for the store (its Store card)
         "inbox": files(data.path(data.INBOX)),
-        "shoots": sorted(p.stem for p in data.path(data.LABELS).glob("*.json") if p.stem != "lessons"),
+        "shoots": [p.stem for p in data.records(f"{data.LABELS}/*.json") if p.stem != "lessons"],
         "projects": [project(p) for p in store.projects()],
         "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "jobs": jobs.recent(),
