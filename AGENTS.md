@@ -22,7 +22,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Cutting, joining, grading | `src/touro_shorts/timeline.py` | how clips become one timeline |
 | Covers | `src/touro_shorts/thumbnail.py` | how the Instagram cover is chosen or laid out |
 | Render versions | `src/touro_shorts/versions.py` | how renders are numbered, kept or cleaned |
-| Cold storage | `src/touro_shorts/archive.py` | how finished edits are stored |
+| Cold storage, Drive layers | `src/touro_shorts/archive.py`, `layers.py` | how finished edits are stored; how projects move bronze → silver → gold in the shared Drive |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
 | Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `web/review.*` | what clips show, how users pick them |

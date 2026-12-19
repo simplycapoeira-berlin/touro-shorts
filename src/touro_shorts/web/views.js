@@ -20,9 +20,10 @@ export function player(backend, path) {
   return box;
 }
 
-function tile(app, path, asks) {
+function tile(app, path, asks, note = "") {
   const buttons = asks.map(([label, onclick]) => el("button", { className: "ask", type: "button", textContent: label, onclick }));
-  return el("figure", {}, player(app.backend, path), el("figcaption", {}, fileName(path), el("div", {}, ...buttons)));
+  const tag = note ? [el("strong", { className: "tag", textContent: note })] : [];
+  return el("figure", {}, player(app.backend, path), el("figcaption", {}, fileName(path), ...tag, el("div", {}, ...buttons)));
 }
 
 const grid = (tiles, empty) => (tiles.length ? el("div", { className: "grid" }, ...tiles) : el("p", { className: "empty", textContent: empty }));
@@ -80,13 +81,15 @@ function overview(app) {
 
 function project(app, p) {
   const covers = p.out.filter(isImage);
+  const shared = (f) => (p.gold || []).includes(fileName(f));
   const asks = (f) => [
     ["Feedback…", () => app.draft(`About ${f}: `)],
     ["Keep this one", () => app.send(`Keep ${f} and delete the other versions of that edit. Tell me which files that deletes before you do it.`)],
+    ...(shared(f) ? [] : [["Share in gold", () => app.send(`Share ${f} with friends: push ${p.name} to silver and promote ${fileName(f)} to gold.`)]]),
   ];
   $("#work").replaceChildren(
     el("h2", { textContent: `${p.name}: ${renders(p).length} render(s), newest first` }),
-    grid(renders(p).map((f) => tile(app, f, asks(f))), "No renders yet."),
+    grid(renders(p).map((f) => tile(app, f, asks(f), shared(f) ? "in gold" : "")), "No renders yet."),
     ...(covers.length ? [el("h2", { textContent: "Covers" }), grid(covers.map((c) => tile(app, c, [])), "")] : []),
   );
   return [

@@ -15,7 +15,7 @@ from pathlib import Path
 from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import data, projects, review
+from . import data, layers, projects, review
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
@@ -29,6 +29,9 @@ don't know video tools. Touro is the player on camera. Use the capoeira-shorts s
   cut-off takes, a repeated step, a step that doesn't land clean).
 - Keep replies short and plain: the user reads them on a page, not in a terminal.
 - Name every render and cover by its data path (projects/<p>/out/<file>), so the page shows it.
+- Every project also lives in the shared Drive: bronze (raw clips), silver (renders), gold (what
+  friends see in the Shorts manager). After sort, push new clips to bronze; after a render, push
+  silver; promote to gold only the versions the user picks to share (touro-shorts push / promote).
 - Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
 TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
 TOOLS += ["Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]  # nothing else runs: no git, no rm
@@ -57,7 +60,12 @@ def state():
         "inbox": files(data.path("in")),
         "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
         "projects": [
-            {"name": p.name, "edits": sorted(e.name for e in p.glob("*.json")), "out": files(p / "out")}
+            {
+                "name": p.name,
+                "edits": sorted(e.name for e in p.glob("*.json")),
+                "out": files(p / "out"),
+                "gold": layers.gold(p.name),
+            }
             for p in sorted(data.path(projects.ROOT).glob("*"))
             if p.is_dir()
         ],
