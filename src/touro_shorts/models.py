@@ -23,6 +23,7 @@ STEP_IN, STEP_HIT, STEP_GAP = 0.1, 0.6, 0.35  # step card timing inside its step
 PEAK_LEAD = 1.4  # an educational move cut starts this long before the move's peak (STYLE.md §8)
 HOOK_HIT, HOOK_GAP = 0.5, 0.3  # educational hook card: lands by 0.5 s, gone as the hook ends
 HOOK_SHRINK = 1.3  # then snaps small into its corner, so the hook move (and the face) stay clear
+MAX_MOVE = 4.5  # a step's move is ~2.7 s; a cut much longer likely runs into Touro's next count
 LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the video ends on a held stance
 MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
 OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
@@ -114,6 +115,10 @@ def step_problems(clips, require):
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
         apart = intro[1] <= clip.get("start", 0) or intro[0] >= clip.get("end", 0)  # the move may be a cleaner rep
         require(apart, f"finger count (intro) and the move must not overlap: {clip}")
+        require(
+            clip.get("end", 0) - clip.get("start", 0) <= MAX_MOVE,
+            f"a step's move lasts ≤ {MAX_MOVE} s; a longer cut likely holds the next count, so split it: {clip}",
+        )
         require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
         require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
     moves = [c["move"] for c in clips if "move" in c]
@@ -182,7 +187,10 @@ def problems(edit):
     if found:
         return found  # card checks below assume a well-formed edit
     if "annotations" in edit:
-        found += annotations.cut_problems(play_clips(edit), annotations.load(edit["annotations"]))
+        data = annotations.load(edit["annotations"])
+        found += annotations.cut_problems(play_clips(edit), data)
+        if kind == "educational":
+            found += annotations.count_problems([c for c in clips if not c.get("hook") and not c.get("outro")], data)
 
     for index, card in enumerate(edit_cards(edit)):
         require(not set(card) - CARD_KEYS, f"unknown card keys {sorted(set(card) - CARD_KEYS)} in {card}")

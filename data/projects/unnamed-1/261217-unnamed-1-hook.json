@@ -1,9 +1,0 @@
-{
-  "type": "educational",
-  "annotations": "annotations/261208.json",
-  "clips": [
-    {"src": "projects/unnamed-1/in/IMG_7389.MOV", "start": 2.4, "end": 5.2, "hook": true, "text": "Move 1", "kick": "right", "kick_at": 1.1, "move": "compasso into handstand turn, the full move"}
-  ],
-  "output": "projects/unnamed-1/out/261217-unnamed-1-hook.mp4",
-  "brightness": -0.05
-}

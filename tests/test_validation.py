@@ -185,6 +185,7 @@ def test_a_fail_hook_is_several_clips_under_one_card():
         (lambda c: c[3].update(landing=11.0), "held landing"),
         (lambda c: c[2].update(hand="up"), 'hand is "left" or "right"'),
         (lambda c: c[3].update(end=30.0), "over 27 s"),
+        (lambda c: c[2].update(end=9.0), "split it"),  # step 1 runs on into the next count
         (lambda c: c[1].update(speed=0.5), "real speed"),
     ],
 )
