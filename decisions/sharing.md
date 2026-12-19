@@ -19,12 +19,6 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 ## Log
 
-### 2026-12-19: Google Drive instead of Google Cloud (bkavlak)
-
-**Feedback:** "This got a bit complex. What I want to use Google Drive … without complicating with Google Cloud"
-
-**Decision:** the layers are folders in a shared Drive, filled through Drive for desktop. Cloud removed.
-
 ### 2026-12-19: one product, the Shorts manager as home (bkavlak)
 
 **Feedback:** "this short manager is going to be our data management … push them into gold"
@@ -43,3 +37,9 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 **Decision:** the app finds the repo and layers folder itself, asking only if it can't. Its look follows
 sc-capoeira.de: pills for buttons and tabs, 16px cards, 18px media, a white top bar, soft lifts.
+
+### 2026-12-19: the newest shoot first, and the real move names (bkavlak)
+
+**Feedback:** "order the projects on the left panel in descending order according to the date"
+
+**Decision:** the page sorts projects by date prefix, newest first; unnamed-2/3 are armada-pulada, pisao-rodado.

@@ -1,0 +1,15 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261215.json",
+  "clips": [
+    {"src": "projects/261215-armada-pulada/in/IMG_7496.MOV", "start": 3.2, "end": 5.6, "hook": true, "text": "Armada pulada", "kick": "left", "kick_at": 1.2, "move": "jumping spin kick (hook)"},
+    {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "intro": [5.7, 6.4], "start": 7.0, "end": 9.7, "count": 1, "move": "ginga step, knee rises", "hand": "right"},
+    {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "intro": [10.9, 11.6], "start": 11.6, "end": 14.3, "count": 2, "move": "turn the back", "hand": "right"},
+    {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "intro": [22.7, 23.4], "start": 23.4, "end": 26.1, "count": 3, "move": "leg opens, spin around", "hand": "right"},
+    {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "intro": [30.2, 30.9], "start": 31.0, "end": 33.7, "count": 4, "move": "jump into the turn", "hand": "right"},
+    {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "intro": [40.4, 41.1], "start": 41.4, "end": 44.4, "count": 5, "move": "the jumping spin kick", "hand": "right", "landing": 43.6},
+    {"src": "projects/261215-armada-pulada/in/IMG_7496.MOV", "start": 3.2, "end": 5.6, "outro": true, "text": "Armada pulada", "kick": "left", "kick_at": 1.2, "move": "jumping spin kick, the full move"}
+  ],
+  "output": "projects/261215-armada-pulada/out/261217-armada-pulada-steps.mp4",
+  "brightness": -0.05
+}

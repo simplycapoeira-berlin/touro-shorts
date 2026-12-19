@@ -1,0 +1,9 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261215.json",
+  "clips": [
+    {"src": "projects/261215-pisao-rodado/in/IMG_7510.MOV", "start": 2.4, "end": 4.6, "hook": true, "text": "Pisão rodado", "kick": "left", "kick_at": 1.05, "move": "Nego, spinning kick, the full move"}
+  ],
+  "output": "projects/261215-pisao-rodado/out/261217-pisao-rodado-hook.mp4",
+  "brightness": -0.05
+}
