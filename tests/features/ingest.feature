@@ -34,19 +34,13 @@ Feature: Ingest, bringing a shoot into projects (bronze)
     Examples:
       | file         | why                                   |
       | notes.txt    | only .mov/.mp4/.m4v clips             |
-      | IMG_9001.MOV | in/IMG_9001.MOV is already in the inbox |
+      | IMG_9001.MOV | bronze/inbox/IMG_9001.MOV is already in the inbox |
 
-  Scenario: Clips from the phone's Drive inbox are brought in
+  Scenario: Without a store the Store card asks for the folder, and then the app works in it
     Given the mock shoot is on this computer
+    And this computer has no store yet
     And an editor opens the studio
-    When they press "Bring 1 clip(s) from the Drive inbox"
-    Then the inbox shows "IMG_9001.MOV, IMG_9100.MOV"
-    And the status says "inbox: + 1 clip(s) from the Drive inbox"
-
-  Scenario: Without a shared Drive the Drive card asks for the folder
-    Given the mock shoot is on this computer
-    And this computer has no shared Drive
-    And an editor opens the studio
-    Then the Drive card says "Not found yet"
-    When they pick the folder of the shared Drive
-    Then the Drive card names the shared Drive
+    Then the Store card says "Not found yet"
+    When they pick the store's folder
+    Then the Store card names the store
+    And the inbox shows "IMG_9001.MOV"

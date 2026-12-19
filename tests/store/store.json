@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "layers": [
+    "bronze",
+    "silver",
+    "gold"
+  ]
+}

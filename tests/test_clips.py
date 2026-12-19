@@ -11,21 +11,21 @@ from touro_shorts import clips, jobs, layers
 
 @pytest.fixture
 def shoot(monkeypatch, tmp_path):
-    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "data"))
-    monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "drive"))
-    (tmp_path / "drive").mkdir()
-    raw = tmp_path / "data/projects/armada/in/IMG_1.MOV"
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "store"))
+    raw = tmp_path / "store/bronze/armada/IMG_1.MOV"
     raw.parent.mkdir(parents=True)
     make = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=180x320:rate=10", "-t", "4", str(raw)]
     subprocess.run(make, check=True)
-    seg = {"src": "projects/armada/in/IMG_1.MOV", "label": "move", "project": "armada"}
+    seg = {"src": "bronze/armada/IMG_1.MOV", "label": "move", "project": "armada"}
     segments = [
         {**seg, "start": 0.5, "end": 1.5, "verdict": "keep"},
         {**seg, "start": 2, "end": 3, "verdict": "reject"},
     ]
-    (tmp_path / "data/annotations").mkdir()
-    (tmp_path / "data/annotations/261201.json").write_text(json.dumps({"shoot": "261201", "segments": segments}))
-    return tmp_path / "drive/silver/armada"
+    (tmp_path / "store/silver/annotations").mkdir(parents=True)
+    (tmp_path / "store/silver/annotations/261201.json").write_text(
+        json.dumps({"shoot": "261201", "segments": segments})
+    )
+    return tmp_path / "store/silver/armada"
 
 
 def test_slice_cuts_only_kept_segments_into_silver(shoot):
@@ -49,4 +49,4 @@ def test_every_step_is_recorded_in_the_shared_history(shoot):
         jobs.run("drop", layers.drop, "armada", "nothing.mp4")
     done, failed = jobs.recent()[::-1]
     assert (done["job"], done["status"], failed["status"]) == ("slice", "done", "failed")
-    assert jobs.log() == shoot.parent.parent / "jobs.jsonl", "every account that syncs the Drive sees it"
+    assert jobs.log() == shoot.parent.parent / "jobs.jsonl", "in the store: every account that syncs it sees it"

@@ -1,7 +1,6 @@
 """Jobs: the platform's history. Every processing step (ingest, cut, render, share, remove) is one
 line in jobs.jsonl: what ran, for which project, who ran it, when, and how it ended. The log sits
-in the shared Drive, so every account that syncs it sees the same history, and in the data folder
-when this computer has no Drive."""
+in the store, so every account that syncs it sees the same history."""
 
 import contextlib
 import getpass
@@ -9,14 +8,13 @@ import io
 import json
 import time
 
-from . import data, layers
+from . import data
 
-LOGGED = {"push", "slice", "segment", "share", "drop", "collect", "render", "thumbnail", "sort", "clean", "archive"}
+LOGGED = {"slice", "segment", "share", "drop", "render", "thumbnail", "sort", "clean", "archive", "migrate"}
 
 
 def log():
-    folder = layers.root()
-    return folder / "jobs.jsonl" if folder else data.path("jobs.jsonl")
+    return data.path("jobs.jsonl")
 
 
 def run(name, step, *args):

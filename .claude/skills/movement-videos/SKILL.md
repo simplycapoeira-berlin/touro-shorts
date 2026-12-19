@@ -12,7 +12,7 @@ each single edit follows the `capoeira-shorts` skill. A flowing clip with a sent
 
 ## Order
 
-1. **Read the project:** its `in/` clips, its edits, its annotation segments (kept, best `score`
+1. **Read the project:** its raw clips (`bronze/<p>/`), its edits, its annotation segments (kept, best `score`
    or `estimate` first) and the name of the move. No name yet? Ask (see `projectify`).
 2. **Steps** `<yymmdd>-<move>-steps.json` (edit date): hook = the take with the most action,
    real speed, its card names the move (`text`) and the kick knocks it off (`kick`, `kick_at`);
@@ -24,10 +24,10 @@ each single edit follows the `capoeira-shorts` skill. A flowing clip with a sent
    (annotation `fail` and `reaction`): the fail hook, then the same steps and outro. No fails:
    say so and skip it.
 5. **Validate, render, look:** `uv run pytest tests/test_edits.py` (fast), then
-   `uv run touro-shorts render projects/<p>/<file>.json` for each, then frames as in
+   `uv run touro-shorts render gold/<p>/edits/<file>.json` for each, then frames as in
    `capoeira-shorts` step 6. Check that every STEP number matches the fingers on screen and that
    no step runs on into the next count.
-6. **Covers:** `uv run touro-shorts thumbnail projects/<p>/<file>.json` for each video; look at
+6. **Covers:** `uv run touro-shorts thumbnail gold/<p>/edits/<file>.json` for each video; look at
    them (the move at its peak, the card off Touro).
 7. **Report** each video with its version, length and one line per choice you made; then
    follow `ship-work`.

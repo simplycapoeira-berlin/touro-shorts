@@ -1,0 +1,14 @@
+{
+  "type": "educational",
+  "annotations": "silver/annotations/261208.json",
+  "clips": [
+    {"src": "bronze/261208-au/IMG_7389.MOV", "start": 2.4, "end": 5.2, "hook": true, "text": "Like this: aú", "kick": "right", "kick_at": 1.1, "move": "aú (hook)"},
+    {"src": "bronze/261208-au/IMG_7386.MOV", "intro": [2.45, 3.2], "start": 7.6, "end": 10.3, "count": 1, "move": "from the ginga down into the compasso stance", "hand": "right"},
+    {"src": "bronze/261208-au/IMG_7386.MOV", "intro": [15.3, 16.0], "start": 20.1, "end": 22.8, "count": 2, "move": "hands down, turn under", "hand": "right"},
+    {"src": "bronze/261208-au/IMG_7386.MOV", "intro": [28.1, 28.8], "start": 31.6, "end": 34.3, "count": 3, "move": "the compasso leg sweeps over", "hand": "right"},
+    {"src": "bronze/261208-au/IMG_7386.MOV", "intro": [41.0, 41.7], "start": 44.0, "end": 48.2, "count": 4, "move": "over into the handstand turn and back to the ginga", "hand": "right", "landing": 47.2},
+    {"src": "bronze/261208-au/IMG_7389.MOV", "start": 2.4, "end": 5.2, "outro": true, "text": "Like this: aú", "kick": "right", "kick_at": 1.1, "move": "aú, the full move"}
+  ],
+  "output": "gold/261208-au/261217-au-steps.mp4",
+  "brightness": -0.05
+}

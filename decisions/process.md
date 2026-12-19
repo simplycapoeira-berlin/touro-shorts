@@ -13,7 +13,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
 - **Each fact lives in one place.** Docs link, not copy; `tests/test_docs.py` checks links and budgets.
 - **License CC BY 4.0**, knowingly; the fonts keep the OFL, the logos are excluded, footage never in.
-- **All data in one folder,** `data/` or `$TOURO_DATA`; stored paths are relative, so it moves whole.
+- **All data in one folder,** the store (decisions/store.md); stored paths are relative, so it moves whole.
 - **One project per movement, in a `<yymmdd>-<move>` folder** (listed in shoot order) with its edits,
   raw clips and renders. New footage lands in the inbox; Claude tags segments, `sort` moves the clips.
 - **Look at footage before cutting.** `annotate` proposes segments, Claude labels them, the user keeps

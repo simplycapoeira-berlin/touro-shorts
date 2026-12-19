@@ -2,21 +2,22 @@
 
 Usage:
     touro-shorts peaks <clip>                  # strongest motion moments, to time cuts and cards
-    touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
+    touro-shorts render <edit.json>            # render a new version: gold/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
-    touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
-    touro-shorts push <project> bronze|gold    # copy raw clips (in/) to bronze or every version (out/) to gold
+    touro-shorts archive <name> <layer|all> [<project>|<yymmdd-yymmdd>...] [plan] [remove]
+                                               # copy layers to archive/<name>/, verified; remove only if asked
     touro-shorts slice <project>               # cut the kept segments into silver, with segments.json
     touro-shorts segment <shoot> <i> <start> <end> [keep|reject]  # change one segment, cut silver again
-    touro-shorts share <project> <render>      # one render and its newest cover to gold now
-    touro-shorts drop <project> <file>         # remove one version or cover, in out/ and in gold
+    touro-shorts share <project> <file>        # check a render or cover in gold before the Share wall
+    touro-shorts drop <project> <file>         # remove one version or cover from gold
     touro-shorts jobs                          # the platform's history: every step, newest first, as JSON
-    touro-shorts drive [folder]                # find the shared Drive folder (bronze, silver, gold), remember it
-    touro-shorts collect                       # bring clips dropped in the Drive inbox (bronze/inbox/) into in/
-    touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
-    touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
+    touro-shorts store [folder]                # find (or start) the shared store, remember it
+    touro-shorts check                         # every edit in the store against the rules
+    touro-shorts migrate [folder]              # copy data/ into the store, verified (raw, renders, edits, labels)
+    touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: silver/annotations/<shoot>.json
+    touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: silver/sheets/
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
-    touro-shorts sort <annotations.json>       # move tagged clips from in/ into projects/<project>/in/
+    touro-shorts sort <annotations.json>       # move tagged clips from bronze/inbox/ into bronze/<project>/
     touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
     touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
@@ -26,7 +27,6 @@ The edit file format is in the README; the design rules behind it are in STYLE.m
 """
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -44,6 +44,7 @@ from . import (
     models,
     projects,
     review,
+    store,
     studio,
     thumbnail,
     timeline,
@@ -167,7 +168,7 @@ def peaks(clip):
 
 def annotate(shoot, *clips):
     """Add unlabelled candidates for clips the shoot's annotation file doesn't cover yet."""
-    path = f"annotations/{shoot}.json"
+    path = f"silver/annotations/{shoot}.json"
     data = annotations.load(path) if timeline.source(path).exists() else {"shoot": shoot, "segments": []}
     for clip in clips:
         times = [t for t, _ in motion_peaks(timeline.source(clip))]
@@ -184,23 +185,6 @@ def clean(edit_path, keep=None):
     print(f"kept {kept.name}; deleted {len(before) - 1} other version(s)")
 
 
-def archive_edit(edit_path, folder):
-    """Archive a rendered edit to <folder>/<edit name>/: raw source clips in inputs/, plus the
-    render and the edit file. The folder must already exist (e.g. a synced Google Drive folder),
-    so a mistyped path fails instead of silently creating a local copy."""
-    root = Path(os.path.expanduser(os.path.expandvars(folder)))  # outside the data folder
-    if not root.is_dir():
-        sys.exit(f"archive folder not found: {root} (is Google Drive for desktop running?)")
-    edit = models.load(edit_path)
-    render_path = versions.latest(timeline.source(edit["output"]))
-    if render_path is None:
-        sys.exit(f"render {edit['output']} first: the archive keeps inputs and output together")
-    dest = root / Path(edit_path).stem
-    clips = archive.archive([timeline.source(c["src"]) for c in edit["clips"]], dest / "inputs")
-    files = archive.archive([render_path, timeline.source(edit_path)], dest)
-    print(f"{dest}  ({len(clips)} inputs + {len(files)} files, sha256-verified; in/ untouched)")
-
-
 def chat(session=None):
     for event in studio.chat(sys.stdin.read(), session):
         print(json.dumps(event), flush=True)
@@ -210,15 +194,15 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "render": (render, 1, 1),
     "peaks": (peaks, 1, 1),
     "clean": (clean, 1, 2),
-    "archive": (archive_edit, 2, 2),
-    "push": (layers.push, 2, 2),
+    "archive": (archive.archive_layers, 2, 99),
     "slice": (clips.slice, 1, 1),
     "segment": (clips.segment, 4, 5),
     "share": (layers.share, 2, 2),
     "drop": (layers.drop, 2, 2),
     "jobs": (lambda: print(json.dumps(jobs.recent())), 0, 0),
-    "collect": (layers.collect, 0, 0),
-    "drive": (layers.link, 0, 1),
+    "store": (store.init, 0, 1),
+    "migrate": (store.migrate, 0, 1),
+    "check": (models.check, 0, 0),
     "annotate": (annotate, 2, 999),
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),
