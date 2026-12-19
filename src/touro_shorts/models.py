@@ -250,7 +250,7 @@ def load(edit_path):
 
 def check():
     """Every edit in the store against the rules, as CI once checked the committed ones."""
-    found = {f: problems(json.loads(f.read_text())) for f in sorted(data.path("gold").glob("*/edits/*.json"))}
+    found = {f: problems(json.loads(f.read_text())) for f in data.records("gold/*/edits/*.json")}
     broken = {f: p for f, p in found.items() if p}
     for f, p in broken.items():
         print(f"{data.rel(f)}:\n- " + "\n- ".join(p))
