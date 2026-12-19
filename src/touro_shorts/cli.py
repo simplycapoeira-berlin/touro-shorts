@@ -12,6 +12,8 @@ Usage:
     touro-shorts drop <project> <file>         # remove one version or cover, in out/ and in gold
     touro-shorts jobs                          # the platform's history: every step, newest first, as JSON
     touro-shorts drive [folder]                # find the shared Drive folder (bronze, silver, gold), remember it
+    touro-shorts store <folder>                # make the shared Drive folder this computer's store
+    touro-shorts migrate                       # copy data/ into the store, verified (raw, renders, edits, labels)
     touro-shorts collect                       # bring clips dropped in the Drive inbox (bronze/inbox/) into in/
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
     touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
@@ -44,6 +46,7 @@ from . import (
     models,
     projects,
     review,
+    store,
     studio,
     thumbnail,
     timeline,
@@ -219,6 +222,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "jobs": (lambda: print(json.dumps(jobs.recent())), 0, 0),
     "collect": (layers.collect, 0, 0),
     "drive": (layers.link, 0, 1),
+    "store": (store.init, 1, 1),
+    "migrate": (store.migrate, 0, 0),
     "annotate": (annotate, 2, 999),
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),
