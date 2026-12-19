@@ -8,36 +8,30 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **An app, not scripts.** The package `src/touro_shorts/`, one command `touro-shorts`, one module per
   area, so people rarely touch the same file. `models.load` lists every broken rule of an edit at once.
 - **One instruction file for every agent.** AGENTS.md, read by Claude, Codex, Cursor and Copilot.
-- **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format,
-  mypy, vulture, pytest), run through `uv run` on every commit and as the `checks` job in CI.
-  `main` is protected: pull requests only, `checks` must pass, the branch up to date, admins too.
+- **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format, mypy,
+  vulture, pytest), run on every commit and in CI; `main` takes pull requests only, `checks` green.
 - **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
-- **Each fact lives in one place.** Docs link instead of copying; `tests/test_docs.py` checks links,
-  commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
-- **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
-  the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
+- **Each fact lives in one place.** Docs link, not copy; `tests/test_docs.py` checks links and budgets.
+- **License CC BY 4.0**, knowingly; the fonts keep the OFL, the logos are excluded, footage never in.
 - **All data in one folder,** `data/` or `$TOURO_DATA`; stored paths are relative, so it moves whole.
 - **One project per movement, in a `<yymmdd>-<move>` folder** (listed in shoot order) with its edits,
   raw clips and renders. New footage lands in the inbox; Claude tags segments, `sort` moves the clips.
 - **Look at footage before cutting.** `annotate` proposes segments, Claude labels them, the user keeps
   or rejects them on the review page; "avoid this" reasons become lessons for the next shoot.
-- **The studio is Claude Code itself.** One chat-first page, run headless in this repo, so it follows
-  the same skills and rules. Local only (127.0.0.1), posts only JSON from its own origin; Claude runs
-  only `touro-shorts`, ffmpeg and file edits; uploads never overwrite a clip. ES modules, two backends
-  (local server, installed claude.ai app) with the same six calls, one step at a time. Projectify asks
-  Claude to group the inbox and waits for an OK before `sort`. Installed, its icon is the logo.
+- **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
+  Local only (127.0.0.1), posts only JSON from its own origin; Claude runs only `touro-shorts`, ffmpeg
+  and file edits; uploads never overwrite a clip. ES modules, two backends (local server, installed
+  claude.ai app), one step at a time; Projectify waits for an OK before `sort`. Its icon is the logo.
 
 ## Mistakes not to repeat
 
 - Copies of the same fact drifted (three field references, README examples that failed
   validation, two different cut lengths): link to one place and let the tests check it.
-- A fixed port failed when another app held it: pages take any free port. A launcher with machine
-  paths belongs on the user's Desktop; no machine-specific paths are committed anywhere.
+- A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
 
 ## Log
 
-Compacted on 2026-12-04: 35 decision files became five area files; `git log -- decisions/` has the
-originals. New decisions go below, oldest first, using the template in [README.md](README.md).
+Compacted on 2026-12-04 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
 ### 2026-12-04: All data in one folder (project owner)
 
@@ -71,5 +65,11 @@ e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep th
 
 **Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"
 
-**Decision:** 79 scenarios, 8 features. Fixed what they found: Share search lost focus, rejecting the last
-kept segment left silver stale, a missing `claude` left the chat silent, a double press cut twice.
+**Decision:** 79 scenarios. Fixed: search lost focus, stale silver, a silent chat, a double press cut twice.
+
+### 2026-12-19: Every tab switch and control is a scenario; an older folder still draws (bkavlak)
+
+**Feedback:** "if I go from gold to silver, I still see gold … Let's be more rigorous on testing clicks"
+
+**Decision:** an older touro-shorts folder (no silver yet) made Clips fail and left Edits standing; the
+page now fills in what it lacks and asks for a git pull. Enter on a Share card no longer saves its form.

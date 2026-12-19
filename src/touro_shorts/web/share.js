@@ -69,7 +69,7 @@ export function share(app) {
     ];
     const meta = [v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
     const open = () => app.db && !app.friend && edit(v);
-    return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => e.key === "Enter" && open() },
+    return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } } },  // the same Enter would also submit the opened form
       poster(v, app, sticker, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
   }
 

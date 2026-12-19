@@ -48,6 +48,13 @@
     rename: (a, b) => window.__desk_rename(a, b),
   };
   const desktop = { fs, childProcess: { spawn }, app: { dock: { setIcon: async () => {} } }, install: { state: async () => "installed" } };
-  const services = { db, assets, ...(seed.desktop ? { desktop } : {}) };
+  // Outside the installed app the desktop API is only `install`, with the states and answers a scenario gives.
+  const asked = (window.__install = []);
+  const installer = seed.install && {
+    state: async () => seed.install.state,
+    request: async () => (asked.push("request"), seed.install.request),
+    ...(seed.install.open ? { open: async () => (asked.push("open"), "opened") } : {}),
+  };
+  const services = { db, assets, ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
   window.claude = { use: async (name) => services[name] };
 })();

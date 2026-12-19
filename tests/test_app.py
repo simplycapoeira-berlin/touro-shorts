@@ -18,7 +18,7 @@ import pytest
 from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from app_world import Claude, Desktop, clip, files, shoot
+from app_world import Claude, Desktop, clip, files, jpeg, shoot
 from touro_shorts import studio
 
 scenarios("features")
@@ -49,7 +49,7 @@ def world(browser, tmp_path, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))  # nothing of this computer's own folders is seen
     (tmp_path / "home").mkdir()
     return SimpleNamespace(
-        root=tmp_path, env=monkeypatch, claude=Claude(), videos=[], cache=tmp_path_factory.getbasetemp()
+        root=tmp_path, env=monkeypatch, claude=Claude(), videos=[], install=None, cache=tmp_path_factory.getbasetemp()
     )
 
 
@@ -94,6 +94,33 @@ def mock_shoot(world):
     world.env.setenv("TOURO_DATA", str(data))
     world.env.setenv("TOURO_DRIVE", str(drive))
     world.env.setattr(studio, "chat", world.claude)
+    world.reviews = []
+    world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
+
+
+@given(parsers.parse("{n:d} more projects with {k:d} versions and covers each"))
+def big_shoot(world, n, k):
+    video = clip(world.cache)
+    for i in range(n):
+        out = world.data / f"projects/2612{i:02d}-move-{i}/out"
+        out.mkdir(parents=True)
+        for v in range(1, k + 1):
+            (out / f"move-{i}-hook-v{v}.mp4").write_bytes(video + bytes(v))
+            (out / f"move-{i}-hook-cover-v{v}.jpg").write_bytes(jpeg())
+
+
+@given("the touro-shorts folder on this computer is older than the app")
+def older_backend(world):
+    """What `state` said before silver and jobs existed (PR 31): no segments, silver, jobs or drive."""
+    newer = studio.state
+
+    def state():
+        found = newer()
+        for p in found["projects"]:
+            del p["segments"], p["silver"]
+        return {k: v for k, v in found.items() if k not in ("jobs", "drive")}
+
+    world.env.setattr(studio, "state", state)
 
 
 @given(parsers.parse("the inbox holds {n:d} clip(s)"))
@@ -133,8 +160,8 @@ def share_list(world, datatable):
 
 
 def open_app(page: Page, url, world, desktop=None):
-    if desktop is not None or world.videos:
-        seed = {"videos": world.videos, "desktop": desktop is not None}
+    if desktop is not None or world.videos or world.install:
+        seed = {"videos": world.videos, "desktop": desktop is not None, "install": world.install}
         page.add_init_script(f"window.__seed = {json.dumps(seed)};\n{FAKE_CLAUDE}")
     page.goto(url)
 
@@ -233,6 +260,11 @@ def double_click(page, label):
     page.wait_for_timeout(1500)  # the second press's step too
 
 
+@when(names('they start "{label}"'))
+def start(page, label):
+    page.get_by_role("button", name=label, exact=True).click()  # it keeps running: nothing to wait for
+
+
 @when(names('they press "{label}" on "{name}"'))
 def press_on(page, label, name):
     page.locator("#work figure", has_text=name).get_by_role("button", name=label, exact=True).click()
@@ -319,6 +351,28 @@ def page_is(page, name):
     expect(page.locator("body")).to_have_attribute("data-page", name)
 
 
+MARKS = {  # what only that stage's work area says
+    "ingest": "Bring a shoot into projects",
+    "clips": "2 project(s)",
+    "edits": "Every version of every edit",
+    "share": "Every short, ready to share",
+    "jobs": "What ran, and how it ended",
+}
+
+
+@then(names('the work area shows the "{stage}" stage'))
+def shows_stage(page, stage):
+    expect(page.locator("#work")).to_contain_text(MARKS[stage])
+    for other, mark in MARKS.items():
+        if other != stage:
+            expect(page.locator("#work")).not_to_contain_text(mark)
+
+
+@then(names('the "{tab}" tab is the current one'))
+def current_tab(page, tab):
+    expect(page.locator("#tabs a[aria-current=true]")).to_contain_text(tab)
+
+
 @then(names('the heading says "{text}"'))
 def heading(page, text):
     expect(page.locator("#work h2").first).to_have_text(text)
@@ -360,6 +414,22 @@ def claude_asked(page, world, n):
     page.wait_for_timeout(300)
     expect(page.locator("#send")).to_be_enabled()
     assert len(world.claude.asked) == n, world.claude.asked
+
+
+@given(names('the Claude desktop app says the editor is "{state}", and installing answers "{answer}"'))
+def install_states(world, state, answer):
+    world.install = {"state": state, "request": answer}
+
+
+@given("the Claude desktop app can open the installed editor")
+def can_open(world):
+    world.install["open"] = True
+
+
+@then(names('the page asked to "{calls}"'))
+def install_asked(page, calls):
+    expect(page.locator("#status")).not_to_be_empty()
+    assert page.evaluate("window.__install") == listed(calls)
 
 
 @then(names('the status says "{text}"'))
@@ -500,3 +570,82 @@ def share_count(page, n):
 @then(names('the video "{key}" has "{field}" "{value}"'))
 def video_has(page, key, field, value):
     assert eventually(lambda: str(video(page, key).get(field)) == value), video(page, key)
+
+
+@then(names('Claude was asked "{text}"'))
+def claude_asked_about(world, text):
+    assert eventually(lambda: any(text in m for m in world.claude.asked)), world.claude.asked
+
+
+@then(names('the review page opened for "{path}"'))
+def review_opened(world, path):
+    assert eventually(lambda: world.reviews == [path]), world.reviews
+
+
+@then(names("the Drive folder form is {shown}"))
+def drive_form(page, shown):
+    form = page.locator("section.drive form")
+    expect(form).to_be_visible() if shown == "shown" else expect(form).to_be_hidden()
+
+
+@when(names('they open the project card "{name}"'))
+def open_card(page, name):
+    page.locator("a.card", has_text=name).click()
+
+
+@when(names('they open "{name}" in the project list'))
+def open_listed(page, name):
+    page.locator("#nav a", has_text=name).click()
+
+
+@when(names('they open "{name}" by its title'))
+def open_title(page, name):
+    page.locator("section.pick h2 a", has_text=name).click()
+
+
+@then(names('the Edits page shows the projects "{names}"'))
+def edits_projects(page, names):
+    expect(page.locator("section.pick h2 a")).to_have_text(listed(names))
+
+
+@then(names('the page does not show "{text}"'))
+def page_hides(page, text):
+    expect(page.locator("#work")).not_to_contain_text(text)
+
+
+@then(names('"{name}" plays in place'))
+def plays(page, name):
+    expect(page.locator("#work figure", has_text=name).locator("video[src^='blob:']")).to_have_count(1)
+
+
+@when(names('they type "{first}", Shift+Enter and "{second}" in the message box'))
+def two_lines(page, first, second):
+    page.locator("#text").press_sequentially(first)
+    page.locator("#text").press("Shift+Enter")
+    page.locator("#text").press_sequentially(second)
+
+
+@then(names('the message box holds the lines "{first}" and "{second}"'))
+def message_lines(page, first, second):
+    expect(page.locator("#text")).to_have_value(f"{first}\n{second}")
+
+
+@when(names('they open the card "{title}" with the keyboard'))
+def card_keyboard(page, title):
+    card(page, title).focus()
+    page.keyboard.press("Enter")
+
+
+@then(names('the dialog for "{title}" is open'))
+def dialog_open(page, title):
+    expect(page.locator("dialog[open] h2")).to_have_text(title)
+
+
+@when("they cancel the dialog")
+def cancel_dialog(page):
+    page.locator("dialog").get_by_role("button", name="Cancel").click()
+
+
+@then("no dialog is open")
+def no_dialog(page):
+    expect(page.locator("dialog")).to_have_count(0)
