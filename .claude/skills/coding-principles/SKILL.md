@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: How code in this repo is written and changed. Karpathy's LLM-coding guidelines plus Ousterhout's "A Philosophy of Software Design", applied to touro-shorts. Use before any code change.
+description: How code in this repo is written and changed. Karpathy's LLM-coding guidelines plus Ousterhout's "A Philosophy of Software Design", applied to touro-shorts. Use before any change to src/ or tests/; edits and docs follow their own skills.
 ---
 
 # Coding principles
