@@ -19,12 +19,6 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 ## Log
 
-### 2026-12-19: one product, the Shorts manager as home (bkavlak)
-
-**Feedback:** "this short manager is going to be our data management … push them into gold"
-
-**Decision:** studio and manager merge into one app with stage tabs (PRODUCT.md); friends see only gold.
-
 ### 2026-12-19: silver is cut segments, gold every version, jobs are history (bkavlak)
 
 **Feedback:** "civil layer is going to be clipped, annotated pieces … gold layer … different versions"
@@ -43,3 +37,9 @@ sc-capoeira.de: pills for buttons and tabs, 16px cards, 18px media, a white top 
 **Feedback:** "order the projects on the left panel in descending order according to the date"
 
 **Decision:** the page sorts projects by date prefix, newest first; unnamed-2/3 are armada-pulada, pisao-rodado.
+
+### 2026-12-19: gold holds videos and thumbnails, each says which (bkavlak)
+
+**Feedback:** "push alternative thumbnails to gold layer and let people download thumbnail"
+
+**Decision:** a cover can go to gold alone (`share <p> <cover>`) and to Share as its own `kind: thumbnail`.

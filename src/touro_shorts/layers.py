@@ -3,7 +3,7 @@
     bronze/inbox/       new clips dropped from a phone, which `collect` brings into the inbox
     bronze/<project>/   the raw footage as delivered, copied from the project's in/, with delivery.json
     silver/<project>/   the clipped, annotated pieces of that footage and their segments.json (clips.py)
-    gold/<project>/     the results: every version of every edit and its covers, copied from out/
+    gold/<project>/     the results: every version of every edit (a video) and its covers (thumbnails)
 
 The shared folder is where Google Drive for desktop shows it on this computer: $TOURO_DRIVE, else
 the first line of drive.local in the data folder (git-ignored, since the path names the user).
@@ -102,14 +102,21 @@ def push(project, layer):
     print(f"{layer}: {project} ({len(files)} files)")
 
 
-def share(project, render):
-    """Put one render and its newest cover in gold now (the app's Share button), without the rest of out/."""
-    stem = data.path(f"projects/{project}/out/{render}")
+def kind(name):
+    """What a file in gold is: a video, or a thumbnail (a cover to post with one)."""
+    return "video" if Path(name).suffix.lower() in VIDEO else "thumbnail"
+
+
+def share(project, name):
+    """Put one file of out/ in gold now (the app's Share button): a render with its newest cover, or one
+    cover alone, so every alternative thumbnail can be downloaded too."""
+    stem = data.path(f"projects/{project}/out/{name}")
     if not stem.is_file():
-        sys.exit(f"no render {render} in {project}")
+        sys.exit(f"no render or cover {name} in {project}")
     covers = versions.all_versions(stem.with_name(f"{stem.stem.rsplit('-v', 1)[0]}-cover.jpg"))
-    archive.archive([stem, *covers[-1:]], drive("gold", project))
-    print(f"gold: {project} + {', '.join([render, *[c.name for c in covers[-1:]]])}")
+    picked = [stem, *covers[-1:]] if kind(name) == "video" else [stem]
+    archive.archive(picked, drive("gold", project))
+    print(f"gold: {project} + {', '.join(f'{f.name} ({kind(f.name)})' for f in picked)}")
 
 
 def drop(project, name):

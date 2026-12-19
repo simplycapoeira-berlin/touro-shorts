@@ -87,7 +87,7 @@ Feature: Every button and link does what it says
     Given an editor opens the studio
     When they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v2.mp4"
-    Then the status says "gold: 261218-armada + armada-hook-v2.mp4, armada-hook-cover-v1.jpg"
+    Then the status says "gold: 261218-armada + armada-hook-v2.mp4 (video), armada-hook-cover-v1.jpg (thumbnail)"
     And "armada-hook-v2.mp4" is tagged "in gold"
 
   Scenario Outline: In the desktop app a video loads when its Play button is pressed

@@ -39,3 +39,14 @@ Feature: Edits, every version of every edit (gold)
   Scenario: Feedback starts a message about the version
     When they press "Feedback…" on "armada-hook-v2.mp4"
     Then the message box holds "About projects/261218-armada/out/armada-hook-v2.mp4: "
+
+  Scenario: Every version says it is a video, every cover that it is a thumbnail
+    Then "armada-hook-v2.mp4" is marked as a video
+    And "armada-hook-cover-v1.jpg" is marked as a thumbnail
+
+  Scenario: An alternative thumbnail goes to gold alone
+    When they press "Put in gold" on "armada-hook-cover-v1.jpg"
+    Then "armada-hook-cover-v1.jpg" is tagged "in gold"
+    And "armada-hook-v2.mp4" is not tagged "in gold"
+    And the status says "gold: 261218-armada + armada-hook-cover-v1.jpg (thumbnail)"
+    And the gold layer holds "261218-armada/armada-hook-cover-v1.jpg"

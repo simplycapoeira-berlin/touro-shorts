@@ -31,8 +31,8 @@ that ran. A project moves on only when a user says so; each stage fills one laye
    its seconds in the app. The kept segments are cut into silver with `segments.json` (*clipped*).
 3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
-4. **Share.** Users share chosen versions with friends, who download them on a phone; the owner
-   marks them *scheduled* or *published*. **Jobs** lists every step: what, who, when, how it ended.
+4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with
+   friends to download on a phone; the owner marks them *scheduled* or *published*. **Jobs** lists every step.
 
 **Who sees what.** Accounts with the shared Drive (synced, on a computer that runs the engine) see
 and change everything; friends see Share. Everyone sees the same jobs, since they live in the Drive.

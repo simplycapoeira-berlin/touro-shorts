@@ -36,7 +36,7 @@ footage, the same versions and the same history. The app finds that folder by it
 **3 · Edits (gold).** Ask Claude for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
 <img src="docs/readme/edits.jpg" alt="Edits tab with the chat" width="100%">
 
-**4 · Share.** A wall of finished shorts with Download links, for the whole group. Friends see only this, read-only. Mark a video published once it's live.
+**4 · Share.** A wall of finished shorts and their alternative thumbnails, each marked video or thumbnail, with Download links for the whole group. Friends see only this, read-only. Mark a video published once it's live.
 <img src="docs/readme/share.jpg" alt="Share wall" width="100%">
 
 **5 · Jobs.** Every step, by whom, how long, and how it ended, kept in the shared Drive. In light and dark, with the website's pills and soft corners.
@@ -66,7 +66,7 @@ uv run touro-shorts push <p> bronze                          # raw footage to br
 uv run touro-shorts slice <p>                                # cut the kept segments into silver
 uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json # a new version: out/<name>-v<n>.mp4
 uv run touro-shorts thumbnail projects/<p>/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
-uv run touro-shorts share <p> <render>                       # one version and its cover to gold
+uv run touro-shorts share <p> <render or cover>             # a version and its cover, or one thumbnail, to gold
 ```
 
 `peaks`, `sheet`, `segment`, `drop`, `collect`, `jobs`, `clean` and `archive` are listed by `uv run touro-shorts`.

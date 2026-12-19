@@ -36,6 +36,7 @@ figure { margin: 0; }
 figcaption { padding: 8px 2px; font-size: 12px; font-weight: 600; display: grid; gap: 6px; word-break: break-all; }
 figcaption div { display: flex; gap: 4px; flex-wrap: wrap; }
 figcaption .tag { justify-self: start; margin-left: 0; padding: 1px 8px; border-radius: var(--pill); background: var(--yellow); color: var(--ink); font-size: 12px; }
+figcaption .kind { justify-self: start; padding: 1px 8px; border-radius: var(--pill); border: 1px solid currentColor; font-size: 12px; opacity: .7; }
 .empty { padding: 30px 0; color: var(--muted); }
 button.ask, .chips button { font-size: 12px; border: 1px solid #e5e5e5; border-radius: var(--pill); background: var(--card); color: var(--fg); padding: 5px 13px; font-weight: 700; transition: transform .15s, box-shadow .15s, border-color .15s; }
 button.ask:hover, .chips button:hover { border-color: var(--fg); transform: translateY(-1px); }

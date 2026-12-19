@@ -5,7 +5,7 @@
 import { $, el, fileName } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
-import { draw, STAGES } from "./views.js";
+import { draw, kind, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
 
@@ -74,10 +74,11 @@ async function step(name, args, doing) {
   return ok;
 }
 
-// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as ready.
+// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as
+// ready. A cover shared alone joins it as a thumbnail, its own picture as the poster.
 async function promote(p, render) {
   if (!(await step("share", [p.name, render], `Sharing ${render}…`))) return;
-  const cover = p.out.find((f) => fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v")));
+  const cover = p.out.find((f) => (kind(render) === "thumbnail" ? fileName(f) === render : fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v"))));
   await catalog(app, p, render, cover).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
 }
 

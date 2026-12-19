@@ -72,6 +72,11 @@ def test_share_puts_one_render_and_its_newest_cover_in_gold(setup, tmp_path):
         (out / name).write_bytes(name.encode())
     layers.share("armada", "armada-v2.mp4")
     assert layers.gold("armada") == ["armada-cover-v2.jpg", "armada-v2.mp4"]
+    layers.share("armada", "armada-cover-v1.jpg")
+    assert layers.gold("armada") == ["armada-cover-v1.jpg", "armada-cover-v2.jpg", "armada-v2.mp4"], (
+        "an alternative thumbnail alone"
+    )
+    assert [layers.kind(f) for f in layers.gold("armada")] == ["thumbnail", "thumbnail", "video"]
 
 
 def test_collect_brings_new_phone_clips_into_the_inbox_and_keeps_them_in_drive(setup, tmp_path):
