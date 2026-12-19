@@ -22,8 +22,7 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    - Several "stand, show one move, return" clips → `educational`, one step per clip in
      recording order.
    - Clips that fit neither → ask the user.
-   - Check the audio too (`astats`). Silent intros can be cut; speech must not be cut
-     without asking.
+   - Check the audio too (`astats`). Silent intros can be cut; speech only if the user agrees.
 1. **Find when.** `uv run touro-shorts peaks "<clip>"` prints the strongest motion moments.
 2. **Find where.** Peaks say when, not where, and they also fire on turns and steps. Confirm
    every move on a 10–15 fps sheet:
@@ -37,7 +36,7 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    Keep the shape: hook → counted steps → full move (`outro`). Missing counts? Look closer.
 4. **Check it:** `uv run pytest` validates every edit.
 5. **Render:** `uv run touro-shorts render projects/<project>/<file>.json` prints the new version
-   (`data/projects/<project>/out/<name>-v<n>.mp4`), or "unchanged".
+   (`data/projects/<project>/out/<name>-v<n>.mp4`), or "unchanged". Then `touro-shorts push <project> silver`.
 6. **Look at it.** Extract frames at `in`, `hit`, mid-hold and the exit or kick impact (cropped
    to the top 1100 px, stacked with `hstack`). Check:
    - no letter collisions;
@@ -46,5 +45,6 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    Fix and render again before showing the user.
 7. **Send the render** (its version, one line per change). **On feedback:** edit the JSON or a
    `src/touro_shorts/cards.py` constant; a rule change updates STYLE.md + a decision (AGENTS.md).
-8. **Finish only when asked:** `touro-shorts clean`, then `touro-shorts archive` to the user's folder.
-   Delete raw clips in `data/in/` only if the user asks, and only after the archive succeeded.
+8. **Share and finish only when asked:** `touro-shorts promote <project> <file>` puts the picked
+   versions in gold (friends open it from the Shorts manager); `clean`, then `archive`. Delete raw
+   clips only if the user asks, after the archive succeeded. After `sort`: `push <project> bronze`.

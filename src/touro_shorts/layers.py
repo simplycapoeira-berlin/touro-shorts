@@ -4,9 +4,10 @@
     silver/<project>/   every render and alternative, copied from its out/
     gold/<project>/     the videos chosen to share, promoted from silver
 
-$TOURO_DRIVE points to the shared folder as Google Drive for desktop shows it on this computer
-(never committed). The studio fills bronze and silver; only `promote` writes gold, and gold is what
-friends open from the Shorts manager. Copies are archive copies: sha256-verified, never
+The shared folder is where Google Drive for desktop shows it on this computer: $TOURO_DRIVE, else
+the first line of drive.local in the data folder (git-ignored, since the path names the user).
+The studio fills bronze and silver; only `promote` writes gold, and gold is what friends open from
+the Shorts manager. Copies are archive copies: sha256-verified, never
 overwritten, never deleted (archive.py).
 """
 
@@ -19,11 +20,26 @@ from . import archive, data
 FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio fills, and the project folder each copies
 
 
+def root():
+    """The shared Drive folder, or None when this computer has none (or Drive isn't running)."""
+    local = data.path("drive.local")
+    setting = os.environ.get("TOURO_DRIVE") or (local.read_text().strip() if local.is_file() else "")
+    folder = Path(os.path.expanduser(setting))
+    return folder if setting and folder.is_dir() else None
+
+
 def drive(layer, project):
-    root = Path(os.path.expanduser(os.environ.get("TOURO_DRIVE", "")))
-    if not os.environ.get("TOURO_DRIVE") or not root.is_dir():
-        sys.exit(f"set TOURO_DRIVE to the shared Drive folder on this computer (now: {root or 'unset'})")
-    return root / layer / project
+    folder = root()
+    if folder is None:
+        sys.exit("no shared Drive folder: put its path in data/drive.local (or $TOURO_DRIVE); is Drive running?")
+    return folder / layer / project
+
+
+def gold(project):
+    """The project's files friends can already see; none when there is no Drive here."""
+    folder = root()
+    found = folder / "gold" / project if folder else None
+    return sorted(f.name for f in found.glob("*") if f.is_file() and f.suffix != ".json") if found else []
 
 
 def push(project, layer):

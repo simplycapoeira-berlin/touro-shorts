@@ -42,3 +42,4 @@ to download these through Artifact … without complicating with Google Cloud sy
 
 **Decision:** the layers are folders in a shared Drive, filled through Drive for desktop; the
 artifact links each video to its gold folder. Buckets, function and Terraform removed.
+The studio shows what is in gold and offers "Share in gold"; its brief and the skill push and promote.
