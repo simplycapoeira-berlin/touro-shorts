@@ -49,7 +49,7 @@ def world(browser, tmp_path, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))  # nothing of this computer's own folders is seen
     (tmp_path / "home").mkdir()
     return SimpleNamespace(
-        root=tmp_path, env=monkeypatch, claude=Claude(), videos=[], cache=tmp_path_factory.getbasetemp()
+        root=tmp_path, env=monkeypatch, claude=Claude(), videos=[], install=None, cache=tmp_path_factory.getbasetemp()
     )
 
 
@@ -133,8 +133,8 @@ def share_list(world, datatable):
 
 
 def open_app(page: Page, url, world, desktop=None):
-    if desktop is not None or world.videos:
-        seed = {"videos": world.videos, "desktop": desktop is not None}
+    if desktop is not None or world.videos or world.install:
+        seed = {"videos": world.videos, "desktop": desktop is not None, "install": world.install}
         page.add_init_script(f"window.__seed = {json.dumps(seed)};\n{FAKE_CLAUDE}")
     page.goto(url)
 
@@ -360,6 +360,22 @@ def claude_asked(page, world, n):
     page.wait_for_timeout(300)
     expect(page.locator("#send")).to_be_enabled()
     assert len(world.claude.asked) == n, world.claude.asked
+
+
+@given(names('the Claude desktop app says the editor is "{state}", and installing answers "{answer}"'))
+def install_states(world, state, answer):
+    world.install = {"state": state, "request": answer}
+
+
+@given("the Claude desktop app can open the installed editor")
+def can_open(world):
+    world.install["open"] = True
+
+
+@then(names('the page asked to "{calls}"'))
+def install_asked(page, calls):
+    expect(page.locator("#status")).not_to_be_empty()
+    assert page.evaluate("window.__install") == listed(calls)
 
 
 @then(names('the status says "{text}"'))

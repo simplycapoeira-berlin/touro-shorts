@@ -15,6 +15,31 @@ Feature: Share, the friends' wall (gold)
     And the wall shows "queixada fail, armada hook, au steps"
     And no card has a "Mark published" button
 
+  Scenario Outline: "Edit on this computer" always answers, also when the app is installed already
+    Given the Claude desktop app says the editor is "<state>", and installing answers "<answer>"
+    When a friend opens the shared link
+    And they press "Edit on this computer"
+    Then the page asked to "request"
+    And the status says "<says>"
+
+    Examples:
+      | state     | answer    | says                                                                                   |
+      | available | installed | The editor app is installed: open Touro Shorts from your Applications or the Dock.     |
+      | available | failed    | The install didn't work: try Install as app in this page's menu in the Claude desktop app. |
+      | available | cancelled | Edit on this computer                                                                  |
+
+  Scenario: An installed editor opens from the button when the desktop app can open it
+    Given the Claude desktop app says the editor is "installed", and installing answers "installed"
+    And the Claude desktop app can open the installed editor
+    When a friend opens the shared link
+    And they press "Open the editor app"
+    Then the page asked to "open"
+
+  Scenario: An installed editor the desktop app can't open says where to find it
+    Given the Claude desktop app says the editor is "installed", and installing answers "installed"
+    When a friend opens the shared link
+    Then the status says "The editor app is installed: open Touro Shorts from your Applications or the Dock."
+
   Scenario Outline: The filter chips count and filter by status
     When a friend opens the shared link
     And they filter by "<chip>"

@@ -108,10 +108,25 @@ async function friend(desktop) {
   route();
   services();
   draw(app);
-  if (["available", "installed"].includes(await desktop?.install.state())) {
-    const open = desktop.install.open;
-    $("#status").replaceChildren(el("button", { className: "ask", type: "button", textContent: open ? "Open the editor app" : "Edit on this computer", onclick: () => desktop.install[open ? "open" : "request"]() }));
-  }
+  if (desktop) offer(desktop, await desktop.install.state().catch(() => "unavailable"));
+}
+
+// The editor lives in the installed app: install it, or open it once installed. Every answer shows,
+// since installing an app that is already there opens nothing, and older desktop apps have no open().
+// In a browser (unavailable) friends see no button: the editor isn't for them.
+const SAID = {
+  installed: "The editor app is installed: open Touro Shorts from your Applications or the Dock.",
+  failed: "The install didn't work: try Install as app in this page's menu in the Claude desktop app.",
+};
+function offer(desktop, state) {
+  const open = state === "installed" && desktop.install.open;
+  if (state === "opened" || state === "cancelled") return;  // the button stays for another try
+  if (!open && state !== "available") return void (state in SAID && ($("#status").textContent = SAID[state]));
+  const act = async () => {
+    const answer = await desktop.install[open ? "open" : "request"]().catch((error) => (error.message.startsWith("EPERM") ? "cancelled" : "failed"));
+    offer(desktop, answer);
+  };
+  $("#status").replaceChildren(el("button", { className: "ask", type: "button", textContent: open ? "Open the editor app" : "Edit on this computer", onclick: act }));
 }
 
 // In the desktop app: find the repo by itself, and ask only when it isn't in the home folder.
