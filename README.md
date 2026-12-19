@@ -5,12 +5,7 @@
   Drop in a shoot, talk to Claude, get brand-perfect shorts, and share them with the whole group.
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/format-1080×1920%20·%2012–20s-111111?style=for-the-badge" alt="format">
-  <img src="https://img.shields.io/badge/layers-bronze%20·%20silver%20·%20gold-F7E018?style=for-the-badge&labelColor=111111" alt="layers">
-  <img src="https://img.shields.io/badge/edits%20with-Claude-F7E018?style=for-the-badge&labelColor=111111" alt="Claude">
-  <img src="https://img.shields.io/badge/python-3.13%20·%20uv-F7E018?style=for-the-badge&labelColor=111111" alt="python">
-</p>
+<p align="center"><img src="https://img.shields.io/badge/format-1080×1920%20·%2012–20s-111111?style=for-the-badge" alt="format"> <img src="https://img.shields.io/badge/layers-bronze%20·%20silver%20·%20gold-F7E018?style=for-the-badge&labelColor=111111" alt="layers"> <img src="https://img.shields.io/badge/edits%20with-Claude-F7E018?style=for-the-badge&labelColor=111111" alt="Claude"> <img src="https://img.shields.io/badge/python-3.13%20·%20uv-F7E018?style=for-the-badge&labelColor=111111" alt="python"></p>
 
 <p align="center"><a href="https://www.youtube.com/@Tourocapoeira">TOURO on YouTube</a> · <a href="https://sc-capoeira.de/">sc-capoeira.de</a> ·
   <a href="PRODUCT.md">Product</a> · <a href="STYLE.md">Style spec</a> · <a href="AGENTS.md">Contributing</a></p>
@@ -32,13 +27,20 @@ footage, the same versions and the same history. The app finds that folder by it
 
 <p align="center"><img src="docs/readme/layers.jpg" alt="Bronze raw footage, silver clips, gold edits" width="100%"></p>
 
-| | |
-|---|---|
-| <img src="docs/readme/ingest.jpg" alt="Ingest tab"> | **1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. Claude looks at every clip, groups them into one project per move, and asks before it moves anything. |
-| <img src="docs/readme/clips.jpg" alt="Clips tab in dark mode"> | **2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again. |
-| <img src="docs/readme/edits.jpg" alt="Edits tab with the chat"> | **3 · Edits (gold).** Ask Claude for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest. |
-| <img src="docs/readme/share.jpg" alt="Share wall"> | **4 · Share.** A wall of finished shorts with Download links, for the whole group. Friends see only this, read-only. Mark a video published once it's live. |
-| <img src="docs/readme/jobs.jpg" alt="Jobs history"> | **5 · Jobs.** Every step, by whom, how long, and how it ended, kept in the shared Drive. In light and dark, with the website's pills and soft corners. |
+**1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. Claude looks at every clip, groups them into one project per move, and asks before it moves anything.
+<img src="docs/readme/ingest.jpg" alt="Ingest tab" width="100%">
+
+**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again.
+<img src="docs/readme/clips.jpg" alt="Clips tab in dark mode" width="100%">
+
+**3 · Edits (gold).** Ask Claude for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
+<img src="docs/readme/edits.jpg" alt="Edits tab with the chat" width="100%">
+
+**4 · Share.** A wall of finished shorts with Download links, for the whole group. Friends see only this, read-only. Mark a video published once it's live.
+<img src="docs/readme/share.jpg" alt="Share wall" width="100%">
+
+**5 · Jobs.** Every step, by whom, how long, and how it ended, kept in the shared Drive. In light and dark, with the website's pills and soft corners.
+<img src="docs/readme/jobs.jpg" alt="Jobs history" width="100%">
 
 ## Quick start
 
