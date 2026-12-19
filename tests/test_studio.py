@@ -66,7 +66,7 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         assert Path("in/IMG_1.MOV").read_bytes() == b"clip" and not Path("in/IMG_2.MOV").exists()
         state = json.load(urllib.request.urlopen(url + "/state"))
         assert state["inbox"] == ["in/IMG_1.MOV"] and state["projects"][0]["out"] == ["projects/armada/out/a-v1.mp4"]
-        assert state["projects"][0]["stage"] == "editing" and state["phone"] == []
+        assert state["projects"][0]["stage"] == "edited" and state["phone"] == []
         render = url + "/file/projects%2Farmada%2Fout%2Fa-v1.mp4"
         ranged = urllib.request.Request(render, headers={"Range": "bytes=2-4"})
         assert urllib.request.urlopen(ranged).read() == b"234"
@@ -91,7 +91,7 @@ def post(url, path, body):
         return error.code, error.read().decode()
 
 
-def test_promote_from_the_page_puts_a_render_in_gold(tmp_path, monkeypatch):
+def test_the_page_shares_and_removes_versions_and_logs_each_step(tmp_path, monkeypatch):
     monkeypatch.setenv("TOURO_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "drive"))
     (tmp_path / "drive").mkdir()
@@ -102,11 +102,15 @@ def test_promote_from_the_page_puts_a_render_in_gold(tmp_path, monkeypatch):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
     try:
-        assert post(url, "/share", {"project": "armada", "render": "../in/x.mp4"})[0] == 404
-        assert post(url, "/share", {"project": "armada", "render": "a-v1.mp4"})[0] == 200
+        assert post(url, "/step", {"name": "share", "args": ["armada", "../in/x.mp4"]})[0] == 404
+        assert post(url, "/step", {"name": "rm", "args": ["armada"]})[0] == 404, "only the app's own steps run"
+        assert post(url, "/step", {"name": "share", "args": ["armada", "a-v1.mp4"]})[0] == 200
         assert studio.state()["projects"][0]["stage"] == "ready"
+        assert studio.state()["jobs"][0]["job"] == "share", "every step is in the platform's history"
+        assert post(url, "/step", {"name": "drop", "args": ["armada", "a-v1.mp4"]})[0] == 200
+        assert studio.state()["projects"][0]["gold"] == [] and not (out / "a-v1.mp4").exists()
         monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "unmounted"))
-        status, why = post(url, "/collect", {})
+        status, why = post(url, "/step", {"name": "collect", "args": []})
         assert status == 409 and "Drive" in why, "a stopped step says why instead of failing silently"
     finally:
         server.shutdown()

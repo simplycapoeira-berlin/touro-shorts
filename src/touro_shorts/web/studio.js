@@ -9,13 +9,14 @@ import { draw, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
 
-const app = { page: "ingest", project: "", friend: false, data: { inbox: [], phone: [], shoots: [], projects: [] } };
+const app = { page: "ingest", project: "", friend: false, data: { inbox: [], phone: [], shoots: [], projects: [], jobs: [] } };
 
-// The page lives in the URL (#ingest, #work, #work-<project>, #pick, #share), so back and forward work.
-// Plain names only: a claude.ai artifact passes no "/" in its hash, and project folders are slugs.
+// The page lives in the URL (#ingest, #clips-<project>, #edits-<project>, #share, #jobs), so back and
+// forward work. Plain names only: a claude.ai artifact passes no "/" in its hash; project folders are slugs.
 function route() {
-  const hash = location.hash.slice(1), project = hash.startsWith("work-") ? hash.slice(5) : "";
-  const page = app.friend ? "share" : project ? "work" : STAGES.find(([p]) => p === hash)?.[0] || "ingest";
+  const hash = location.hash.slice(1), [stage] = hash.match(/^(clips|edits)(?=-)/) || [""];
+  const project = stage ? hash.slice(stage.length + 1) : "";
+  const page = app.friend ? "share" : stage || STAGES.find(([p]) => p === hash)?.[0] || "ingest";
   Object.assign(app, { page, project });
   document.body.classList.toggle("friend", app.friend);
 }
@@ -51,9 +52,9 @@ async function step(name, args, doing) {
   return ok;
 }
 
-// Promote: the render and its newest cover go to gold, and the video joins the Share list as ready.
+// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as ready.
 async function promote(p, render) {
-  if (!(await step("share", [p.name, render], `Promoting ${render} to gold…`))) return;
+  if (!(await step("share", [p.name, render], `Sharing ${render}…`))) return;
   const cover = p.out.find((f) => fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v")));
   await catalog(app, p, render, cover).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
 }

@@ -20,9 +20,8 @@ export async function upload(file) {
 
 export const review = (shoot) => fetch("/review", { method: "POST", headers: JSON_BODY, body: JSON.stringify({ shoot }) });
 
-// A pipeline step the page starts itself: share (Promote) or collect. The server says why one stopped.
+// A step the page starts itself (share, drop, push, slice, segment, collect); the server says why one stopped.
 export async function step(name, args) {
-  const body = name === "share" ? { project: args[0], render: args[1] } : {};
-  const res = await fetch("/" + name, { method: "POST", headers: JSON_BODY, body: JSON.stringify(body) });
+  const res = await fetch("/step", { method: "POST", headers: JSON_BODY, body: JSON.stringify({ name, args: args.map(String) }) });
   return { ok: res.ok, text: await res.text() };
 }

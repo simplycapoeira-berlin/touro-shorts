@@ -1,15 +1,16 @@
-// What the app shows in Ingest, Work and Pick: footage, projects, versions, and suggested asks (Share is share.js).
+// What the app shows in Ingest, Clips, Edits and Jobs: footage, segments, versions, history, and suggested
+// asks (Share is share.js).
 // `app` is the studio's state and actions (studio.js); these functions only draw it.
 import { $, el, fileName } from "./dom.js";
 
 const isImage = (path) => /\.(jpe?g|png)$/i.test(path);
 
 // A render, clip or cover. Where every video costs memory (the desktop app), it loads on a click.
-export function player(backend, path) {
+export function player(backend, path, at = null) {
   const box = el("div", { className: "media" });
   const show = async (autoplay) => {
-    const src = await backend.media(path);
-    if (!src) return box.replaceChildren(el("p", { className: "empty", textContent: "Too large to play here." }));
+    const url = await backend.media(path), src = url + (at === null ? "" : `#t=${at}`);
+    if (!url) return box.replaceChildren(el("p", { className: "empty", textContent: "Too large to play here." }));
     box.replaceChildren(isImage(path)
       ? el("img", { src, alt: fileName(path) })
       : el("video", { src, controls: true, preload: "metadata", playsInline: true, autoplay }));
@@ -28,8 +29,8 @@ function tile(app, path, asks, note = "") {
 
 const grid = (tiles, empty) => (tiles.length ? el("div", { className: "grid" }, ...tiles) : el("p", { className: "empty", textContent: empty }));
 
-// The four stages, one per layer (PRODUCT.md). A friend's view of the shared app has only Share.
-export const STAGES = [["ingest", "Ingest", "bronze"], ["work", "Work", "silver"], ["pick", "Pick", "into gold"], ["share", "Share", "gold"]];
+// The stages, one per layer (PRODUCT.md), then the history. A friend's view of the shared app has only Share.
+export const STAGES = [["ingest", "Ingest", "bronze"], ["clips", "Clips", "silver"], ["edits", "Edits", "gold"], ["share", "Share", "friends"], ["jobs", "Jobs", "history"]];
 
 function tabs(app) {
   const tab = ([page, label, layer], i) => el("a", { href: "#" + page, "aria-current": String(app.page === page) }, `${i + 1} · ${label}`, el("small", { textContent: layer }));
@@ -40,8 +41,8 @@ function tabs(app) {
 const renders = (p) => p.out.filter((f) => !isImage(f));
 
 function nav(app) {
-  const item = (p) => el("a", { href: "#work-" + p.name, "aria-current": String(app.project === p.name) }, p.name, el("small", { className: "stage " + p.stage, textContent: p.stage }));
-  $("#nav").replaceChildren(el("a", { href: "#work", "aria-current": String(!app.project) }, "All projects"), el("h2", { textContent: "Projects" }), ...app.data.projects.map(item));
+  const item = (p) => el("a", { href: `#${app.page}-${p.name}`, "aria-current": String(app.project === p.name) }, p.name, el("small", { className: "stage " + p.stage, textContent: p.stage }));
+  $("#nav").replaceChildren(el("a", { href: "#" + app.page, "aria-current": String(!app.project) }, "All projects"), el("h2", { textContent: "Projects" }), ...app.data.projects.map(item));
 }
 
 // What the Projectify button asks: Claude groups the inbox by the video each clip serves, then waits.
@@ -75,54 +76,103 @@ function ingest(app) {
 function overview(app) {
   const card = (p) => {
     const cover = p.out.find(isImage);
-    return el("a", { className: "card", href: "#work-" + p.name },
+    return el("a", { className: "card", href: "#clips-" + p.name },
       cover ? player(app.backend, cover) : el("div", { className: "media" }, el("p", { className: "empty", textContent: "no cover yet" })),
       el("span", { className: "sticker " + p.stage, textContent: p.stage }),
-      el("strong", { textContent: p.name }), el("small", { textContent: `${p.clips.length} clip(s) · ${renders(p).length} version(s)` }));
+      el("strong", { textContent: p.name }), el("small", { textContent: `${p.clips.length} clip(s) · ${p.silver.length} piece(s) · ${renders(p).length} version(s)` }));
   };
   $("#work").replaceChildren(el("h2", { textContent: `${app.data.projects.length} project(s)` }), grid(app.data.projects.map(card), "No projects yet: projectify the inbox first."));
   return [["Where are we?", "Give me a one-line status of every project: what is rendered, what is missing, what is next."]];
 }
 
 const shared = (p, f) => p.gold.includes(fileName(f));
+const button = (label, onclick, className = "ask") => el("button", { className, type: "button", textContent: label, onclick });
 
-// One project's Work: its raw clips (bronze) to pick parts from, then its versions (silver).
+// A button that acts on the second press: removing a version can't be undone.
+function twice(label, act) {
+  const b = button(label, () => {
+    if (b.dataset.armed) return act();
+    Object.assign(b, { textContent: "Press again to remove" }).dataset.armed = "1";
+    setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 3000);
+  });
+  return b;
+}
+
+// One segment of silver: the bronze clip from its start, its label, and its seconds to change.
+function segment(app, s) {
+  const num = (v) => el("input", { type: "number", step: "0.1", min: "0", value: String(v), "aria-label": "seconds" });
+  const start = num(s.start), end = num(s.end);
+  const verdict = el("select", { "aria-label": "verdict" }, ...["keep", "reject"].map((v) => el("option", { value: v, textContent: v, selected: s.verdict === v })));
+  const save = button("Save", () => app.step("segment", [s.shoot, s.index, start.value, end.value, verdict.value], `Saving ${s.piece} and cutting silver…`));
+  const what = [s.label, s.move, s.note].filter(Boolean).join(" · ");
+  return el("figure", { className: "segment " + (s.verdict || "new") }, player(app.backend, s.src, s.start),
+    el("figcaption", {}, el("strong", { textContent: what || fileName(s.src) }), el("small", { textContent: `${fileName(s.src)} · shoot ${s.shoot}` }),
+      el("div", { className: "secs" }, start, "→", end, "s", verdict, save)));
+}
+
+// One project's Clips: its segments (silver) to keep, reject and trim to the tenth of a second, and its raw footage (bronze).
 function project(app, p) {
-  const covers = p.out.filter(isImage);
-  const clip = (c) => [["Use part…", () => app.draft(`From ${c}, use `)], ["Not this one", () => app.send(`Don't use ${c} in ${p.name}: say what is wrong with it, and remember why.`)]];
-  const asks = (f) => [
-    ["Feedback…", () => app.draft(`About ${f}: `)],
-    ["Keep this one", () => app.send(`Keep ${f} and delete the other versions of that edit. Tell me which files that deletes before you do it.`)],
-  ];
+  const ask = (c) => [["Annotate this", () => app.send(`Annotate ${c} for ${p.name}: propose its segments, label them from frames, and tag them with the project.`)]];
   $("#work").replaceChildren(
-    el("h2", { textContent: `${p.name}: ${renders(p).length} version(s), newest first` }),
-    grid(renders(p).map((f) => tile(app, f, asks(f), shared(p, f) ? "in gold" : "")), "No versions yet: tell Claude what to make."),
-    ...(covers.length ? [el("h2", { textContent: "Covers" }), grid(covers.map((c) => tile(app, c, [])), "")] : []),
-    el("h2", { textContent: `Raw clips (bronze): ${p.clips.length}` }),
-    grid(p.clips.map((c) => tile(app, c, clip(c))), "No raw clips here."),
+    el("div", { className: "row head" }, el("h2", { textContent: `${p.name}: ${p.segments.length} segment(s), ${p.silver.length} cut in silver` }),
+      button("Copy raw footage to bronze", () => app.step("push", [p.name, "bronze"], "Copying raw footage to bronze…")),
+      button("Cut silver", () => app.step("slice", [p.name], "Cutting the kept segments into silver…"))),
+    grid(p.segments.map((s) => segment(app, s)), "No segments yet: ask Claude to annotate the clips below."),
+    el("h2", { textContent: `Raw footage (bronze): ${p.clips.length}` }),
+    grid(p.clips.map((c) => tile(app, c, ask(c))), "No raw clips here."),
   );
   return [
-    ["Render next version", `Render the next version of ${p.name} and check its frames.`],
-    ["Make a cover", `Make the Instagram cover for ${p.name}.`],
-    ["What's wrong with it?", `Watch the latest ${p.name} render frame by frame and tell me any mistakes.`],
+    ["Annotate the clips", `Annotate the raw clips of ${p.name}, label every segment from frames and tag it with the project; then I'll check them here.`],
+    ["Make the videos", `From the kept segments of ${p.name}, make its steps, hook and fail videos and check their frames.`],
   ];
 }
 
-// Pick: every project's versions side by side; Promote is the only way into gold.
-function pick(app) {
-  const ready = app.data.projects.filter((p) => renders(p).length);
-  const promote = (p, f) => (shared(p, f) ? [] : [["Promote to gold", () => app.promote(p, fileName(f))]]);
-  const row = (p) => el("section", { className: "pick" },
-    el("h2", {}, el("a", { href: "#work-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage })),
-    el("div", { className: "strip" }, ...renders(p).map((f) => tile(app, f, promote(p, f), shared(p, f) ? "in gold" : ""))));
+// Edits (gold): every version of a project's edits, newest first, to share, give feedback on or remove.
+function edits(app, p) {
+  const acts = (f) => [
+    ...(shared(p, f) ? [] : [button("Put in gold", () => app.step("share", [p.name, fileName(f)], `Copying ${fileName(f)} to gold…`))]),
+    button("Share with friends", () => app.promote(p, fileName(f))),
+    button("Feedback…", () => app.draft(`About ${f}: `)),
+    twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
+  ];
+  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), ...(shared(p, f) ? [el("strong", { className: "tag", textContent: "in gold" })] : []), el("div", {}, ...acts(f))));
+  const covers = p.out.filter(isImage);
+  return el("section", { className: "pick" },
+    el("h2", {}, el("a", { href: "#edits-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage }),
+      button("Copy every version to gold", () => app.step("push", [p.name, "gold"], `Copying ${p.name}'s versions to gold…`))),
+    el("div", { className: "strip" }, ...renders(p).map(card), ...covers.map((c) => el("figure", {}, player(app.backend, c),
+      el("figcaption", {}, fileName(c), el("div", {}, twice("Remove", () => app.step("drop", [p.name, fileName(c)], `Removing ${fileName(c)}…`))))))));
+}
+
+function gold(app, p) {
+  const shown = p ? [p] : app.data.projects.filter((x) => renders(x).length);
   $("#work").replaceChildren(
     el("section", { className: "hero" },
-      el("p", { className: "kick", textContent: "3 · Pick · into gold" }),
-      el("h2", { textContent: "Promote the good ones" }),
-      el("p", { textContent: "Compare each project's versions. Promote copies the video and its newest cover to gold, where friends download it from Share. Every other version stays in silver." })),
-    ...(ready.length ? ready.map(row) : [el("p", { className: "empty", textContent: "No versions yet: make one in Work." })]),
+      el("p", { className: "kick", textContent: "3 · Edits · gold" }),
+      el("h2", { textContent: "every version of every edit" }),
+      el("p", { textContent: "Tell Claude what to make; each render is a new version here. Share the good ones with friends, remove the ones you don't need." })),
+    ...(shown.length ? shown.map((x) => edits(app, x)) : [el("p", { className: "empty", textContent: "No versions yet: tell Claude what to make." })]),
   );
-  return [["Which should I pick?", "For each project with more than one version, tell me which version you would promote and why, in one line each."]];
+  const name = p ? p.name : "each project";
+  return [
+    ["Render next version", `Render the next version of ${name} and check its frames.`],
+    ["Make a cover", `Make the Instagram cover for ${name}.`],
+    ["Which is best?", `For ${name}, tell me which version is best and why, in one line each.`],
+  ];
+}
+
+// Jobs: the platform's history, from the shared Drive, so every account sees what ran and how it ended.
+function history(app) {
+  const row = (j) => el("tr", { className: j.status },
+    ...[j.started?.replace("T", " "), j.job, (j.args || []).join(" "), j.who, j.status, `${j.seconds}s`, j.output].map((t) => el("td", { textContent: String(t ?? "") })));
+  $("#work").replaceChildren(
+    el("section", { className: "hero" }, el("p", { className: "kick", textContent: "Jobs · history" }), el("h2", { textContent: "what ran, and how it ended" }),
+      el("p", { textContent: "Every step from the app or from Claude: copying to bronze, cutting silver, renders, shares and removals. It lives in the shared Drive, so everyone sees the same list." })),
+    app.data.jobs?.length
+      ? el("div", { className: "scroll" }, el("table", { className: "jobs" }, el("tr", {}, ...["When", "Job", "For", "Who", "Status", "Took", "Output"].map((t) => el("th", { textContent: t }))), ...app.data.jobs.map(row)))
+      : el("p", { className: "empty", textContent: "No jobs yet." }),
+  );
+  return [["What happened?", "Summarise the last jobs in the history: what was done, what failed and why."]];
 }
 
 export function draw(app) {
@@ -130,6 +180,7 @@ export function draw(app) {
   if (app.page === "share") return app.shareView();
   nav(app);
   const p = app.data.projects.find((x) => x.name === app.project);
-  const suggestions = app.page === "ingest" ? ingest(app) : app.page === "pick" ? pick(app) : p ? project(app, p) : overview(app);
+  const pages = { ingest: () => ingest(app), edits: () => gold(app, p), jobs: () => history(app), clips: () => (p ? project(app, p) : overview(app)) };
+  const suggestions = pages[app.page]();
   $("#chips").replaceChildren(...suggestions.map(([label, text]) => el("button", { type: "button", textContent: label, onclick: () => app.send(text) })));
 }

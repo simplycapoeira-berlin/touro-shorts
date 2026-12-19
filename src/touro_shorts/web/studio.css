@@ -1,4 +1,4 @@
-/* The app: the stage tabs on top, the project list left of Work, the chat on the right (not on Share).
+/* The app: the stage tabs on top (Ingest, Clips, Edits, Share, Jobs), the project list left of Work, the chat on the right (not on Share).
    Light and dark like the Shorts manager: Auto follows the system, the switch is saved as sc-theme. */
 :root { --bg: #f6f5f1; --fg: #111; --card: #fff; --line: #e3e0d7; --muted: #66635c; --soft: #ebe8df; color-scheme: light; }
 :root[data-sc="dark"], :root[data-theme="dark"]:not([data-sc="light"]) { --bg: #111; --fg: #f4f3ef; --card: #1c1c1b; --line: #2f2e2b; --muted: #a9a69e; --soft: #262624; color-scheme: dark; }
@@ -15,9 +15,9 @@ header img { width: 34px; height: 34px; border-radius: 50%; background: #fff; }
 .theme { display: flex; border: 2px solid #fff; }
 .theme button { background: none; border: 0; color: #fff; font-weight: 700; font-size: 12px; padding: 4px 9px; }
 .theme button[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
-body[data-page="ingest"], body[data-page="pick"] { grid-template-columns: minmax(0, 1fr) 400px; }
+body[data-page="ingest"], body[data-page="jobs"] { grid-template-columns: minmax(0, 1fr) 400px; }
 body[data-page="share"] { grid-template-columns: minmax(0, 1fr); }
-body[data-page="ingest"] #nav, body[data-page="pick"] #nav, body[data-page="share"] #nav, body[data-page="share"] aside { display: none; }
+body[data-page="ingest"] #nav, body[data-page="jobs"] #nav, body[data-page="share"] #nav, body[data-page="share"] aside { display: none; }
 #nav, #work, aside { overflow: auto; min-height: 0; }
 #nav { border-right: 1px solid var(--line); padding: 14px 10px; }
 #nav h2, #work h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 14px 8px 6px; }
@@ -80,3 +80,16 @@ body.friend #drop { display: none; }
 #setup input { border: 2px solid var(--line); background: var(--card); color: var(--fg); padding: 8px; }
 #setup button { justify-self: start; border: 0; padding: 8px 14px; background: var(--yellow); color: var(--ink); font-weight: 800; }
 @media (max-width: 900px) { body { height: auto; grid-template: auto auto auto / 1fr !important; } #nav, aside { border: 0; } #log { max-height: 60vh; } }
+.row.head { align-items: center; margin-bottom: 10px; }
+.row.head h2 { margin: 0 auto 0 0 !important; }
+.segment.reject { opacity: .55; }
+.segment figcaption small { color: var(--muted); }
+.secs { align-items: center; }
+.secs input { width: 62px; border: 2px solid var(--line); background: var(--bg); color: var(--fg); padding: 3px 4px; }
+.secs select { border: 2px solid var(--line); background: var(--bg); color: var(--fg); }
+.pick h2 .ask { margin-left: auto; text-transform: none; letter-spacing: 0; }
+.scroll { overflow-x: auto; }
+table.jobs { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--card); }
+table.jobs th, table.jobs td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.jobs td:last-child { color: var(--muted); max-width: 40ch; overflow-wrap: anywhere; }
+table.jobs tr.failed td:nth-child(5) { color: var(--red); font-weight: 800; }

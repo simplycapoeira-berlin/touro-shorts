@@ -75,8 +75,8 @@ export async function connect(desktop, folder) {
       await desktop.fs.rename(part, dst);
       return { ok: true, text: `in/${file.name}` };
     },
-    step(name, args) {  // share (Promote) or collect: the same commands as the server's buttons
-      return run([name, ...args]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
+    step(name, args) {  // the same commands as the server's buttons, each recorded as a job
+      return run([name, ...args.map(String)]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
     },
     review(shoot) {  // runs until the app closes; it opens its page in the browser
       run(["review", `annotations/${shoot}.json`]).catch(() => {});

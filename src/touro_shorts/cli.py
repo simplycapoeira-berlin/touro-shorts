@@ -5,9 +5,12 @@ Usage:
     touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
-    touro-shorts push <project> bronze|silver  # copy raw clips (in/) or renders (out/) to their Drive layer
-    touro-shorts promote <project> <file>...   # copy chosen renders from silver to gold, to share them
-    touro-shorts share <project> <render>      # Promote in one step: push silver, render + newest cover to gold
+    touro-shorts push <project> bronze|gold    # copy raw clips (in/) to bronze or every version (out/) to gold
+    touro-shorts slice <project>               # cut the kept segments into silver, with segments.json
+    touro-shorts segment <shoot> <i> <start> <end> [keep|reject]  # change one segment, cut silver again
+    touro-shorts share <project> <render>      # one render and its newest cover to gold now
+    touro-shorts drop <project> <file>         # remove one version or cover, in out/ and in gold
+    touro-shorts jobs                          # the platform's history: every step, newest first, as JSON
     touro-shorts collect                       # bring clips dropped in the Drive inbox (bronze/inbox/) into in/
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
     touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
@@ -30,7 +33,21 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import annotations, archive, cards, layers, models, projects, review, studio, thumbnail, timeline, versions
+from . import (
+    annotations,
+    archive,
+    cards,
+    clips,
+    jobs,
+    layers,
+    models,
+    projects,
+    review,
+    studio,
+    thumbnail,
+    timeline,
+    versions,
+)
 
 W, H = cards.W, cards.H
 
@@ -194,8 +211,11 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "clean": (clean, 1, 2),
     "archive": (archive_edit, 2, 2),
     "push": (layers.push, 2, 2),
-    "promote": (layers.promote, 2, 999),
+    "slice": (clips.slice, 1, 1),
+    "segment": (clips.segment, 4, 5),
     "share": (layers.share, 2, 2),
+    "drop": (layers.drop, 2, 2),
+    "jobs": (lambda: print(json.dumps(jobs.recent())), 0, 0),
     "collect": (layers.collect, 0, 0),
     "annotate": (annotate, 2, 999),
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
@@ -212,4 +232,4 @@ def main():
     command, least, most = COMMANDS.get(sys.argv[1] if len(sys.argv) > 1 else "", (None, 0, 0))
     if command is None or not least <= len(sys.argv) - 2 <= most:
         sys.exit(__doc__)
-    command(*sys.argv[2:])
+    jobs.run(sys.argv[1], command, *sys.argv[2:])
