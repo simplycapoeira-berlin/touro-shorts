@@ -1,8 +1,10 @@
 """Projects: one folder per shared video, holding everything about it.
 
-    projects/<name>/<yymmdd>-<name>.json   its edits (committed)
-    projects/<name>/in/                     its raw clips (never committed)
-    projects/<name>/out/                    its renders, versioned (never committed)
+    projects/<project>/<yymmdd>-<name>.json   its edits (committed)
+    projects/<project>/in/                     its raw clips (never committed)
+    projects/<project>/out/                    its renders, versioned (never committed)
+
+<project> is `<yymmdd>-<move>`, the shoot date first, so folders sort in shoot order.
 
 All inside the data folder (`data.py`). New footage lands in `in/`, the inbox. Claude tags each
 annotated segment with the project it is for, the user checks the tags on the review page, and

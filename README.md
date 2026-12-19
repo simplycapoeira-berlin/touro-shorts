@@ -49,7 +49,7 @@ uv run touro-shorts review annotations/<yymmdd>.json      # in your browser: kee
 uv run touro-shorts studio                                 # the studio: drop clips, chat with Claude, see versions
 uv run touro-shorts sort annotations/<yymmdd>.json        # tagged clips move into projects/<p>/in/
 uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
-cp projects/talent-practice/261120-sequence.json projects/<p>/<yymmdd>-<name>.json  # one folder per video
+cp projects/261120-talent-practice/261120-sequence.json projects/<p>/<yymmdd>-<name>.json  # one folder per video
 uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json   # a new version each time: out/<name>-v<n>.mp4
 uv run touro-shorts thumbnail projects/<p>/<yymmdd>-<name>.json [t]  # Instagram cover, a real frame (t: own pick)
 ```

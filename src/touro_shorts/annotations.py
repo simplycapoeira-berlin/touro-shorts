@@ -123,6 +123,34 @@ def cut_problems(cuts, data):
     ]
 
 
+def count_problems(steps, data):
+    """The step numbers match Touro's fingers: each step's finger count is a kept "count" segment
+    of its number, no move holds another count, and every count kept on the steps' takes has a step."""
+    counts = [s for s in data["segments"] if s.get("label") == "count" and s.get("verdict") == "keep"]
+    numbers = {c.get("count") for c in steps}
+    found = [
+        f'Touro counts {s["count"]} in {s["src"]} at {s["start"]}-{s["end"]}, but no step has "count": {s["count"]}'
+        for s in counts
+        if s["src"] in {c["src"] for c in steps} and s.get("count") not in numbers
+    ]
+    for clip in steps:
+        same = [s for s in counts if s["src"] == clip["src"]]
+        a, b = clip.get("intro", (None, None))
+        if a is not None and not any(
+            s.get("count") == clip.get("count") and s["start"] - SLACK <= a and b <= s["end"] + SLACK for s in same
+        ):
+            found.append(
+                f"step {clip.get('count')}: its finger count {clip['intro']} is not a kept count of that number"
+            )
+        found += [
+            f"step {clip.get('count')}: its move {clip['start']}-{clip['end']} holds Touro's count {s['count']}, "
+            "so the card shows the wrong number: give that count its own step"
+            for s in same
+            if s["start"] < clip["end"] - SLACK and s["end"] > clip["start"] + SLACK
+        ]
+    return found
+
+
 def add_candidates(data, src, peaks, length):
     """Unlabelled candidate segments around a clip's motion peaks (overlaps merged), for a clip
     the file doesn't cover yet. Claude labels them from frames before the user reviews."""

@@ -5,6 +5,8 @@ Usage:
     touro-shorts render <edit.json>            # render a new version: out/<project>/<name>-v<n>.mp4
     touro-shorts clean <edit.json> [version]   # keep one version (default: latest), delete the others
     touro-shorts archive <edit.json> <folder>  # copy inputs, kept render and edit to <folder>/<edit name>/
+    touro-shorts push <project> bronze|silver  # copy raw clips (in/) or renders (out/) to their Drive layer
+    touro-shorts promote <project> <file>...   # copy chosen renders from silver to gold, to share them
     touro-shorts annotate <shoot> <clip>...    # candidate segments of new clips: annotations/<shoot>.json
     touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: out/sheets/
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
@@ -26,7 +28,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import annotations, archive, cards, models, projects, review, studio, thumbnail, timeline, versions
+from . import annotations, archive, cards, layers, models, projects, review, studio, thumbnail, timeline, versions
 
 W, H = cards.W, cards.H
 
@@ -189,6 +191,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "peaks": (peaks, 1, 1),
     "clean": (clean, 1, 2),
     "archive": (archive_edit, 2, 2),
+    "push": (layers.push, 2, 2),
+    "promote": (layers.promote, 2, 999),
     "annotate": (annotate, 2, 999),
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),

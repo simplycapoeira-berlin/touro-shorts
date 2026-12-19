@@ -5,3 +5,4 @@ data/out/
 __pycache__/
 data/projects/*/in/
 data/projects/*/out/
+data/drive.local
