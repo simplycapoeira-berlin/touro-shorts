@@ -7,8 +7,9 @@ agents, each working on their own part, and everything meets on GitHub. Read bef
 - [PRODUCT.md](PRODUCT.md): what this product is, who it is for, its principles and feature map.
 - [STYLE.md](STYLE.md): the current design rules. It is the source of truth for taste.
 - [decisions/](decisions/): why each rule exists, and the mistakes not to repeat. One file per area.
-- `.claude/skills/capoeira-shorts/SKILL.md`: how to make or revise an edit.
-- `.claude/skills/coding-principles/SKILL.md`: how to change the code, and where each kind of change goes.
+- `.claude/skills/`: one skill per recurring job: `projectify` (inbox to projects), `movement-videos`
+  (a move's steps, hook and fail videos), `capoeira-shorts` (one edit), `ship-work` (hand over,
+  commit, finish) and `coding-principles` (how to change the code, and where each change goes).
 
 ## Where things live
 
@@ -21,8 +22,7 @@ The app is the package `src/touro_shorts/`, installed by `uv sync` with the comm
 | Cutting, joining, grading | `src/touro_shorts/timeline.py` | how clips become one timeline |
 | Covers | `src/touro_shorts/thumbnail.py` | how the Instagram cover is chosen or laid out |
 | Render versions | `src/touro_shorts/versions.py` | how renders are numbered, kept or cleaned |
-| Cold storage | `src/touro_shorts/archive.py` | how finished edits are stored |
-| Layers (shared Drive) | `src/touro_shorts/layers.py` | how projects move bronze → silver → gold in the shared Drive |
+| Cold storage, Drive layers | `src/touro_shorts/archive.py`, `layers.py` | how finished edits are stored; how projects move bronze → silver → gold in the shared Drive |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
 | Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `web/review.*` | what clips show, how users pick them |

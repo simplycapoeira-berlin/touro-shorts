@@ -29,6 +29,9 @@ BUDGETS = {
     "decisions/sharing.md": 45,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,
     ".claude/skills/coding-principles/SKILL.md": 50,
+    ".claude/skills/projectify/SKILL.md": 50,
+    ".claude/skills/movement-videos/SKILL.md": 50,
+    ".claude/skills/ship-work/SKILL.md": 50,
     ".github/pull_request_template.md": 15,
 }
 DOCS = {name: (ROOT / name).read_text() for name in BUDGETS}

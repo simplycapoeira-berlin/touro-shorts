@@ -1,0 +1,9 @@
+{
+  "type": "educational",
+  "annotations": "annotations/261215.json",
+  "clips": [
+    {"src": "projects/261215-unnamed-2/in/IMG_7496.MOV", "start": 3.2, "end": 5.6, "hook": true, "text": "Move 2", "kick": "left", "kick_at": 1.2, "move": "jumping spin kick, the full move"}
+  ],
+  "output": "projects/261215-unnamed-2/out/261217-unnamed-2-hook.mp4",
+  "brightness": -0.05
+}

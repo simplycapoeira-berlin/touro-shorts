@@ -64,6 +64,31 @@ def test_edit_naming_annotations_is_checked(tmp_path, monkeypatch):
     assert any("kept annotation" in p for p in models.problems(edit))
 
 
+def kept(start, end, **label):
+    return {"src": "in/s.mov", "start": start, "end": end, "verdict": "keep", "label": "count", **label}
+
+
+COUNTED = {"shoot": "t", "segments": [kept(1.0, 1.8, count=1), kept(5.0, 5.8, count=2), kept(1.0, 9.0, label="move")]}
+STEPS = [
+    {"src": "in/s.mov", "intro": [1.0, 1.8], "start": 2.0, "end": 4.7, "count": 1},
+    {"src": "in/s.mov", "intro": [5.0, 5.8], "start": 6.0, "end": 8.7, "count": 2},
+]
+
+
+@pytest.mark.parametrize(
+    "steps, expected",
+    [
+        (STEPS[:1], 'no step has "count": 2'),  # Touro showed 2, the edit stopped at 1
+        ([{**STEPS[0], "end": 6.5}], "holds Touro's count 2"),  # negativa e rolê: step 5 under the step 4 card
+        ([STEPS[0], {**STEPS[1], "intro": [1.0, 1.8]}], "not a kept count"),  # step 2 cut on the "1" fingers
+    ],
+)
+def test_step_numbers_match_the_annotated_counts(steps, expected):
+    assert annotations.count_problems(STEPS, COUNTED) == []
+    found = annotations.count_problems(steps, COUNTED)
+    assert any(expected in message for message in found), found
+
+
 def test_candidates_merge_overlapping_peaks():
     data = {"shoot": "t", "segments": []}
     assert annotations.add_candidates(data, "in/b.mov", [2.0, 3.0, 9.0], 10.0) == 2

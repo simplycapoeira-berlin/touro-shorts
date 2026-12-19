@@ -17,11 +17,11 @@ Why the repo, the tools and the way people work together are set up as they are.
   commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
 - **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
   the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
-- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/`, or
-  wherever `$TOURO_DATA` points, and every stored path is relative to it, so the folder can be
-  shared or moved without changing a file.
-- **One project per movement.** Its edits, raw clips and renders sit together; new footage lands in
-  the inbox, Claude tags annotation segments with a project, and `sort` moves the clips.
+- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/` (or
+  `$TOURO_DATA`), every stored path relative to it, so the folder moves without changing a file.
+- **One project per movement, in a `<yymmdd>-<move>` folder** (shoot date first, so they list in
+  shoot order). Edits, raw clips and renders sit together; new footage lands in the inbox, Claude
+  tags annotation segments with a project, and `sort` moves the clips.
 - **Look at footage before cutting.** `annotate` proposes segments, Claude labels and rates them, the
   user keeps or rejects them on the review page, and rejections with "avoid this" become shared
   lessons that Claude applies to the next shoot. An edit naming `annotations` cuts only kept segments.
@@ -42,34 +42,34 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 ## Log
 
-Compacted on 2026-12-04 from 13 files; `git log -- decisions/` has the originals. New decisions
+Compacted on 2026-12-04: 35 decision files became five area files (reasons, mistakes, log),
+replacing "never rewrite an old decision"; `git log -- decisions/` has the originals. New decisions
 go below, oldest first, using the template in [README.md](README.md).
-
-### 2026-12-04: Compact the decisions into one file per area (project owner)
-
-**Feedback:** "Compact the decisions … check all the decisions, overwrite the latest decisions, and
-deliver all the decisions summarized in a way that previous mistakes are not done."
-
-**Decision:** The 35 decision files became five area files, each with the current reasons, the
-mistakes not to repeat, and a log. A new decision is a log entry in its area file, and when it
-changes a reason or adds a mistake, the sections above it are updated in the same pull request
-(this replaces "never rewrite an old decision"). The original files stay in git history.
 
 ### 2026-12-04: All data in one folder (project owner)
 
-**Feedback:** "Migrate all data folders into one data folder so that users can easily share data and
-just install data with different system can easily work. We gotta be careful that we don't break
-anything."
+**Feedback:** "Migrate all data folders into one data folder so that users can easily share data …"
 
-**Decision:** `projects/`, `annotations/`, `in/` and `out/` moved into `data/` (216 files, names
-and sizes checked before and after). `data.py` resolves every data path against `$TOURO_DATA`, else
-`data/`, so no edit or annotation file changed and commands take the same paths as before. Shell
-tools (ffmpeg, ls) need the `data/` prefix. The archive destination stays an ordinary path.
+**Decision:** `projects/`, `annotations/`, `in/` and `out/` moved into `data/` (216 files checked).
+`data.py` resolves data paths against `$TOURO_DATA`, else `data/`; shell tools need the `data/` prefix.
 
 ### 2026-12-09: The studio app wears the Verein logo (project owner)
 
 **Feedback:** "Let's use our Verein logo … when we install this app on our desktop."
 
 **Decision:** The installed studio's icon is the Simplesmente Capoeira logo (`web/logo.png`, 256 px),
-set on every load as the desktop app asks, replacing a drawn "ts" tile that was set only after
-connecting a repo. The logo is not under the repo's license.
+set on every load, replacing a drawn "ts" tile. The logo is not under the repo's license.
+
+### 2026-12-19: Project folders start with their shoot date (project owner)
+
+**Feedback:** "Let's rename and order the projects first according to their date of shot."
+
+**Decision:** All 17 folders renamed to `<yymmdd>-<move>` (filming date from the clips, Berlin time),
+e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep their own date.
+
+### 2026-12-19: Recurring jobs become skills (project owner)
+
+**Feedback:** "Let's create skills for our regular things … so that later you can also be aware …"
+
+**Decision:** From the project's history, `projectify` (inbox to dated projects), `movement-videos`
+(a move's steps, hook and fail videos, covers) and `ship-work` (hand over, commit, finish) join.

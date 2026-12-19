@@ -44,7 +44,7 @@ function nav(app) {
 
 // What the Projectify button asks: Claude groups the inbox by the video each clip serves, then waits.
 const PROJECTIFY = `Projectify the inbox. Look at frames of every clip in in/ and say what each shows and whether the take is usable.
-Group the usable clips by the video they are for: an existing project in projects/, or a new one named after the move (e.g. meia-lua-de-frente).
+Group the usable clips by the video they are for: an existing project in projects/, or a new one named by the shoot date and the move (e.g. 261218-meia-lua-de-frente).
 For each group give its goal: the video type (sequence or educational) and what the video should show or teach.
 Annotate the clips as a shoot dated today, tagging every segment with its project.
 Then show me the groups as a short list and wait: run \`touro-shorts sort\` only after I say OK.`;
