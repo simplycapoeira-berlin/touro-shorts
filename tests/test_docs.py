@@ -26,6 +26,7 @@ BUDGETS = {
     "decisions/pipeline.md": 35,
     "decisions/archive.md": 25,
     "decisions/process.md": 75,
+    "decisions/sharing.md": 35,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,
     ".claude/skills/coding-principles/SKILL.md": 50,
     ".github/pull_request_template.md": 15,
