@@ -1,0 +1,13 @@
+{
+  "type": "sequence",
+  "clips": [
+    {"src": "projects/261215-pisao-rodado/in/IMG_7510.MOV", "start": 2.9, "end": 4.1, "speed": 0.5, "hook": true},
+    {"src": "projects/261215-pisao-rodado/in/IMG_7510.MOV", "start": 0.0, "end": 11.0}
+  ],
+  "output": "projects/261215-pisao-rodado/out/261219-pisao-rodado-sequence.mp4",
+  "brightness": -0.05,
+  "cards": [
+    {"text": "Light on the ground", "in": 0.2, "hit": 0.8, "shrink": 2.4, "beats": [5.7], "out": 7.57, "kick": "left"},
+    {"text": "heavy in the air", "in": 8.2, "hit": 8.85, "beats": [9.1], "out": 11.77, "kick": "left"}
+  ]
+}
