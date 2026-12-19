@@ -5,23 +5,18 @@ checks are in `models.problems` and `models.step_problems`.
 
 ## Why it is built this way
 
-- **Two types, no one-offs.** `sequence` (one flowing clip with sentences) and `educational`
-  (counted steps). A new kind of video is a new type with a recipe, a decision and an example edit.
-  The output carries its type in its metadata.
-- **One movement, three videos.** A project is one movement, and its shoot gives three
-  `educational` videos: **steps** (hook → counted steps → the full move as `outro`), **fail**
-  ("Not like this" fail hook + Touro's gesture → steps → the full move) and **hook** (the one best
-  take alone, with its name card and kick). A fail video needs wrong takes; without them, ask or skip it.
-- **Hooks.** The leading `"hook": true` clips, ~2.1 s, real speed. The card shows the move's name
-  (`text`, else "In <n> steps") from frame 0 and snaps small at 1.3 s so it doesn't cover Touro's
-  face, unless the hook's kick knocks it away. A hook-only video must name its move.
+- **Two types, no one-offs.** `sequence` (one flowing clip with sentences) and `educational` (counted
+  steps). A new kind of video is a new type with a recipe, a decision and an example edit.
+- **One movement, three videos.** A project's shoot gives three `educational` videos, **steps**,
+  **fail** and **hook** (STYLE.md §8). A fail video needs wrong takes; without them, ask or skip it.
+- **Hooks.** The leading `"hook": true` clips, ~2.1 s, real speed. The name card shows from frame 0
+  and snaps small at 1.3 s, off Touro's face, unless a kick knocks it away. Hook-only videos name it.
 - **Fail hook.** Several wrong takes, each cut before Touro's own wag, then one wag clip, under one card.
-- **Steps are Touro's fingers.** Each step opens with its finger count (`intro`, ~0.8 s), and the
-  STEP number lands on it, opposite the raised `hand`. Steps are numbers, never names ("keep our
-  style"). The move cut is peak −1.4 s / +1.3 s (2.7 s), so the number pops on the peak.
-- **Footage facts are written down and checked.** `count` equals the step number, a `move` appears
-  once, and the last step holds ≥ 0.7 s after its `landing`. A count may pair with a cleaner rep of
-  its move from the same clip, as long as they don't overlap.
+- **Steps are Touro's fingers.** Each step opens with its finger count (`intro`), the STEP number
+  landing on it opposite the raised `hand`; numbers, never names. The number pops on the move's peak.
+- **Footage facts are written down and checked.** `count` equals the step number and a kept count
+  annotation; every annotated count has its step and no move (≤ 4.5 s) holds one; a `move` appears
+  once; the last step holds ≥ 0.7 s after its `landing`. A count may pair with a cleaner rep.
 - **The full move closes.** One `"outro": true` last clip, "Like this: <move>", knocked off by its
   kick. It may repeat the hook take.
 - **Length.** ≤ 20 s; +7 s with a fail hook, +3 s with an outro.
@@ -30,7 +25,8 @@ checks are in `models.problems` and `models.step_problems`.
 
 - Two finger wags in one video, and two steps showing the same turn (a take that counts "2" twice):
   hence the count and `move` checks. Never repeat a gesture or a move.
-- A finger count misread (four for five): read counts on a zoomed crop of the hands.
+- A finger count misread (four for five): read counts on a zoomed crop of the hands. A count missed:
+  negativa e rolê's step 4 ran on through Touro's "5", so step 5 played under the step 4 card.
 - A full-size hook card covered the face and the wag for the whole hook: it snaps small now.
 - Rejected openings: slow-motion fail sequences, and reframing (zoom-out, title band) to keep the
   card off the face. Named steps were rejected too.
@@ -40,6 +36,10 @@ checks are in `models.problems` and `models.step_problems`.
 
 ## Log
 
-Compacted on 2026-12-04 from 4 files (movement names and mock hooks, fail hooks and footage checks,
-outro, one movement three videos); `git log -- decisions/` has the originals. New decisions go
-below, oldest first, using the template in [README.md](README.md).
+Compacted on 2026-12-04; `git log -- decisions/` has the originals. New entries below ([template](README.md)).
+
+### 2026-12-19: Step numbers are checked against the annotated counts (project owner)
+
+**Feedback:** "fix step 5 as it still shows step 4 … we need to have such logical rules to prevent these awkward mistakes."
+
+**Decision:** `annotations.count_problems` checks step numbers against kept counts; a move is ≤ 4.5 s.
