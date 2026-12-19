@@ -44,7 +44,8 @@ def page(browser):
 
 
 @pytest.fixture
-def world(tmp_path, monkeypatch, tmp_path_factory):
+def world(browser, tmp_path, monkeypatch, tmp_path_factory):
+    assert browser.is_connected()  # launched first: Playwright finds its browsers under the real HOME
     monkeypatch.setenv("HOME", str(tmp_path / "home"))  # nothing of this computer's own folders is seen
     (tmp_path / "home").mkdir()
     return SimpleNamespace(
