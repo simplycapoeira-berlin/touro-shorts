@@ -113,3 +113,8 @@ table.jobs tr:last-child td { border-bottom: 0; }
 table.jobs th, table.jobs td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.jobs td:last-child { color: var(--muted); max-width: 40ch; overflow-wrap: anywhere; }
 table.jobs tr.failed td:nth-child(5) { color: var(--red); font-weight: 800; }
+/* Back: where the person was before, as a pill like the tabs; a friend has nowhere else to go. */
+.back { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: var(--pill); padding: 8px 14px; font-weight: 700; }
+.back:disabled { opacity: .4; cursor: default; }
+body.friend .back { display: none; }
+#work:focus { outline: none; }

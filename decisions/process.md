@@ -5,28 +5,22 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 ## Why it works this way
 
-- **An app, not scripts.** The package `src/touro_shorts/`, one command `touro-shorts`, one module per
-  area, so people rarely touch the same file. `models.load` lists every broken rule of an edit at once.
+- **An app, not scripts:** package `src/touro_shorts/`, one command, one module per area (few clashes).
 - **One instruction file for every agent.** AGENTS.md, read by Claude, Codex, Cursor and Copilot.
-- **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format, mypy,
-  vulture, pytest), run on every commit and in CI; `main` takes pull requests only, `checks` green.
+- **Tools, not instructions:** every check is a `.pre-commit-config.yaml` hook, run on each commit and in CI.
 - **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
 - **Each fact lives in one place.** Docs link, not copy; `tests/test_docs.py` checks links and budgets.
 - **License CC BY 4.0**, knowingly; the fonts keep the OFL, the logos are excluded, footage never in.
 - **All data in one folder,** `data/` or `$TOURO_DATA`; stored paths are relative, so it moves whole.
-- **One project per movement, in a `<yymmdd>-<move>` folder** (listed in shoot order) with its edits,
-  raw clips and renders. New footage lands in the inbox; Claude tags segments, `sort` moves the clips.
-- **Look at footage before cutting.** `annotate` proposes segments, Claude labels them, the user keeps
-  or rejects them on the review page; "avoid this" reasons become lessons for the next shoot.
+- **One project per movement,** a `<yymmdd>-<move>` folder with its edits, clips and renders (`sort`).
+- **Look at footage before cutting:** the user keeps or rejects Claude's segments; rejections teach lessons.
 - **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
-  Local only (127.0.0.1), posts only JSON from its own origin; Claude runs only `touro-shorts`, ffmpeg
-  and file edits; uploads never overwrite a clip. ES modules, two backends (local server, installed
-  claude.ai app), one step at a time; Projectify waits for an OK before `sort`. Its icon is the logo.
+  Local only (127.0.0.1), JSON posts from its own origin; Claude runs only `touro-shorts`, ffmpeg and
+  file edits. Two backends (local server, installed app), one step at a time, its own Back button.
 
 ## Mistakes not to repeat
 
-- Copies of the same fact drifted (three field references, README examples that failed
-  validation, two different cut lengths): link to one place and let the tests check it.
+- Copies of one fact drifted (field references, README examples, cut lengths): link to one place.
 - A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
 
 ## Log
@@ -73,3 +67,9 @@ e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep th
 
 **Decision:** an older touro-shorts folder (no silver yet) made Clips fail and left Edits standing; the
 page now fills in what it lacks and asks for a git pull. Enter on a Share card no longer saves its form.
+
+### 2026-12-19: The app's own Back button, and the place kept (bkavlak)
+
+**Feedback:** "when we get in somewhere we want to go back, for example, previously where we were"
+
+**Decision:** Back retraces every move at the same scroll; Clips and Edits keep the open project.
