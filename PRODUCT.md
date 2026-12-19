@@ -19,22 +19,23 @@ visual rules, [decisions/](decisions/) the history of every choice, and the code
   post them on their own platforms.
 - **Developers and contributors** who extend the product through Claude, in parallel, on GitHub.
 
-## What a user does: four stages, one per layer
+## What a user does: one platform, a layer per stage
 
-The Shorts manager is the app's home: one board of projects, each in a stage. A project moves
-forward only when a user says so, and each stage fills one layer of the shared Drive.
+One app for every account: a board of projects, each in a stage, and the history of every job
+that ran. A project moves on only when a user says so; each stage fills one layer of the shared Drive.
 
-1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app on the editing computer, or put
-   them in the Drive inbox from a phone. Claude projectifies them: one proposed project per
-   movement, with a name, a goal and its clips. The user confirms; each project shows *filmed*.
-2. **Work (silver).** In a project's clip manager, keep, reject or trim parts of clips and mark fun
-   moments, then tell Claude what to edit. Each render is a new version (`-v2`) in silver.
-3. **Pick (into gold).** Compare a project's versions and press Promote on the good ones: the video
-   and its cover are copied to gold and show *ready*. Nothing reaches gold any other way.
-4. **Share (gold).** The gold wall: every ready video with its cover, caption and a Download
-   button. The owner marks it *scheduled* or *published* and adds its numbers.
+1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app, or put them in the Drive inbox
+   from a phone. Claude projectifies them into one project per movement; bronze keeps the raw
+   footage as delivered, with its metadata (`delivery.json`). The project shows *filmed*.
+2. **Clips (silver).** Claude annotates the footage; users keep or reject each segment and change
+   its seconds in the app. The kept segments are cut into silver with `segments.json` (*clipped*).
+3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
+   in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
+4. **Share.** Users share chosen versions with friends, who download them on a phone; the owner
+   marks them *scheduled* or *published*. **Jobs** lists every step: what, who, when, how it ended.
 
-**Who sees what.** Editors, on the computer that runs the engine, see all four stages; friends see Share.
+**Who sees what.** Accounts with the shared Drive (synced, on a computer that runs the engine) see
+and change everything; friends see Share. Everyone sees the same jobs, since they live in the Drive.
 
 ## Core concepts
 
@@ -47,8 +48,8 @@ forward only when a user says so, and each stage fills one layer of the shared D
 | **Beat / kick** | A real movement moment. A beat makes the card pop; a kick knocks the text away. | `cards.py` |
 | **Style spec** | The current brand and motion rules, derived from the website and user feedback. | STYLE.md |
 | **Decision** | A Log entry per design choice (what was asked, by whom, what was decided) in its area file. | `decisions/` |
-| **Project / stage** | One video project per movement, and where it is: filmed, editing, ready, scheduled, published. | `projects.py` |
-| **Layer** | A project's folder in the shared Drive: bronze (raw clips), silver (versions), gold (to share). | `layers.py` |
+| **Project / stage** | One video project per movement, and where it is: filmed, clipped, edited, ready, scheduled, published. | `projects.py` |
+| **Layer / job** | A project's Drive folder: bronze (raw), silver (cut segments), gold (versions); a job is one logged step. | `layers.py`, `clips.py`, `jobs.py` |
 | **Version / archive** | Every render is a new file, never duplicated; an archive is a verified cold copy. | `versions.py`, `archive.py` |
 
 ## Product principles
@@ -76,12 +77,12 @@ forward only when a user says so, and each stage fills one layer of the shared D
 | Video types `sequence` and `educational`; cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders, cleanup and cold archive on request (`clean`, `archive`) | built |
-| Layers in a shared Google Drive: raw clips in bronze, renders in silver, chosen videos in gold, which friends open from the Shorts manager (`push`, `promote`) | built, not yet used on a real Drive |
+| Layers in a shared Google Drive: raw footage in bronze, cut segments in silver, every version in gold (`push`, `slice`, `segment`, `drop`) | built |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| One app (`studio`, or the Shorts manager link installed as a Mac app): Ingest (+ phone via `collect`), Work (chat or speak), Pick (`share`), Share; friends see gold only | built, first iteration |
+| One platform (`studio`, or its link installed as a Mac app): Ingest (+ phone, `collect`), Clips, Edits, Share (`share`), Jobs (`jobs`) | built, second iteration |
 
 ## Not in scope (for now)
 

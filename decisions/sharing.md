@@ -4,25 +4,18 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 ## Why it works this way
 
-- **Three layers, like a medallion, in one shared Google Drive.** Per project: `bronze/` raw clips,
-  `silver/` every render, `gold/` what is chosen to share (`layers.py`); only `promote` writes gold.
+- **Three layers, like a medallion, in one shared Google Drive.** Per project: `bronze/` raw footage
+  as delivered, `silver/` its kept segments cut (`clips.py`), `gold/` every version (`layers.py`).
 - **Drive for desktop does the cloud part.** The layers are plain folders on the editing computer
   (`$TOURO_DRIVE`, never committed), synced and shared by Drive; copies are verified archive copies.
-- **One app, four stages.** The Shorts manager's link is the app: Ingest fills bronze (also from a
-  phone's `bronze/inbox`, `collect`), Work silver, Pick's Promote (`share`) gold, and Share lists
-  gold from the app's database with Drive download links. Friends see only Share.
+- **One platform.** The Shorts manager's link is the app: Ingest, Clips, Edits, Share and Jobs. The
+  history (`jobs.jsonl`) is in the Drive, so every account sees it; friends see only Share.
 
 ## Mistakes not to repeat
 
 - **Google Cloud for a few friends** (buckets, signed links, Terraform; PR 28): too much to run and pay for.
 
 ## Log
-
-### 2026-12-19: bronze, silver and gold layers (bkavlak)
-
-**Feedback:** "a medallion architecture … This short management will have access to gold layer only."
-
-**Decision:** three layers named after the project; `push` fills bronze and silver, `promote` gold.
 
 ### 2026-12-19: Google Drive instead of Google Cloud (bkavlak)
 
@@ -43,3 +36,10 @@ request at a time. The owner chose one app for editors and friends, friends limi
 **Feedback:** "Let's go till the end … let's finalize one iteration. We may need to reiterate."
 
 **Decision:** the studio gets the four stage tabs and the manager's look; Promote adds to the Share list.
+
+### 2026-12-19: silver is cut segments, gold every version, jobs are history (bkavlak)
+
+**Feedback:** "civil layer is going to be clipped, annotated pieces … gold layer … different versions"
+
+**Decision:** renders move from silver to gold; silver is re-cut from bronze when a segment changes.
+This redefines the first medallion ("short management will have access to gold layer only").

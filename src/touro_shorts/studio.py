@@ -17,7 +17,7 @@ from pathlib import Path
 from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import data, layers, projects, review
+from . import clips, data, jobs, layers, projects, review
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
@@ -31,9 +31,9 @@ don't know video tools. Touro is the player on camera. Use the capoeira-shorts s
   cut-off takes, a repeated step, a step that doesn't land clean).
 - Keep replies short and plain: the user reads them on a page, not in a terminal.
 - Name every render and cover by its data path (projects/<p>/out/<file>), so the page shows it.
-- Every project also lives in the shared Drive: bronze (raw clips), silver (renders), gold (what
-  friends see in the Shorts manager). After sort, push new clips to bronze; after a render, push
-  silver; promote to gold only the versions the user picks to share (touro-shorts push / promote).
+- Every project also lives in the shared Drive: bronze (raw footage), silver (the kept segments,
+  cut), gold (every version and cover). After sort, push bronze; after review, slice; after a
+  render, push gold (touro-shorts push / slice). Friends see what the user shares in the app.
 - Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
 TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
 TOOLS += ["Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]  # nothing else runs: no git, no rm
@@ -56,20 +56,15 @@ def files(folder):
 
 
 def project(folder):
-    """A project as the app shows it, with its stage: filmed (raw clips only), editing (renders in
-    silver) or ready (something in gold). Scheduled and published are set in the Share list."""
-    out, gold = files(folder / "out"), layers.gold(folder.name)
+    """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept),
+    edited (versions rendered) or ready (versions in gold). Scheduled and published are in Share."""
+    out, gold, segs = files(folder / "out"), layers.gold(folder.name), clips.segments(folder.name)
     renders = [f for f in out if Path(f).suffix.lower() in VIDEO]
-    stage = "ready" if gold else "editing" if renders else "filmed"
-    edits = sorted(e.name for e in folder.glob("*.json"))
-    return {
-        "name": folder.name,
-        "stage": stage,
-        "edits": edits,
-        "clips": files(folder / "in"),
-        "out": out,
-        "gold": gold,
-    }
+    kept = any(s.get("verdict") == "keep" for s in segs)
+    stage = "ready" if gold else "edited" if renders else "clipped" if kept else "filmed"
+    found = {"name": folder.name, "stage": stage, "edits": sorted(e.name for e in folder.glob("*.json"))}
+    found |= {"clips": files(folder / "in"), "out": out, "gold": gold, "segments": segs}
+    return found | {"silver": [s["piece"] for s in clips.listing(folder.name)]}
 
 
 def state():
@@ -80,6 +75,7 @@ def state():
         "phone": [f.name for f in layers.phone()],  # clips dropped in the Drive inbox, not yet here
         "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
         "projects": [project(p) for p in sorted(data.path(projects.ROOT).glob("*")) if p.is_dir()],
+        "jobs": jobs.recent(),
     }
 
 
@@ -123,6 +119,31 @@ def chat(message, session=None):
                 yield {"tool": line.strip()}  # an error message, not an event: show it as is
 
 
+STEPS = {  # what the page's buttons may run: name -> (function, how many arguments)
+    "share": (layers.share, 2),
+    "drop": (layers.drop, 2),
+    "push": (layers.push, 2),
+    "slice": (clips.slice, 1),
+    "segment": (clips.segment, 5),
+    "collect": (layers.collect, 0),
+}
+
+
+def allowed(name, args):
+    """The step a page's request names, if its arguments are a real project, file or shoot."""
+    step, count = STEPS.get(name, (None, -1))
+    if not isinstance(args, list) or len(args) != count:
+        return None
+    names = {p.name for p in data.path(projects.ROOT).glob("*") if p.is_dir()}
+    if name in ("share", "drop"):
+        ok = shown(f"projects/{args[0]}/out/{args[1]}")
+    elif name == "segment":
+        ok = args[0] in state()["shoots"] and args[4] in ("keep", "reject")
+    else:
+        ok = not args or (args[0] in names and args[1:] in ([], ["bronze"], ["gold"]))
+    return step if ok else None
+
+
 class Studio(review.Review):
     session: dict  # the chat's Claude session id, shared by every request of this server
 
@@ -146,10 +167,8 @@ class Studio(review.Review):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/chat":
             self.stream(str(body["message"]))
-        elif self.path == "/share" and shown(rel := f"projects/{body.get('project')}/out/{body.get('render')}"):
-            self.run(layers.share, body["project"], Path(rel).name)
-        elif self.path == "/collect":
-            self.run(layers.collect)
+        elif self.path == "/step" and (step := allowed(body.get("name"), body.get("args"))):
+            self.run(body["name"], step, *map(str, body["args"]))
         elif self.path == "/review" and body.get("shoot") in state()["shoots"]:
             # shortcut: every click starts another review server on a free port; fine for one user
             threading.Thread(target=review.serve, args=(f"annotations/{body['shoot']}.json",), daemon=True).start()
@@ -180,13 +199,13 @@ class Studio(review.Review):
         part.replace(dst)
         self.reply(200, str(dst).encode(), "text/plain")
 
-    def run(self, step, *args):
-        """A pipeline step the page starts itself (Promote, collect): what it printed, or why it stopped."""
+    def run(self, name, step, *args):
+        """A step the page starts itself, recorded as a job: what it printed, or why it stopped."""
         out = io.StringIO()
         try:
             with contextlib.redirect_stdout(out):
-                step(*args)
-        except SystemExit as stop:
+                jobs.run(name, step, *args)
+        except (SystemExit, Exception) as stop:
             return self.reply(409, str(stop).encode(), "text/plain")
         self.reply(200, out.getvalue().encode(), "text/plain")
 

@@ -1,5 +1,7 @@
-"""Layers: the studio fills bronze and silver in the shared Drive, only promote writes gold, and
-every copy is a verified archive copy that never overwrites or deletes."""
+"""Layers: bronze holds the raw footage as delivered, gold every version; copies are verified archive
+copies that never overwrite, and a version leaves gold only when a user removes it."""
+
+import json
 
 import pytest
 
@@ -19,28 +21,28 @@ def setup(monkeypatch, tmp_path):
     return drive
 
 
-def test_push_copies_a_project_folder_into_its_layer(setup):
+def test_push_copies_a_project_folder_into_its_layer(setup, monkeypatch):
+    monkeypatch.setattr(layers.timeline, "duration", lambda f: 3.0)
     layers.push("armada", "bronze")
-    layers.push("armada", "silver")
+    layers.push("armada", "gold")
     assert (setup / "bronze/armada/IMG_1.MOV").read_bytes() == b"IMG_1.MOV"
-    assert {f.name for f in (setup / "silver/armada").glob("*.mp4")} == {"armada-v1.mp4", "armada-v2.mp4"}
-    layers.push("armada", "silver")  # a re-run is a no-op
+    assert json.loads((setup / "bronze/armada/delivery.json").read_text())["clips"]["IMG_1.MOV"]["seconds"] == 3.0
+    assert layers.gold("armada") == ["armada-v1.mp4", "armada-v2.mp4"], "gold keeps every version"
+    layers.push("armada", "gold")  # a re-run is a no-op
 
 
-def test_promote_puts_only_the_chosen_renders_in_gold(setup):
-    layers.push("armada", "silver")
-    layers.promote("armada", "armada-v2.mp4")
-    assert [f.name for f in (setup / "gold/armada").glob("*.mp4")] == ["armada-v2.mp4"]
-
-
-def test_promote_needs_the_render_in_silver_first(setup):
+def test_drop_removes_one_version_from_the_project_and_gold(setup, tmp_path):
+    layers.push("armada", "gold")
+    layers.drop("armada", "armada-v1.mp4")
+    assert layers.gold("armada") == ["armada-v2.mp4"]
+    assert not (tmp_path / "data/projects/armada/out/armada-v1.mp4").exists()
+    assert "armada-v1.mp4" not in json.loads((setup / "gold/armada/manifest.json").read_text())
     with pytest.raises(SystemExit):
-        layers.promote("armada", "armada-v2.mp4")
-    assert not (setup / "gold").exists()
+        layers.drop("armada", "../in/IMG_1.MOV")
 
 
-@pytest.mark.parametrize("layer", ["gold", "raw"])
-def test_the_studio_never_pushes_to_gold_or_unknown_layers(setup, layer):
+@pytest.mark.parametrize("layer", ["silver", "raw"])
+def test_silver_is_cut_never_pushed_and_unknown_layers_are_refused(setup, layer):
     with pytest.raises(SystemExit):
         layers.push("armada", layer)
     assert not (setup / layer).exists()
@@ -55,9 +57,8 @@ def test_no_drive_folder_stops_before_copying(setup, monkeypatch):
 def test_the_drive_folder_can_come_from_the_data_folder(setup, monkeypatch, tmp_path):
     monkeypatch.delenv("TOURO_DRIVE")
     (tmp_path / "data/drive.local").write_text(f"{setup}\n")
-    layers.push("armada", "silver")
-    layers.promote("armada", "armada-v1.mp4")
-    assert layers.gold("armada") == ["armada-v1.mp4"], "the studio lists gold without manifest.json"
+    layers.share("armada", "armada-v1.mp4")
+    assert layers.gold("armada") == ["armada-v1.mp4"], "the app lists gold without manifest.json"
 
 
 def test_without_a_drive_the_studio_shows_no_gold(setup, monkeypatch):
@@ -65,13 +66,12 @@ def test_without_a_drive_the_studio_shows_no_gold(setup, monkeypatch):
     assert layers.gold("armada") == []
 
 
-def test_share_pushes_silver_and_promotes_the_render_with_its_newest_cover(setup, tmp_path):
+def test_share_puts_one_render_and_its_newest_cover_in_gold(setup, tmp_path):
     out = tmp_path / "data/projects/armada/out"
     for name in ["armada-cover-v1.jpg", "armada-cover-v2.jpg"]:
         (out / name).write_bytes(name.encode())
     layers.share("armada", "armada-v2.mp4")
     assert layers.gold("armada") == ["armada-cover-v2.jpg", "armada-v2.mp4"]
-    assert (setup / "silver/armada/armada-v1.mp4").exists(), "every alternative stays in silver"
 
 
 def test_collect_brings_new_phone_clips_into_the_inbox_and_keeps_them_in_drive(setup, tmp_path):

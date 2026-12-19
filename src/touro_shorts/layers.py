@@ -1,25 +1,27 @@
 """Layers: every project lives in three folders of a shared Google Drive, like a medallion.
 
     bronze/inbox/       new clips dropped from a phone, which `collect` brings into the inbox
-    bronze/<project>/   its raw clips, copied from the project's in/
-    silver/<project>/   every render and alternative, copied from its out/
-    gold/<project>/     the videos chosen to share, promoted from silver
+    bronze/<project>/   the raw footage as delivered, copied from the project's in/, with delivery.json
+    silver/<project>/   the clipped, annotated pieces of that footage and their segments.json (clips.py)
+    gold/<project>/     the results: every version of every edit and its covers, copied from out/
 
 The shared folder is where Google Drive for desktop shows it on this computer: $TOURO_DRIVE, else
 the first line of drive.local in the data folder (git-ignored, since the path names the user).
-The studio fills bronze and silver; only `promote` writes gold, and gold is what friends open from
-the Shorts manager. Copies are archive copies: sha256-verified, never
-overwritten, never deleted (archive.py).
+Bronze and gold copies are archive copies: sha256-verified, never overwritten (archive.py). A
+version leaves gold only when a user removes it (`drop`); silver is cut again from bronze whenever
+its segments change.
 """
 
+import json
 import os
 import shutil
 import sys
 from pathlib import Path
 
-from . import archive, data, versions
+from . import archive, data, timeline, versions
 
-FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio fills, and the project folder each copies
+FOLDERS = {"bronze": "in", "gold": "out"}  # the layers copied from a project folder; silver is cut (clips.py)
+VIDEO = {".mov", ".mp4", ".m4v"}
 
 
 def root():
@@ -38,41 +40,52 @@ def drive(layer, project):
 
 
 def gold(project):
-    """The project's files friends can already see; none when there is no Drive here."""
+    """The project's versions and covers in gold; none when there is no Drive here."""
     folder = root()
     found = folder / "gold" / project if folder else None
     return sorted(f.name for f in found.glob("*") if f.is_file() and f.suffix != ".json") if found else []
 
 
 def push(project, layer):
-    """Copy the project's in/ (bronze) or out/ (silver) into its Drive layer; unchanged files are skipped."""
+    """Copy the project's in/ (bronze) or out/ (gold) into its Drive layer; unchanged files are skipped.
+    Bronze also gets delivery.json: each clip's size and length, as delivered."""
     if layer not in FOLDERS:
-        sys.exit(f"layer is bronze or silver, not {layer!r}: gold is written only by promote")
+        sys.exit(f"layer is bronze or gold, not {layer!r}: silver is cut from bronze (touro-shorts slice)")
     local = data.path(f"projects/{project}/{FOLDERS[layer]}")
     files = sorted(f for f in local.glob("*") if f.is_file() and not f.name.startswith("."))
     if not files:
         sys.exit(f"nothing to push: {local} has no files")
-    archive.archive(files, drive(layer, project))
+    dest = drive(layer, project)
+    archive.archive(files, dest)
+    if layer == "bronze":
+        clips = [f for f in files if f.suffix.lower() in VIDEO]
+        found = {f.name: {"bytes": f.stat().st_size, "seconds": round(timeline.duration(f), 2)} for f in clips}
+        (dest / "delivery.json").write_text(json.dumps({"project": project, "clips": found}, indent=2) + "\n")
     print(f"{layer}: {project} ({len(files)} files)")
 
 
-def promote(project, *names):
-    """Copy chosen silver files into gold, where friends can see and download them."""
-    silver = drive("silver", project)
-    missing = [n for n in names if not (silver / n).is_file()]
-    if missing:
-        sys.exit(f"not in silver yet (push {project} silver first): {', '.join(missing)}")
-    archive.archive([silver / n for n in names], drive("gold", project))
-    print(f"gold: {project} + {', '.join(names)}")
-
-
 def share(project, render):
-    """Promote in one step: push the project's silver, then put the render and its newest cover in gold."""
-    out = data.path(f"projects/{project}/out")
-    stem = out / render
+    """Put one render and its newest cover in gold now (the app's Share button), without the rest of out/."""
+    stem = data.path(f"projects/{project}/out/{render}")
+    if not stem.is_file():
+        sys.exit(f"no render {render} in {project}")
     covers = versions.all_versions(stem.with_name(f"{stem.stem.rsplit('-v', 1)[0]}-cover.jpg"))
-    push(project, "silver")
-    promote(project, render, *[c.name for c in covers[-1:]])
+    archive.archive([stem, *covers[-1:]], drive("gold", project))
+    print(f"gold: {project} + {', '.join([render, *[c.name for c in covers[-1:]]])}")
+
+
+def drop(project, name):
+    """Remove one version (or cover) from the project, in out/ and in gold, when a user asks for it."""
+    local, copy = data.path(f"projects/{project}/out/{name}"), drive("gold", project) / name
+    if "/" in name or not (local.is_file() or copy.is_file()):
+        sys.exit(f"no version {name} in {project}")
+    for f in (local, copy):
+        f.unlink(missing_ok=True)
+    manifest = copy.parent / "manifest.json"
+    if manifest.is_file():
+        kept = {k: v for k, v in json.loads(manifest.read_text()).items() if k != name}
+        manifest.write_text(json.dumps(kept, indent=2, sort_keys=True) + "\n")
+    print(f"removed {name} from {project}")
 
 
 def phone():
@@ -81,7 +94,7 @@ def phone():
     found = folder / "bronze" / "inbox" if folder else None
     if not found or not found.is_dir():
         return []
-    clips = [f for f in sorted(found.glob("*")) if f.suffix.lower() in {".mov", ".mp4", ".m4v"}]
+    clips = [f for f in sorted(found.glob("*")) if f.suffix.lower() in VIDEO]
     return [f for f in clips if not f.name.startswith(".") and not (inbox / f.name).exists()]
 
 

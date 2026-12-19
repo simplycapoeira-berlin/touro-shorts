@@ -36,7 +36,7 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    Keep the shape: hook → counted steps → full move (`outro`). Missing counts? Look closer.
 4. **Check it:** `uv run pytest` validates every edit.
 5. **Render:** `uv run touro-shorts render projects/<project>/<file>.json` prints the new version
-   (`data/projects/<project>/out/<name>-v<n>.mp4`), or "unchanged". Then `touro-shorts push <project> silver`.
+   (`data/projects/<project>/out/<name>-v<n>.mp4`), or "unchanged". Then `touro-shorts push <project> gold` (every version lives in gold).
 6. **Look at it.** Extract frames at `in`, `hit`, mid-hold and the exit or kick impact (cropped
    to the top 1100 px, stacked with `hstack`). Check:
    - no letter collisions;
@@ -46,5 +46,5 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
 7. **Send the render** (its version, one line per change). **On feedback:** edit the JSON or a
    `src/touro_shorts/cards.py` constant; a rule change updates STYLE.md + a decision (AGENTS.md).
 8. **Hand over** with the `ship-work` skill (commit only your files). Only when asked:
-   `touro-shorts promote <project> <file>` puts the picked versions in gold for the Shorts manager;
-   `clean`, then `archive`; raw clips go only on request, after the archive. After `sort`: `push <project> bronze`.
+   `share <project> <file>` a version, `drop` one, `clean`, then `archive`; raw clips go only on request,
+   after the archive. After `sort`: `push <project> bronze`; after the review: `slice <project>` (silver).
