@@ -1,4 +1,4 @@
-"""Shared downloads: a small Cloud Run function in front of a private Cloud Storage bucket.
+"""Shared downloads: a small Cloud Run function in front of the private gold bucket (src/touro_shorts/layers.py).
 
 Friends open /p/<project>?key=… and see every file in gs://$BUCKET/<project>/, with a preview of
 each video. Download goes through /d/<object>?key=…, which redirects to a V4 signed URL that
