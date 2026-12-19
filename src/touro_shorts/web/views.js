@@ -200,6 +200,11 @@ export function draw(app) {
   nav(app);
   const p = app.data.projects.find((x) => x.name === app.project);
   const pages = { ingest: () => ingest(app), edits: () => gold(app, p), jobs: () => history(app), clips: () => (p ? project(app, p) : overview(app)) };
-  const suggestions = pages[app.page]();
+  let suggestions = [];
+  try {
+    suggestions = pages[app.page]();
+  } catch (error) {  // never leave the last tab's page standing under another tab's name
+    $("#work").replaceChildren(el("p", { className: "empty", role: "alert", textContent: `This page couldn't be shown: ${error.message}` }));
+  }
   $("#chips").replaceChildren(...suggestions.map(([label, text]) => el("button", { type: "button", textContent: label, onclick: () => app.send(text) })));
 }

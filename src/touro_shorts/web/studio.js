@@ -21,14 +21,25 @@ function route() {
   document.body.classList.toggle("friend", app.friend);
 }
 
+// A touro-shorts folder older than this page says less about each project: the page fills in what it
+// lacks, so every tab still draws, and asks for an update (the app and the folder update apart).
+const NEWER = ["clips", "out", "gold", "segments", "silver"];
+const OLD = "The touro-shorts folder on this computer is older than this app: update it (git pull) to see silver and jobs.";
+function complete(data) {
+  const old = !("jobs" in data) || data.projects.some((p) => NEWER.some((k) => !(k in p)));
+  for (const p of data.projects) for (const k of NEWER) p[k] ??= [];
+  return Object.assign(data, { old, jobs: data.jobs || [] });
+}
+
 async function refresh() {
   try {
-    app.data = await app.backend.state();
+    app.data = complete(await app.backend.state());
   } catch (error) {
     $("#status").textContent = "Can't read the projects: " + error.message;
   }
   draw(app);
-  if (!app.data.drive && app.data.data && !app.looked) {  // once: find the shared Drive folder by itself
+  if (app.data.old) $("#status").textContent = OLD;
+  else if (!app.data.drive && app.data.data && !app.looked) {  // once: find the shared Drive folder by itself
     app.looked = true;
     step("drive", [], "Looking for the shared Drive folder…").then((ok) => ok || ($("#status").textContent = ""));  // the Drive card says what to do
   }

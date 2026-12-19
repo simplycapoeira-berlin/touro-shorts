@@ -78,3 +78,12 @@ Feature: The installed desktop app
     When they send "and the steps" by pressing Enter
     Then the chat shows "Chat failed"
     And the chat shows "claude is not installed"
+
+  Scenario: A video's card opens with the keyboard, and Cancel changes nothing
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    And they open the card "au steps" with the keyboard
+    Then the dialog for "au steps" is open
+    When they cancel the dialog
+    Then no dialog is open
+    And the video "au" has "status" "ready"
