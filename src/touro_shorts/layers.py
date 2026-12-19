@@ -22,7 +22,7 @@ FOLDERS = {"bronze": "in", "silver": "out"}  # the layers the studio syncs, and 
 def bucket(layer):
     prefix = os.environ.get("TOURO_BUCKETS")
     if not prefix:
-        sys.exit("set TOURO_BUCKETS to the bucket prefix that cloud/downloads/deploy.sh printed")
+        sys.exit("set TOURO_BUCKETS to the bucket prefix (terraform output touro_buckets, see infra/README.md)")
     return f"gs://{prefix}-{layer}"
 
 

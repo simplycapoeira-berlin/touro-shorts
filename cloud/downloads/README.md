@@ -15,17 +15,7 @@ minutes; no bucket is ever public. Why: [decisions/sharing.md](../../decisions/s
 
 ## Set up once
 
-On a computer where `gcloud` is signed in to the Google Cloud project:
-
-```bash
-cloud/downloads/deploy.sh <gcp-project> <bucket-prefix> [region]   # default region europe-west3
-```
-
-It creates the three buckets (if missing), a service account that may only read gold and sign
-links, and the download function, then prints `URL`, `ACCESS_KEY` and `TOURO_BUCKETS`. Give the
-first two to Claude, which saves them in the artifact (`config/downloads`), never in this repo;
-export `TOURO_BUCKETS` where the studio runs. Re-run with `ACCESS_KEY=<key>` to keep the key, or
-without it to rotate the key.
+The buckets, the function and their rights are Terraform: [infra/README.md](../../infra/README.md).
 
 ## Move a project through the layers
 
