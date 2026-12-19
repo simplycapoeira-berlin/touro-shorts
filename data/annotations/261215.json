@@ -31,5 +31,6 @@
   {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "start": 31.0, "end": 33.7, "label": "move", "move": "jump into the turn", "note": "cut in 261217-armada-pulada-steps", "verdict": "keep", "project": "261215-armada-pulada"},
   {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "start": 30.2, "end": 30.9, "label": "count", "count": 4, "note": "cut in 261217-armada-pulada-steps", "verdict": "keep", "project": "261215-armada-pulada"},
   {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "start": 41.4, "end": 44.4, "label": "move", "move": "the jumping spin kick", "note": "cut in 261217-armada-pulada-steps", "verdict": "keep", "project": "261215-armada-pulada"},
-  {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "start": 40.4, "end": 41.1, "label": "count", "count": 5, "note": "cut in 261217-armada-pulada-steps", "verdict": "keep", "project": "261215-armada-pulada"}
+  {"src": "projects/261215-armada-pulada/in/IMG_7497.MOV", "start": 40.4, "end": 41.1, "label": "count", "count": 5, "note": "cut in 261217-armada-pulada-steps", "verdict": "keep", "project": "261215-armada-pulada"},
+  {"src": "projects/261215-unnamed-6/in/IMG_7505.MOV", "start": 2.6, "end": 5.4, "label": "move", "move": "the full move", "note": "default hook take, picked by Claude", "verdict": "keep", "estimate": 4, "project": "261215-unnamed-6"}
 ]}

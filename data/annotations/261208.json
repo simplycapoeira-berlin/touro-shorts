@@ -36,5 +36,7 @@
   {"src": "projects/261208-unnamed-9/in/IMG_7386.MOV", "start": 31.6, "end": 34.3, "label": "move", "move": "the compasso leg sweeps over", "note": "cut in 261217-unnamed-9-steps", "verdict": "keep", "project": "261208-unnamed-9"},
   {"src": "projects/261208-unnamed-9/in/IMG_7386.MOV", "start": 28.1, "end": 28.8, "label": "count", "count": 3, "note": "cut in 261217-unnamed-9-steps", "verdict": "keep", "project": "261208-unnamed-9"},
   {"src": "projects/261208-unnamed-9/in/IMG_7386.MOV", "start": 44.0, "end": 48.2, "label": "move", "move": "over into the handstand turn and back to the ginga", "note": "cut in 261217-unnamed-9-steps", "verdict": "keep", "project": "261208-unnamed-9"},
-  {"src": "projects/261208-unnamed-9/in/IMG_7386.MOV", "start": 41.0, "end": 41.7, "label": "count", "count": 4, "note": "cut in 261217-unnamed-9-steps", "verdict": "keep", "project": "261208-unnamed-9"}
+  {"src": "projects/261208-unnamed-9/in/IMG_7386.MOV", "start": 41.0, "end": 41.7, "label": "count", "count": 4, "note": "cut in 261217-unnamed-9-steps", "verdict": "keep", "project": "261208-unnamed-9"},
+  {"src": "projects/261208-au-batido/in/IMG_7372.MOV", "start": 3.0, "end": 5.6, "label": "move", "move": "the full move", "note": "default hook take, picked by Claude", "verdict": "keep", "estimate": 4, "project": "261208-au-batido"},
+  {"src": "projects/261208-meia-lua-de-compasso/in/IMG_7384.MOV", "start": 3.0, "end": 5.6, "label": "move", "move": "the full move", "note": "default hook take, picked by Claude", "verdict": "keep", "estimate": 4, "project": "261208-meia-lua-de-compasso"}
 ]}
