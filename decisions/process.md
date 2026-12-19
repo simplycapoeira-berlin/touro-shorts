@@ -9,7 +9,7 @@ Why the repo, the tools and the way people work together are set up as they are.
   per area, so people working on different parts rarely touch the same file. `models.load`
   validates every edit before anything runs and lists every broken rule at once.
 - **One instruction file for every agent.** AGENTS.md is read by Claude, Codex, Cursor and Copilot;
-  CLAUDE.md only imports it and adds Claude's skills.
+  CLAUDE.md only imports it. A recurring job is a skill: its order of work, linking to the rules.
 - **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format,
   mypy, vulture, pytest), run through `uv run` on every commit and as the `checks` job in CI.
   `main` is protected: pull requests only, `checks` must pass, the branch up to date, admins too.
@@ -17,9 +17,8 @@ Why the repo, the tools and the way people work together are set up as they are.
   commands, example edits and line budgets. A limit may be lowered any time, raised only by a decision.
 - **License CC BY 4.0**, knowingly (Creative Commons advises against it for code). The fonts keep
   the OFL, the TOURO and Simplesmente Capoeira logos are excluded, and footage is never in the repo.
-- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/`, or
-  wherever `$TOURO_DATA` points, and every stored path is relative to it, so the folder can be
-  shared or moved without changing a file.
+- **All data in one folder.** Projects, annotations, the inbox and previews live in `data/` (or
+  `$TOURO_DATA`), every stored path relative to it, so the folder moves without changing a file.
 - **One project per movement.** Its edits, raw clips and renders sit together; new footage lands in
   the inbox, Claude tags annotation segments with a project, and `sort` moves the clips.
 - **Look at footage before cutting.** `annotate` proposes segments, Claude labels and rates them, the
@@ -31,7 +30,7 @@ Why the repo, the tools and the way people work together are set up as they are.
   never overwrite a clip. Its pages are ES modules with two backends (local server, installed
   claude.ai app) offering the same five calls. It opens on Start (Projectify asks Claude to group the
   inbox and waits for an OK before `sort`), then Projects. Installed, its icon is the Verein logo.
-- **Pages open themselves.** `review` opens the browser and takes any free port when 8771 is busy.
+- **Pages open themselves.** `review` opens the browser, on any free port when 8771 is busy.
 
 ## Mistakes not to repeat
 
@@ -42,29 +41,22 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 ## Log
 
-Compacted on 2026-12-04 from 13 files; `git log -- decisions/` has the originals. New decisions
-go below, oldest first, using the template in [README.md](README.md).
+Compacted 2026-12-04 from 13 files (originals: `git log -- decisions/`). New entries below, oldest
+first ([template](README.md)).
 
 ### 2026-12-04: Compact the decisions into one file per area (project owner)
 
-**Feedback:** "Compact the decisions … check all the decisions, overwrite the latest decisions, and
-deliver all the decisions summarized in a way that previous mistakes are not done."
+**Feedback:** "Compact the decisions … summarized in a way that previous mistakes are not done."
 
-**Decision:** The 35 decision files became five area files, each with the current reasons, the
-mistakes not to repeat, and a log. A new decision is a log entry in its area file, and when it
-changes a reason or adds a mistake, the sections above it are updated in the same pull request
-(this replaces "never rewrite an old decision"). The original files stay in git history.
+**Decision:** 35 files became five area files (reasons, mistakes, log). A decision is a log entry,
+and the sections above it are kept true in the same pull request; the originals stay in git.
 
 ### 2026-12-04: All data in one folder (project owner)
 
-**Feedback:** "Migrate all data folders into one data folder so that users can easily share data and
-just install data with different system can easily work. We gotta be careful that we don't break
-anything."
+**Feedback:** "Migrate all data folders into one data folder so that users can easily share data …"
 
-**Decision:** `projects/`, `annotations/`, `in/` and `out/` moved into `data/` (216 files, names
-and sizes checked before and after). `data.py` resolves every data path against `$TOURO_DATA`, else
-`data/`, so no edit or annotation file changed and commands take the same paths as before. Shell
-tools (ffmpeg, ls) need the `data/` prefix. The archive destination stays an ordinary path.
+**Decision:** `projects/`, `annotations/`, `in/` and `out/` moved into `data/` (216 files checked).
+`data.py` resolves paths against `$TOURO_DATA`, else `data/`, so no file or command changed.
 
 ### 2026-12-09: The studio app wears the Verein logo (project owner)
 
@@ -73,3 +65,11 @@ tools (ffmpeg, ls) need the `data/` prefix. The archive destination stays an ord
 **Decision:** The installed studio's icon is the Simplesmente Capoeira logo (`web/logo.png`, 256 px),
 set on every load as the desktop app asks, replacing a drawn "ts" tile that was set only after
 connecting a repo. The logo is not under the repo's license.
+
+### 2026-12-19: Recurring jobs become skills (project owner)
+
+**Feedback:** "Let's create skills for our regular things … so that later you can also be aware
+what are the pipelines."
+
+**Decision:** From the project's history, `projectify` (inbox to dated projects), `movement-videos`
+(a move's steps, hook and fail videos, covers) and `ship-work` (hand over, commit, finish) join.

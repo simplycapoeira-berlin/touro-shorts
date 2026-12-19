@@ -7,8 +7,9 @@ agents, each working on their own part, and everything meets on GitHub. Read bef
 - [PRODUCT.md](PRODUCT.md): what this product is, who it is for, its principles and feature map.
 - [STYLE.md](STYLE.md): the current design rules. It is the source of truth for taste.
 - [decisions/](decisions/): why each rule exists, and the mistakes not to repeat. One file per area.
-- `.claude/skills/capoeira-shorts/SKILL.md`: how to make or revise an edit.
-- `.claude/skills/coding-principles/SKILL.md`: how to change the code, and where each kind of change goes.
+- `.claude/skills/`: one skill per recurring job: `projectify` (inbox to projects), `movement-videos`
+  (a move's steps, hook and fail videos), `capoeira-shorts` (one edit), `ship-work` (hand over,
+  commit, finish) and `coding-principles` (how to change the code, and where each change goes).
 
 ## Where things live
 

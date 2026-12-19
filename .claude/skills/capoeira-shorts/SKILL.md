@@ -5,8 +5,8 @@ description: Make or revise a Simplesmente Capoeira Instagram short (sequence or
 
 # Capoeira shorts
 
-The working procedure for turning raw clips plus a little text into a short. **Read STYLE.md
-first:** it holds every taste rule (§1–4) and the recipe of each video type (§8). This skill
+The working procedure for one short from raw clips plus a little text (new footage goes through
+`projectify` first; a move's set of videos follows `movement-videos`). **Read STYLE.md first:** it holds every taste rule (§1–4) and the recipe of each video type (§8). This skill
 never repeats them. The edit fields are in the README. Don't invent a new look: if something
 isn't covered, ask, then record the answer (STYLE.md + a decision).
 
@@ -46,5 +46,4 @@ isn't covered, ask, then record the answer (STYLE.md + a decision).
    Fix and render again before showing the user.
 7. **Send the render** (its version, one line per change). **On feedback:** edit the JSON or a
    `src/touro_shorts/cards.py` constant; a rule change updates STYLE.md + a decision (AGENTS.md).
-8. **Finish only when asked:** `touro-shorts clean`, then `touro-shorts archive` to the user's folder.
-   Delete raw clips in `data/in/` only if the user asks, and only after the archive succeeded.
+8. **Hand over** with the `ship-work` skill: commit only your files; clean and archive only when asked.
