@@ -112,5 +112,9 @@ def test_the_page_shares_and_removes_versions_and_logs_each_step(tmp_path, monke
         monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "unmounted"))
         status, why = post(url, "/step", {"name": "collect", "args": []})
         assert status == 409 and "Drive" in why, "a stopped step says why instead of failing silently"
+        assert post(url, "/step", {"name": "drive", "args": ["a", "b"]})[0] == 404
+        monkeypatch.delenv("TOURO_DRIVE")
+        assert post(url, "/step", {"name": "drive", "args": [str(tmp_path / "drive")]})[0] == 200
+        assert studio.state()["drive"] == str(tmp_path / "drive"), "the app shows the folder it found"
     finally:
         server.shutdown()

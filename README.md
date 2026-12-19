@@ -1,58 +1,75 @@
-<p align="center">
-  <a href="https://www.youtube.com/@Tourocapoeira"><img src="docs/touro-logo.jpg" alt="TOURO capoeira logo" width="200"></a>
-</p>
-
-<h1 align="center">touro-shorts</h1>
+<p align="center"><img src="docs/readme/banner.jpg" alt="Touro Shorts: raw footage in, every short shared" width="100%"></p>
 
 <p align="center">
-  <b>Text that moves like capoeira.</b><br>
-  Words land on the peak of a movement, and a kick can knock them off screen.
+  <b>The capoeira shorts studio of <a href="https://sc-capoeira.de/">Simplesmente Capoeira</a>.</b><br>
+  Drop in a shoot, talk to Claude, get brand-perfect shorts, and share them with the whole group.
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/format-1080×1920%20·%2012–20s-111111?style=flat-square" alt="format">
-  <img src="https://img.shields.io/badge/python-3.13-F7E018?style=flat-square&labelColor=111111" alt="python 3.13">
-  <img src="https://img.shields.io/badge/uv-managed-F7E018?style=flat-square&labelColor=111111" alt="uv">
-  <img src="https://img.shields.io/badge/font-Archivo-F7E018?style=flat-square&labelColor=111111" alt="Archivo">
-</p>
+<p align="center"><img src="https://img.shields.io/badge/format-1080×1920%20·%2012–20s-111111?style=for-the-badge" alt="format"> <img src="https://img.shields.io/badge/layers-bronze%20·%20silver%20·%20gold-F7E018?style=for-the-badge&labelColor=111111" alt="layers"> <img src="https://img.shields.io/badge/edits%20with-Claude-F7E018?style=for-the-badge&labelColor=111111" alt="Claude"> <img src="https://img.shields.io/badge/python-3.13%20·%20uv-F7E018?style=for-the-badge&labelColor=111111" alt="python"></p>
 
-<p align="center">
-  <a href="https://www.youtube.com/@Tourocapoeira">TOURO on YouTube</a> ·
-  <a href="https://sc-capoeira.de/">Simplesmente Capoeira</a> ·
-  <a href="STYLE.md">Style spec</a>
-</p>
+<p align="center"><a href="https://www.youtube.com/@Tourocapoeira">TOURO on YouTube</a> · <a href="https://sc-capoeira.de/">sc-capoeira.de</a> ·
+  <a href="PRODUCT.md">Product</a> · <a href="STYLE.md">Style spec</a> · <a href="AGENTS.md">Contributing</a></p>
 
 ---
 
-An AI editing assistant for capoeira video editors. Bring raw clips and a few words, talk to
-Claude, and get brand-consistent [Simplesmente Capoeira](https://sc-capoeira.de/) shorts
-(12–20 s, 1080×1920). The same inputs always give the same video.
+## Text that moves like capoeira
 
-- [PRODUCT.md](PRODUCT.md): what the product is and why.
-- [STYLE.md](STYLE.md): the visual rules and the two video types (`sequence`, `educational`).
-- [decisions/](decisions/): why each rule exists. [AGENTS.md](AGENTS.md): how to change this repo.
+Words land on the peak of a movement, the yellow marker sweeps in on the hit, and a kick can knock
+the letters off screen. Every cover is a real frame at the move's sharpest moment. The same inputs
+always give the same video.
 
-## Setup
+<p align="center"><img src="docs/readme/covers.jpg" alt="Covers of eight shorts: martelo, armada, aú trançado, cadeira, diagonal, ginga, chão, talent" width="100%"></p>
+
+## One platform, three layers
+
+Everything lives in one shared Google Drive, so every editor with Drive for desktop sees the same
+footage, the same versions and the same history. The app finds that folder by itself.
+
+<p align="center"><img src="docs/readme/layers.jpg" alt="Bronze raw footage, silver clips, gold edits" width="100%"></p>
+
+**1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. Claude looks at every clip, groups them into one project per move, and asks before it moves anything.
+<img src="docs/readme/ingest.jpg" alt="Ingest tab" width="100%">
+
+**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again.
+<img src="docs/readme/clips.jpg" alt="Clips tab in dark mode" width="100%">
+
+**3 · Edits (gold).** Ask Claude for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
+<img src="docs/readme/edits.jpg" alt="Edits tab with the chat" width="100%">
+
+**4 · Share.** A wall of finished shorts with Download links, for the whole group. Friends see only this, read-only. Mark a video published once it's live.
+<img src="docs/readme/share.jpg" alt="Share wall" width="100%">
+
+**5 · Jobs.** Every step, by whom, how long, and how it ended, kept in the shared Drive. In light and dark, with the website's pills and soft corners.
+<img src="docs/readme/jobs.jpg" alt="Jobs history" width="100%">
+
+## Quick start
 
 Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install uv ffmpeg`).
 
 ```bash
-uv sync && mkdir -p data/in   # all footage, edits and renders live in data/ ($TOURO_DATA moves it); paths below are inside it
+uv sync && mkdir -p data/in        # footage, edits and renders live in data/ ($TOURO_DATA moves it)
+uv run touro-shorts drive           # find the shared Drive folder (the one with bronze/ and gold/)
+uv run touro-shorts studio          # open the app: Ingest, Clips, Edits, Share, Jobs, and the chat
 ```
 
-## Make a short
+The same app installs as a Mac app from its claude.ai link: it finds this folder and the Drive by itself.
+
+## Under the hood
+
+Every button runs a command, and every command is logged as a job. Paths are inside `data/`.
 
 ```bash
-uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...  # candidates per clip; Claude labels them
-uv run touro-shorts sheet in/<clip>.MOV                 # every second on one page: spot moves and fun moments
-uv run touro-shorts review annotations/<yymmdd>.json      # in your browser: keep, reject, trim, tag projects
-uv run touro-shorts studio                                 # the app: Ingest, Work, Pick and Share (chat with Claude)
-uv run touro-shorts sort annotations/<yymmdd>.json        # tagged clips move into projects/<p>/in/
-uv run touro-shorts peaks in/<clip>.MOV                 # when the strongest moves happen
-cp projects/261120-talent-practice/261120-sequence.json projects/<p>/<yymmdd>-<name>.json  # one folder per video
-uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json   # a new version each time: out/<name>-v<n>.mp4
-uv run touro-shorts thumbnail projects/<p>/<yymmdd>-<name>.json [t]  # Instagram cover, a real frame (t: own pick)
+uv run touro-shorts annotate <yymmdd> in/<clip>.MOV ...     # candidate segments per clip; Claude labels them
+uv run touro-shorts review annotations/<yymmdd>.json         # keep, reject, trim and tag clips in the browser
+uv run touro-shorts sort annotations/<yymmdd>.json           # tagged clips move into projects/<p>/in/
+uv run touro-shorts push <p> bronze                          # raw footage to bronze, with delivery.json
+uv run touro-shorts slice <p>                                # cut the kept segments into silver
+uv run touro-shorts render projects/<p>/<yymmdd>-<name>.json # a new version: out/<name>-v<n>.mp4
+uv run touro-shorts thumbnail projects/<p>/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
+uv run touro-shorts share <p> <render>                       # one version and its cover to gold
 ```
+
+`peaks`, `sheet`, `segment`, `drop`, `collect`, `jobs`, `clean` and `archive` are listed by `uv run touro-shorts`.
 
 ## The edit file
 
@@ -74,42 +91,25 @@ An edit is one video as data, checked before anything renders (every broken rule
 }
 ```
 
-- **`type`:** `sequence` or `educational` (recipes in [STYLE.md §8](STYLE.md)). It is written
-  into the output's metadata.
-- **`clips`:** played in order with hard cuts.
-  - `start`/`end` are seconds in the source; `speed` is 0.5–2 (0.5 = slow motion).
-  - A multi-clip video opens with a hook: the leading clips marked `"hook": true`.
-  - `intro` [start, end] plays a second cut of the same source first (an educational step's
-    finger count). `text` names a step, or on a hook its card; `kick`/`kick_at` (s into the
-    clip) let an educational hook or `outro` move knock that card away.
-  - Footage facts, all checked: `count`, `move`, `hand`, `landing`; `"fun": true` marks the closing fun tag ([§8](STYLE.md)).
-  - Paths are inside the data folder (`projects/<p>/in/...`) or use variables (`$SC_CONTENT/...`), never personal paths.
-- **`cards`:** the last word is the key word, set huge with the yellow marker. Times are on the
-  final timeline.
-  - `in`: the card starts appearing. `hit`: the key word has landed. `out`: it starts leaving.
-  - `kick` (`left`/`right`): at `out`, a kick knocks the letters away.
-  - `shrink`: the card snaps small into its corner and stays until `out`.
-  - `beats`: kicks or big moves; each one makes the card pop.
-  - Educational edits leave out `cards`: the step cards are generated.
+- **`type`:** `sequence` or `educational` (recipes in [STYLE.md §8](STYLE.md)), written into the output's metadata.
+- **`clips`:** played in order with hard cuts. `start`/`end` are seconds in the source; `speed` is
+  0.5–2. A multi-clip video opens with the clips marked `"hook": true`. `intro` [start, end] plays a
+  second cut first; `text` names a step or a hook's card; `kick`/`kick_at` knock that card away.
+  Footage facts are checked: `count`, `move`, `hand`, `landing`; `"fun": true` marks the closing fun tag.
+  Paths are inside the data folder or use variables (`$SC_CONTENT/...`), never personal paths.
+- **`cards`:** the last word is the key word, set huge with the yellow marker; times are on the final
+  timeline. `in` starts it, `hit` lands it, `out` sends it off; `kick` (`left`/`right`) knocks the
+  letters away, `shrink` snaps it into its corner, `beats` make it pop. Educational edits generate theirs.
 - **`brightness`** (−0.2..0.2): grades the footage only, never the text.
-- **`annotations`:** the shoot's `annotations/<yymmdd>.json`; then every cut must lie in a segment you kept.
+- **`annotations`:** the shoot's `annotations/<yymmdd>.json`; then every cut must lie in a kept segment.
 
-## Finish
-
-Only when you are done, and only on request:
-
-```bash
-uv run touro-shorts clean projects/<p>/<file>.json [n]               # keep version n (default: latest), delete the others
-uv run touro-shorts archive projects/<p>/<file>.json "<Drive folder>"  # copy inputs, render and edit to cold storage
-```
-
-`archive` writes `<folder>/<edit name>/`, checks every copy with sha256 (`manifest.json`) and never
-overwrites or deletes; the folder must already exist, so a mistyped path fails. `data/in/` is yours to clear.
+Only on request: `clean` keeps one version; `archive` copies an edit to cold storage, sha256-checked.
 
 ## License
 
 [CC BY 4.0](LICENSE): use, change and share it, also commercially, with credit to
-touro-shorts by simplycapoeira-berlin. Three exceptions: the Archivo fonts in
+touro-shorts by simplycapoeira-berlin. Exceptions: the Archivo fonts in
 [src/touro_shorts/fonts/](src/touro_shorts/fonts/) keep the
-[SIL Open Font License 1.1](src/touro_shorts/fonts/OFL.txt), and the TOURO (`docs/touro-logo.jpg`)
-and Simplesmente Capoeira (`src/touro_shorts/web/logo.png`) logos belong to their owners.
+[SIL Open Font License 1.1](src/touro_shorts/fonts/OFL.txt); the TOURO (`docs/touro-logo.jpg`) and
+Simplesmente Capoeira (`src/touro_shorts/web/logo.png`) logos and the footage in `docs/readme/`
+belong to their owners.

@@ -83,7 +83,7 @@ export function share(app) {
     $("#work").replaceChildren(
       el("section", { className: "hero" },
         el("p", { className: "kick", textContent: "4 · Share · gold" }),
-        el("h2", {}, "every short, ready to ", el("mark", { textContent: "share" })),
+        el("h2", {}, "Every short, ready to ", el("mark", { textContent: "share" })),
         el("p", { textContent: app.friend ? "These are the group's finished videos. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
         el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
       el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), search),

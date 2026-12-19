@@ -1,5 +1,5 @@
 header { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
-.stat { color: #cfcac0; } .stat b { color: #fff; }
+.stat { color: var(--muted); } .stat b { color: var(--ink); }
 #saved { margin-left: auto; font-weight: 600; }
 #saved.error { color: #ff8a80; }
 .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--line); align-items: center; }

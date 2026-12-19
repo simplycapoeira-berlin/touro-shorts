@@ -87,3 +87,35 @@ def test_collect_brings_new_phone_clips_into_the_inbox_and_keeps_them_in_drive(s
 
 def test_without_a_drive_inbox_there_is_nothing_to_collect(setup):
     assert layers.phone() == []
+
+
+def test_drive_finds_the_shared_folder_by_its_layers(setup, monkeypatch, tmp_path):
+    monkeypatch.delenv("TOURO_DRIVE")
+    shared = tmp_path / "CloudStorage/GoogleDrive-x/My Drive/sc/touro-shorts"
+    for layer in ("bronze", "gold", ".hidden"):
+        (shared / layer).mkdir(parents=True)
+    (tmp_path / "data").mkdir(exist_ok=True)
+    monkeypatch.setattr(layers, "PLACES", (str(tmp_path / "CloudStorage"),))
+    layers.link()
+    assert layers.root() == shared, "found without typing a path, and remembered in drive.local"
+
+
+def test_drive_starts_the_layers_in_a_picked_empty_folder(setup, monkeypatch, tmp_path):
+    monkeypatch.delenv("TOURO_DRIVE")
+    (tmp_path / "data").mkdir(exist_ok=True)
+    picked = tmp_path / "new shared folder"
+    picked.mkdir()
+    layers.link(str(picked))
+    assert sorted(f.name for f in picked.iterdir()) == ["bronze", "gold", "silver"]
+    assert layers.root() == picked
+
+
+def test_drive_stops_when_it_finds_none_or_several(setup, monkeypatch, tmp_path):
+    monkeypatch.setattr(layers, "PLACES", (str(tmp_path / "nowhere"),))
+    with pytest.raises(SystemExit):
+        layers.link()
+    for name in ("a", "b"):
+        for layer in ("bronze", "gold"):
+            (tmp_path / "two" / name / layer).mkdir(parents=True)
+    with pytest.raises(SystemExit, match="pick the shared folder"):
+        layers.link(str(tmp_path / "two"))

@@ -4,7 +4,7 @@
 // Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
 import { $, el, fileName } from "./dom.js";
 import * as local from "./local.js";
-import { connect, savedRepo, setIcon } from "./desktop.js";
+import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
@@ -28,6 +28,10 @@ async function refresh() {
     $("#status").textContent = "Can't read the projects: " + error.message;
   }
   draw(app);
+  if (!app.data.drive && app.data.data && !app.looked) {  // once: find the shared Drive folder by itself
+    app.looked = true;
+    step("drive", [], "Looking for the shared Drive folder…").then((ok) => ok || ($("#status").textContent = ""));  // the Drive card says what to do
+  }
 }
 
 async function upload(files) {
@@ -106,11 +110,20 @@ async function friend(desktop) {
   }
 }
 
-// In the desktop app: ask once where the repo is, then work on it directly.
+// In the desktop app: find the repo by itself, and ask only when it isn't in the home folder.
+async function open(desktop) {
+  $("#work").replaceChildren(el("p", { className: "empty", textContent: "Looking for the touro-shorts folder on this computer…" }));
+  const saved = savedRepo();
+  if (saved) return connect(desktop, saved).then(start, () => setup(desktop));
+  const found = await findRepo(desktop).catch(() => "");
+  return found ? connect(desktop, found).then(start, () => setup(desktop)) : setup(desktop);
+}
+
 function setup(desktop) {
-  const folder = el("input", { id: "repo", value: savedRepo(), placeholder: "~/…/touro-shorts", "aria-label": "touro-shorts folder" });
+  const folder = el("input", { id: "repo", value: savedRepo(), placeholder: "~/Documents/touro-shorts", "aria-label": "touro-shorts folder" });
   const error = el("p", { className: "empty", role: "alert" });
-  const form = el("form", { id: "setup" }, el("h2", { textContent: "Where is your touro-shorts folder?" }), folder, el("button", { textContent: "Open" }), error);
+  const why = el("p", { textContent: "It's the app's own folder, the one you got from GitHub, with src and data inside. I couldn't find it in your home folder, so type its path. The shared Drive folder comes next, and I look for that one by myself." });
+  const form = el("form", { id: "setup" }, el("h2", { textContent: "Where is the touro-shorts folder?" }), why, folder, el("button", { textContent: "Open" }), error);
   form.onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -137,5 +150,5 @@ $("#theme").onclick = (e) => e.target.dataset.t && theme(e.target.dataset.t);
 const desktop = await window.claude?.use("desktop");
 if (desktop?.fs) setIcon(desktop).catch(() => {});
 if (!window.claude) start(local);
-else if (desktop?.fs) savedRepo() ? connect(desktop, savedRepo()).then(start, () => setup(desktop)) : setup(desktop);
+else if (desktop?.fs) open(desktop);
 else friend(desktop);
