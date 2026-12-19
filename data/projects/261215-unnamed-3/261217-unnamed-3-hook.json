@@ -1,9 +1,0 @@
-{
-  "type": "educational",
-  "annotations": "annotations/261215.json",
-  "clips": [
-    {"src": "projects/261215-unnamed-3/in/IMG_7510.MOV", "start": 2.4, "end": 4.6, "hook": true, "text": "Nego move 1", "kick": "left", "kick_at": 1.05, "move": "Nego, spinning kick, the full move"}
-  ],
-  "output": "projects/261215-unnamed-3/out/261217-unnamed-3-hook.mp4",
-  "brightness": -0.05
-}

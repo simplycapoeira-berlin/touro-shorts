@@ -63,11 +63,16 @@ Feature: Every button and link does what it says
       | 261218-armada |
       | 261218-au     |
 
+  Scenario: The project list puts the newest shoot first, by the date in each name
+    Given 2 more projects with 1 versions and covers each
+    And an editor opens the studio
+    Then the project list reads "261218-armada, 261218-au, 261201-move-1, 261200-move-0"
+
   Scenario: A project's title in Edits opens that project alone
     Given 1 more projects with 2 versions and covers each
     And an editor opens the studio
     When they open the "Edits" tab
-    Then the Edits page shows the projects "261200-move-0, 261218-armada"
+    Then the Edits page shows the projects "261218-armada, 261200-move-0"
     When they open "261200-move-0" by its title
     Then the Edits page shows the projects "261200-move-0"
 

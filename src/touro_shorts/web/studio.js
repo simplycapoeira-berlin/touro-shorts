@@ -25,7 +25,10 @@ function route() {
 // lacks, so every tab still draws, and asks for an update (the app and the folder update apart).
 const NEWER = ["clips", "out", "gold", "segments", "silver"];
 const OLD = "The touro-shorts folder on this computer is older than this app: update it (git pull) to see silver and jobs.";
+// Newest shoot first: projects are named by their date (YYMMDD-move), same day in name order.
+const day = (p) => +(p.name.match(/^\d{6}/) || [0])[0];
 function complete(data) {
+  data.projects.sort((a, b) => day(b) - day(a) || a.name.localeCompare(b.name));
   const old = !("jobs" in data) || data.projects.some((p) => NEWER.some((k) => !(k in p)));
   for (const p of data.projects) for (const k of NEWER) p[k] ??= [];
   return Object.assign(data, { old, jobs: data.jobs || [] });

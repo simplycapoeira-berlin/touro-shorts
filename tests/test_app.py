@@ -598,6 +598,12 @@ def open_listed(page, name):
     page.locator("#nav a", has_text=name).click()
 
 
+@then(names('the project list reads "{names}"'))
+def project_list(page, names):
+    shown = page.locator("#nav a + h2 ~ a").evaluate_all("links => links.map((a) => a.firstChild.textContent)")
+    assert shown == listed(names)
+
+
 @when(names('they open "{name}" by its title'))
 def open_title(page, name):
     page.locator("section.pick h2 a", has_text=name).click()
