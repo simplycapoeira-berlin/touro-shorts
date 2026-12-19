@@ -14,5 +14,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Install dependencies (exactly as locked)
         run: uv sync --locked
+      - name: Install Chromium for the app's feature scenarios (tests/test_app.py)
+        run: uv run playwright install --with-deps chromium
       - name: Run the pre-commit hooks on every file
         run: uv run pre-commit run --all-files --show-diff-on-failure

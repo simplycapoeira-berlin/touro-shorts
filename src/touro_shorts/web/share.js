@@ -48,10 +48,10 @@ function poster(v, app, ...extra) {
 }
 
 export function share(app) {
-  const state = { videos: [], loaded: false, filter: "", gold: "", editing: null };
+  const state = { videos: [], loaded: false, filter: "", q: "", gold: "", editing: null };
 
   function list() {
-    const q = $("#q")?.value.trim().toLowerCase() || "";
+    const q = state.q.trim().toLowerCase();
     return state.videos
       .filter((v) => FLOW[v.status] !== undefined && (!state.filter || v.status === state.filter))
       .filter((v) => !q || [v.title, v.move, v.caption, v.notes, v.players, v.project].join(" ").toLowerCase().includes(q))
@@ -73,13 +73,19 @@ export function share(app) {
       poster(v, app, sticker, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
   }
 
+  function wall() {
+    const shown = list(), why = state.loaded ? "Nothing in gold yet. Share a version from Edits." : app.checked ? "Open this page on claude.ai, signed in, to see the videos." : "Loading videos…";
+    return el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: why })]));
+  }
+
   function draw() {
     if (app.page !== "share") return;
     const count = (s) => state.videos.filter((v) => v.status === s).length;
     const chip = (s, label, n) => el("button", { type: "button", className: "chip", "aria-pressed": String(state.filter === s), onclick: () => { state.filter = s; draw(); } }, label, el("b", { textContent: String(n) }));
-    const shown = list(), gold = state.videos.filter((v) => FLOW[v.status] !== undefined).length;
+    const gold = state.videos.filter((v) => FLOW[v.status] !== undefined).length;
     const nums = [[gold, "in gold"], [count("ready") + count("scheduled"), "ready to go"], [count("published"), "published"]];
-    const search = $("#q") || el("input", { id: "q", type: "search", placeholder: "Search", "aria-label": "Search title, move, caption, notes", oninput: draw });
+    // Typing redraws the wall alone: redrawing the bar would take the search box away from under the cursor.
+    const search = el("input", { id: "q", type: "search", value: state.q, placeholder: "Search", "aria-label": "Search title, move, caption, notes", oninput: (e) => { state.q = e.target.value; $(".wall").replaceWith(wall()); } });
     $("#work").replaceChildren(
       el("section", { className: "hero" },
         el("p", { className: "kick", textContent: "4 · Share · gold" }),
@@ -87,7 +93,7 @@ export function share(app) {
         el("p", { textContent: app.friend ? "These are the group's finished videos. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
         el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
       el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), search),
-      el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: state.loaded ? "Nothing in gold yet. Promote a version in Pick." : app.checked ? "Open this page on claude.ai, signed in, to see the videos." : "Loading videos…" })])),
+      wall(),
     );
     $("#chips").replaceChildren();
   }

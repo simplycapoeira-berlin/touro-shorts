@@ -1,0 +1,80 @@
+Feature: The installed desktop app
+  The same page inside the Claude desktop app, with the repo found on disk and the shared database.
+
+  Background:
+    Given the mock shoot is on this computer
+    And the Share list holds these videos
+      | id     | title      | status | type | shot       | drive | url | views |
+      | au     | au steps   | ready  | steps | 2026-12-08 |      |     | 0     |
+
+  Scenario: The app finds the repo in the home folder by itself
+    When an editor opens the desktop app
+    Then the page is "ingest"
+    And the inbox shows "IMG_9001.MOV"
+
+  Scenario: Sharing a version with friends adds it to the wall with its cover
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v2.mp4"
+    And they open the "Share" tab
+    Then the wall shows "armada, au steps"
+    And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
+
+  Scenario: Sharing a newer version moves the same video to it
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v1.mp4"
+    And they press "Share with friends" on "armada-hook-v2.mp4"
+    Then the Share list holds 2 video(s)
+    And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
+
+  Scenario Outline: A shared video starts with what the project says about it
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v1.mp4"
+    Then the video "261218-armada--armada-hook" has "<field>" "<value>"
+
+    Examples:
+      | field   | value                      |
+      | title   | armada                     |
+      | type    | hook                       |
+      | shot    | 2026-12-18                 |
+      | project | 261218-armada              |
+      | file    | armada-hook-v1.mp4         |
+      | layer   | gold                       |
+
+  Scenario Outline: An editor marks a video published or edits it
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    And they <act> "au steps"
+    Then the video "au" has "<field>" "<value>"
+
+    Examples:
+      | act                         | field  | value     |
+      | press Mark published on     | status | published |
+      | set the views to 300 on     | views  | 300       |
+      | set the status to Scheduled on | status | scheduled |
+
+  Scenario: A clip dropped in the desktop app lands in the inbox
+    When an editor opens the desktop app
+    And they drop the files "IMG_9600.MOV" on the page
+    Then the inbox shows "IMG_9001.MOV, IMG_9600.MOV"
+
+  Scenario Outline: The desktop app refuses what the inbox can't take
+    When an editor opens the desktop app
+    And they drop the files "<file>" on the page
+    Then the chat shows "<why>"
+
+    Examples:
+      | file         | why                                     |
+      | notes.txt    | only .m4v/.mov/.mp4 clips               |
+      | IMG_9001.MOV | in/IMG_9001.MOV is already in the inbox |
+
+  Scenario: The desktop chat answers, and says why when Claude can't be started
+    When an editor opens the desktop app
+    And they send "make the armada hook" by pressing Send
+    Then the chat shows "Here it is"
+    Given Claude can't be started
+    When they send "and the steps" by pressing Enter
+    Then the chat shows "Chat failed"
+    And the chat shows "claude is not installed"

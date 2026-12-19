@@ -45,9 +45,9 @@ def cut(seg, dst):
 def slice(project):
     """Cut the project's kept segments into silver and write segments.json; drop stale pieces."""
     kept = [s for s in segments(project) if s.get("verdict") == "keep"]
-    if not kept:
-        sys.exit(f"{project} has no kept segments yet: annotate and review its clips first")
     dest = layers.drive("silver", project)
+    if not kept and not dest.is_dir():  # with silver already cut, no kept segment means empty it
+        sys.exit(f"{project} has no kept segments yet: annotate and review its clips first")
     dest.mkdir(parents=True, exist_ok=True)
     made = 0
     for seg in kept:

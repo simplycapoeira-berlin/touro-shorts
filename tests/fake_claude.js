@@ -1,0 +1,53 @@
+// claude.ai's services as the app sees them (window.claude.use), simulated for the feature scenarios:
+// the shared database (db), uploads (assets) and, in the desktop app, the disk and shell (desktop),
+// which call back into the test (app_world.Desktop). window.__seed says what the world holds.
+(() => {
+  const seed = window.__seed;
+  const videos = new Map(seed.videos.map((v) => [v.id, v.data]));
+  const watchers = [];
+  const docs = () => [...videos].map(([id, data]) => ({ id, data: () => structuredClone(data) }));
+  const tell = () => watchers.forEach((w) => w({ docs: docs(), metadata: { fromCache: false } }));
+  window.__videos = () => Object.fromEntries(videos);
+  const db = {
+    collection: () => ({
+      get: async () => ({ docs: docs() }),
+      doc: (id) => ({ set: async (data) => { videos.set(id, structuredClone(data)); setTimeout(tell); } }),
+      onSnapshot: (onChange) => { watchers.push(onChange); setTimeout(() => onChange({ docs: docs(), metadata: { fromCache: false } })); },
+    }),
+    doc: () => ({ get: async () => ({ exists: false, data: () => ({}) }) }),
+  };
+  const assets = { upload: async (file) => ({ id: "cover-" + file.name.replace(/\W/g, "") }) };
+
+  const base64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+  const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  // A login shell: a profile banner first, then the command's own output (desktop.js looks for its mark).
+  function spawn(_shell, argv) {
+    const on = { stdout: [], stderr: [], close: [], error: [] };
+    let given = "";
+    const end = async () => {
+      const { code, out, err } = await window.__desk_run(argv.slice(4), given);
+      on.stdout.forEach((f) => f("Last login: today\n<<touro-shorts>>\n" + out));
+      if (err) on.stderr.forEach((f) => f(err));
+      on.close.forEach((f) => f(code));
+    };
+    return {
+      stdout: { on: (_e, f) => on.stdout.push(f) },
+      stderr: { on: (_e, f) => on.stderr.push(f) },
+      on: (e, f) => on[e].push(f),
+      stdin: { write: async (text) => { given += text; }, end },
+    };
+  }
+  const fs = {
+    readdir: (p) => window.__desk_readdir(p),
+    exists: (p) => window.__desk_exists(p),
+    realpath: (p) => window.__desk_realpath(p),
+    readFile: async (p) => bytes(await window.__desk_readFile(p)),
+    stat: async (p) => ({ size: await window.__desk_size(p) }),
+    writeFile: (p, data) => window.__desk_writeFile(p, base64(data)),
+    mkdir: (p) => window.__desk_mkdir(p),
+    rename: (a, b) => window.__desk_rename(a, b),
+  };
+  const desktop = { fs, childProcess: { spawn }, app: { dock: { setIcon: async () => {} } }, install: { state: async () => "installed" } };
+  const services = { db, assets, ...(seed.desktop ? { desktop } : {}) };
+  window.claude = { use: async (name) => services[name] };
+})();

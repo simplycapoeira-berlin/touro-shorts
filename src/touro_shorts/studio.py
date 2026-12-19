@@ -218,10 +218,13 @@ class Studio(review.Review):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.end_headers()
-        for event in chat(message, self.session.get("id")):
-            self.session["id"] = event.get("session") or self.session.get("id")
-            self.wfile.write((json.dumps(event) + "\n").encode())
-            self.wfile.flush()
+        try:
+            for event in chat(message, self.session.get("id")):
+                self.session["id"] = event.get("session") or self.session.get("id")
+                self.wfile.write((json.dumps(event) + "\n").encode())
+                self.wfile.flush()
+        except (FileNotFoundError, PermissionError) as error:  # no claude to start: say so, or the page shows nothing
+            self.wfile.write((json.dumps({"tool": f"Chat failed: {error}"}) + "\n").encode())
         self.close_connection = True
 
 
