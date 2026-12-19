@@ -9,7 +9,7 @@ Why the app keeps its data in one store, and how data moves into it.
   edit files that made them), archives and the job history. The repository holds code, docs and tests.
 - **A folder is a store because it says so** (`store.json`), so a typo can't make one by accident.
 - **Moving in is a copy** (`migrate`): verified like an archive, never overwriting a different file,
-  and the old `data/` folder stays until the user has checked and deletes it.
+  and a local `data/` folder is left alone (git-ignored) for the user to delete after checking.
 
 ## Mistakes not to repeat
 
@@ -32,3 +32,9 @@ medallion architecture data store that is pointed to this app"
 
 **Decision:** `push`, `collect` and `drive` are gone: clips sort into bronze, renders land in gold, the
 phone drops into `bronze/inbox/`. `check` replaces CI's check of real edits; tests use `tests/store/`.
+
+### 2026-12-19: data/ leaves the repository (bkavlak)
+
+**Feedback:** the Mac's 273 files were migrated and verified, and the user chose to migrate now.
+
+**Decision:** tracked `data/` is removed; `check` skips the `manifest.json` that migrate writes.

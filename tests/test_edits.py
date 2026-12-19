@@ -2,6 +2,7 @@
 edits live in their store, where `touro-shorts check` runs the same rules."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -45,5 +46,13 @@ def test_every_edit_belongs_to_a_project():
 
 
 def test_check_runs_the_rules_on_every_edit_in_the_store(capsys):
+    models.check()
+    assert capsys.readouterr().out.strip() == f"{len(EDITS)} edit(s) follow the rules"
+
+
+def test_check_skips_the_manifest_that_migrate_and_archive_write(capsys, tmp_path, monkeypatch):
+    shutil.copytree(STORE, tmp_path / "store")
+    (tmp_path / "store" / EDITS[0].parent.relative_to(STORE) / "manifest.json").write_text("{}")
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "store"))
     models.check()
     assert capsys.readouterr().out.strip() == f"{len(EDITS)} edit(s) follow the rules"
