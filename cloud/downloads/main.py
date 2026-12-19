@@ -34,7 +34,8 @@ def size(n):
 def card(name, href, n, preview, key):
     e = html.escape  # quotes too, so values are safe inside attributes
     video = f'<video src="{e(preview)}" preload="metadata" controls playsinline></video>' if preview else ""
-    return f'<article>{video}<h2>{e(name)}</h2><p>{size(n)}</p><a class="btn" href="{e(href)}?key={quote(key)}">Download</a></article>'
+    button = f'<a class="btn" href="{e(href)}?key={quote(key)}">Download</a>'
+    return f"<article>{video}<h2>{e(name)}</h2><p>{size(n)}</p>{button}</article>"
 
 
 def page(title, rows, key):
@@ -98,8 +99,6 @@ def downloads(request):
             return "Not found.", 404
         return "", 302, {"Location": _signed(blob, credentials), "Cache-Control": "no-store"}
     blobs = sorted((b for b in bucket.list_blobs(prefix=rest + "/") if not b.name.endswith("/")), key=lambda b: b.name)
-    rows = [
-        (b.name[len(rest) + 1 :], f"/d/{quote(b.name)}", b.size or 0, _signed(b, credentials, True) if VIDEO.search(b.name) else None)
-        for b in blobs
-    ]
+    preview = {b.name: _signed(b, credentials, inline=True) for b in blobs if VIDEO.search(b.name)}
+    rows = [(b.name[len(rest) + 1 :], f"/d/{quote(b.name)}", b.size or 0, preview.get(b.name)) for b in blobs]
     return page(rest, rows, request.args["key"]), 200, {"Cache-Control": "no-store"}
