@@ -1,5 +1,5 @@
 // The chat: what the user and Claude say, the tools Claude runs, and the mic.
-import { $, el } from "./dom.js";
+import { $, el, problem } from "./dom.js";
 import { player } from "./views.js";
 
 const RENDER = /gold\/[\w.-]+\/[\w.-]+\.(mp4|jpe?g|png)/g;  // Claude names renders by store path (studio.py's brief)
@@ -28,10 +28,14 @@ export function chat(backend, done) {
     $("#text").value = "";
     $("#status").textContent = "Claude is working…";
     say(backend, "me", message);
+    const failed = (why) => {
+      tool("Chat failed: " + why);
+      problem("The chat with Claude failed", `${why}. Is Claude Code installed and signed in on this computer (\`claude\` in a terminal)?`);
+    };
     try {
-      await backend.chat(message, (e) => (e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
+      await backend.chat(message, (e) => (e.error ? failed(e.error) : e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
     } catch (error) {
-      tool("Chat failed: " + error.message);
+      failed(error.message);
     }
     busy = false;
     $("#send").disabled = false;

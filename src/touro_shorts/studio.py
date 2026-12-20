@@ -238,7 +238,7 @@ class Studio(review.Review):
                 self.wfile.write((json.dumps(event) + "\n").encode())
                 self.wfile.flush()
         except (FileNotFoundError, PermissionError) as error:  # no claude to start: say so, or the page shows nothing
-            self.wfile.write((json.dumps({"tool": f"Chat failed: {error}"}) + "\n").encode())
+            self.wfile.write((json.dumps({"error": str(error)}) + "\n").encode())
         self.close_connection = True
 
 

@@ -443,9 +443,46 @@ def status_says(page, text):
     expect(page.locator("#status")).to_have_text(text)
 
 
-@then(names('the status starts with "{text}"'))
-def status_starts(page, text):
-    expect(page.locator("#status")).to_have_text(re.compile("^" + re.escape(text)))
+@then(names('the error says "{text}"'))
+def error_says(page, text):
+    expect(page.locator("#problems .problem")).to_contain_text(text)
+
+
+@then("no error is shown")
+def no_error(page):
+    expect(page.locator("#problems .problem")).to_have_count(0)
+
+
+@given(names('the clip "{path}" is not on this computer'))
+def clip_gone(world, path):
+    (world.root / "store" / path).unlink()
+
+
+@when(parsers.parse('they press "{label}" on segment {n:d}'))
+def press_on_segment(page, label, n):
+    page.locator("figure.segment").nth(n - 1).get_by_role("button", name=label, exact=True).click()
+
+
+@then(parsers.parse("segment {n:d} plays in place"))
+def segment_plays(page, n):
+    expect(page.locator("figure.segment").nth(n - 1).locator("video[src^='blob:']")).to_have_count(1, timeout=20000)
+
+
+@then(parsers.parse('segment {n:d} says "{text}"'))
+def segment_says(page, n, text):
+    expect(page.locator("figure.segment").nth(n - 1).locator(".problem")).to_contain_text(text)
+
+
+@then(parsers.parse('segment {n:d} offers "{label}"'))
+def segment_offers(page, n, label):
+    expect(
+        page.locator("figure.segment").nth(n - 1).locator(".problem").get_by_role("button", name=label, exact=True)
+    ).to_have_count(1)
+
+
+@then(names('the store holds a preview of "{stem}"'))
+def preview_made(world, stem):
+    assert list((world.root / "store" / review.PREVIEWS).glob(f"{stem}-*.mp4"))
 
 
 @then(names('the Store card says "{text}"'))

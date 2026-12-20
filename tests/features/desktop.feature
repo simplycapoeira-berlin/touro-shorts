@@ -88,7 +88,8 @@ Feature: The installed desktop app
   Scenario Outline: The desktop app refuses what the inbox can't take
     When an editor opens the desktop app
     And they drop the files "<file>" on the page
-    Then the chat shows "<why>"
+    Then the error says "1 of 1 file(s) didn't go into the inbox"
+    And the error says "<why>"
 
     Examples:
       | file         | why                                     |
@@ -103,6 +104,7 @@ Feature: The installed desktop app
     When they send "and the steps" by pressing Enter
     Then the chat shows "Chat failed"
     And the chat shows "claude is not installed"
+    And the error says "The chat with Claude failed"
 
   Scenario: A video's card opens with the keyboard, and Cancel changes nothing
     When an editor opens the desktop app

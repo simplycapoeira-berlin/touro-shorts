@@ -6,8 +6,20 @@ import { jsonLines } from "./dom.js";
 const REPO_KEY = "touro-shorts-repo";
 const MARK = "<<touro-shorts>>\n";
 const TYPES = { mp4: "video/mp4", mov: "video/mp4", m4v: "video/mp4", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
-// shortcut: a video is read whole into memory to play it, one at a time; stream it if 4K raw clips must play here
-const MEDIA_LIMIT = 600 << 20;
+// A video is read whole into memory to play it, and the desktop app refuses big reads (EFBIG): raw
+// footage and anything over this plays from its small preview (review.preview), made once.
+const DIRECT = 32 << 20;
+// The disk's error codes in plain words (the code stays at the end, for whoever fixes it).
+const SAYS = {
+  ENOENT: "the file isn't on this computer: Google Drive may still be downloading it, or it was moved",
+  EFBIG: "the file is too big for the app to read",
+  EACCES: "this computer doesn't let the app read the file",
+  EPERM: "the app isn't allowed to read files: allow full access in the app's Permissions",
+};
+const plain = (error) => {
+  const code = (error.message.match(/^E[A-Z]+/) || [""])[0];
+  return new Error(code in SAYS ? `${SAYS[code]} (${code})` : error.message);
+};
 
 export function savedRepo() {
   try { return localStorage.getItem(REPO_KEY) || ""; } catch { return ""; }
@@ -73,15 +85,24 @@ export async function connect(desktop, folder) {
       [accepts, data] = [found.accepts, found.data];
       return found;
     },
-    async media(path) {
-      if (/\.(jpe?g|png)$/i.test(path)) {
-        if (!images.has(path)) images.set(path, await blob(path));
-        return images.get(path);
+    async media(path, saying = () => {}) {
+      try {
+        if (/\.(jpe?g|png)$/i.test(path)) {
+          if (!images.has(path)) images.set(path, await blob(path));
+          return images.get(path);
+        }
+        let file = path;
+        if (path.startsWith("bronze/") || (await desktop.fs.stat(`${data}/${path}`)).size > DIRECT) {
+          saying("Making a small copy to play here (once per clip, up to a minute)…");
+          file = (await run(["preview", path])).trim().split("\n").pop();
+        }
+        if (playing) URL.revokeObjectURL(playing);
+        return (playing = await blob(file));
+      } catch (error) {
+        throw plain(error);
       }
-      if ((await desktop.fs.stat(`${data}/${path}`)).size > MEDIA_LIMIT) return null;
-      if (playing) URL.revokeObjectURL(playing);
-      return (playing = await blob(path));
     },
+    open: (path) => desktop.shell.openPath(`${data}/${path}`).catch((error) => { throw plain(error); }),  // the Mac's own player
     chat(message, onEvent) {
       const feed = jsonLines((event) => { session = event.session || session; onEvent(event); });
       return run(session ? ["chat", session] : ["chat"], { input: message, onOut: feed });

@@ -11,3 +11,11 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .empty { color: var(--muted); }
+/* What didn't work and why: light red, dark red words, the same soft shape as a card (PRODUCT.md, principle 8). */
+.problem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; border-radius: var(--r-card); background: #fdecea; border: 1px solid #f3b9b4; color: #7f1d16; font-size: 13px; text-align: left; }
+.problem span { flex: 1 1 24ch; overflow-wrap: anywhere; }
+.problem button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: var(--pill); padding: 3px 12px; font-weight: 700; font-size: 12px; }
+.problem .close { margin-left: auto; border: 0; font-size: 18px; line-height: 1; padding: 0 4px; }
+.media .problem { margin: 10px; border-radius: 12px; }
+#problems { flex-basis: 100%; }
+#problems:empty { display: none; }

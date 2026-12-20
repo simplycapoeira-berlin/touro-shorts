@@ -4,8 +4,7 @@
 tell Claude what they want, and get brand-consistent shorts whose text moves with the capoeira. It is
 also the group's video library: shoots move through bronze, silver and gold, and friends download gold.
 
-This file describes *what* the product is and *why*. [STYLE.md](STYLE.md) holds the current
-visual rules, [decisions/](decisions/) the history of every choice, and the code how it works.
+This file says *what* and *why*; [STYLE.md](STYLE.md) the visual rules, [decisions/](decisions/) every choice.
 
 ## Who it is for
 
@@ -65,8 +64,9 @@ and change everything; friends see Share. Everyone sees the same jobs, since the
    archiving and deleting raw clips happen only when a user asks, in that order; archives are verified.
 6. **Private by default.** Footage, renders and personal paths never go to GitHub; GPS and device
    metadata are stripped. Friends reach only gold.
-7. **Built to be extended by many people.** Modules are split by area, edits are validated, and
-   tests run in CI. `main` changes only through pull requests with green tests.
+7. **Built to be extended by many people.** Split by area, validated, tested; `main` only by green PRs.
+8. **Say what didn't work, and why.** Every failure shows in a light red box with its reason in plain
+   words and what to try; a click never does nothing.
 
 ## Feature map
 

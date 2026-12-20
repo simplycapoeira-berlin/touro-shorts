@@ -43,3 +43,4 @@ Feature: Chatting with Claude
     When they send "make the armada hook" by pressing Send
     Then the chat shows "Chat failed"
     And the chat shows "claude is not installed"
+    And the error says "The chat with Claude failed"

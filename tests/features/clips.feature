@@ -44,9 +44,17 @@ Feature: Clips, keeping and trimming segments (silver)
   Scenario: A project with no kept segments says what to do first
     When they open the project "261218-au"
     And they press "Cut silver"
-    Then the status says "Stopped: 261218-au has no kept segments yet: annotate and review its clips first"
+    Then the error says "Cutting the kept segments into silver didn't work"
+    And the error says "261218-au has no kept segments yet: annotate and review its clips first"
 
   Scenario: A segment that ends before it starts is refused
     When they open the project "261218-armada"
     And they set segment 1 to 0.8 to 0.2 as "keep"
-    Then the status starts with "Stopped:"
+    Then the error says "Saving IMG_9002.MOV 0.8–0.2 s and cutting silver didn't work"
+    And the error says "the end (0.2 s) must come after the start (0.8 s), which can't be below 0"
+
+  Scenario: The next step that works closes the red box
+    When they open the project "261218-armada"
+    And they set segment 1 to 0.8 to 0.2 as "keep"
+    And they set segment 1 to 0.1 to 0.6 as "keep"
+    Then no error is shown
