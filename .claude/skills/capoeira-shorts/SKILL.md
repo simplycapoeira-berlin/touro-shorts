@@ -47,3 +47,4 @@ never repeats them. Not covered? Ask, then record the answer (STYLE.md + a decis
 ## Mistakes not to repeat
 
 - A new look invented for one edit instead of asking and recording it as a rule.
+- Filler card text ("Show one kick / throw another") over a chained flow: text names the move, and a flow is a `flow`.

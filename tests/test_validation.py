@@ -245,3 +245,76 @@ def test_fun_moment_rules(change, expected):
     change(edit["clips"])
     found = models.problems(edit)
     assert any(expected in message for message in found), found
+
+
+FINTA: dict = {  # the whole flow first, then each move of it alone, named
+    "type": "flow",
+    "output": "gold/261218-finta/f.mp4",
+    "clips": [
+        {"src": "bronze/261218-finta/a.mov", "start": 2.0, "end": 12.6, "hook": True, "text": "Fake the kick: finta"},
+        {
+            "src": "bronze/261218-finta/b.mov",
+            "start": 2.8,
+            "end": 6.3,
+            "text": "Finta into queixada",
+            "move": "queixada",
+        },
+        {"src": "bronze/261218-finta/b.mov", "start": 11.9, "end": 14.6, "text": "Finta into armada", "move": "armada"},
+    ],
+}
+
+
+def test_a_flow_opens_with_the_whole_flow_then_names_each_move():
+    hook, queixada, armada = models.edit_cards(FINTA)
+    assert hook["text"] == "Fake the kick: finta" and hook["in"] == 0.0 and "shrink" in hook
+    assert queixada["in"] == pytest.approx(10.6 + models.STEP_IN) and queixada["text"] == "Finta into queixada"
+    assert queixada["beats"] == [pytest.approx(10.6 + models.PEAK_LEAD)], "the move's name pops on its peak"
+    assert models.problems(FINTA) == []
+
+
+@pytest.mark.parametrize(
+    "change, expected",
+    [
+        (lambda c: c[1].update(text="Show one kick"), "names its"),  # generic text that says nothing of the move
+        (lambda c: c[1].update(text="Finta 2"), "names its"),  # a number, but not this part's place
+        (lambda c: c[2].update(move="queixada", text="Again: queixada"), "appears twice"),
+        (lambda c: c[1].update(count=1), "no steps"),
+        (lambda c: c[2].update(end=19.0), "≤ 4.5 s"),
+        (lambda c: c.pop(), "2..4 moves"),
+        (lambda c: c[0].update(speed=0.5), "real speed"),
+        (lambda c: c[1].update(src="bronze/261208-au/x.mov"), "another project's footage"),  # a take from a wrong split
+        (lambda c: c[0].update(text="Move 9"), "not the move's name"),
+    ],
+)
+def test_flow_rules_catch_random_moves_and_unrelated_text(change, expected):
+    edit = copy.deepcopy(FINTA)
+    change(edit["clips"])
+    found = models.problems(edit)
+    assert any(expected in message for message in found), found
+
+
+def test_an_unnamed_project_gets_no_video_until_named():
+    edit = dict(copy.deepcopy(FINTA), output="gold/261215-unnamed-6/x.mp4")
+    for clip in edit["clips"]:
+        clip["src"] = clip["src"].replace("261218-finta", "261215-unnamed-6")
+    assert any("name the move before" in m for m in models.problems(edit))
+
+
+def test_a_flow_may_count_its_parts_instead_of_fingers():
+    counted = copy.deepcopy(FINTA)
+    for n, part in enumerate(counted["clips"][1:], 1):
+        part.update(
+            text=f"Finta {n}",
+        )  # the user: show them 1 2 3, from the slow take, without Touro's fingers
+    assert models.problems(counted) == []
+    assert [c["text"] for c in models.edit_cards(counted)[1:]] == ["Finta 1", "Finta 2"]
+
+
+def test_a_flow_may_show_its_moves_without_naming_them():
+    edit = copy.deepcopy(FINTA)
+    edit["clips"][0]["text"] = "This is movimentos"
+    for part in edit["clips"][1:]:
+        del part["text"]
+    (card,) = models.edit_cards(edit)
+    assert card["text"] == "This is movimentos" and card["out"] == pytest.approx(10.6 + 3.5 + 2.7 - models.HOOK_GAP)
+    assert models.problems(edit) == []

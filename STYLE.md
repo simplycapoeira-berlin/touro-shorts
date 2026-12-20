@@ -30,10 +30,8 @@ and yellow stay exact and pop more against the calmer background.
   (Meta Reels ad safe-zone guidance). Text starts at y=280 with 72 px side margins.
 - **Text never blocks the movement.** A card only appears while the body is clear of the upper
   band (e.g. not during a jump kick), and sits above the head.
-- **The movement may remove the text.** When a kick sweeps through the text band, the kick
-  knocks the letters off (`"kick": "left"|"right"`), and they scatter in the leg's direction.
-  This is the artistic payoff of the type living in the same space as the body, and it is
-  worth a short stretch without text.
+- **The movement may remove the text.** A kick sweeping through the band knocks the letters off
+  in the leg's direction (`"kick"`): the payoff of type and body sharing a space, best as a close.
 - At most one card on screen, ≤ 6 words.
 
 ## 3. Motion grammar ("follow the spirit of the movement")
@@ -53,11 +51,8 @@ instead (step 4b) and is swapped directly for the next one.
 4. **Hold briefly with a slow drift** (16 px). No looping motion, because loops pull the eye away
    from the athlete.
    - **4b. Shrink to bridge a gap** (`shrink`, ~1.5 s after `hit`). The card **snaps** into its
-     aligned top corner at 45% in 0.35 s, with a springy overshoot. It never fades down slowly:
-     slow shrinking felt detached from the movement. The sentence stays on screen without
-     competing with the movement. It leaves before the next card, preferably knocked out by a
-     kick passing through its corner (`kick`); otherwise it slides out ending right as the next
-     card's `in` starts (`out` ≈ next `in` − 0.3 s).
+     top corner at 45% in 0.35 s, springy, never a slow fade, and stays without competing with the
+     move. It leaves before the next card: kicked out (`kick`), else sliding out by next `in` − 0.3 s.
    - **4c. Beats: the movement plays with the text** (`beats`, list of times). On every beat (a
      kick or a big move, checked on frames), the card pops 12% for 0.3 s. That's all: the type
      stays plain, with only the one yellow highlight band from `hit`. **No underlines or other
@@ -72,17 +67,16 @@ card in the first second, right after any opening move clears the band.
 
 ## 4. Copy
 
-- 2 cards for a 12–20 s clip. One idea per card, said plainly.
+- 2 cards for a 12–20 s clip. One idea per card, said plainly, **about this move**: its name or
+  what it teaches. A filler line that fits any clip ("Show one kick / throw another") is rejected.
 - The **last word is the key word** and carries the meaning ("talent" → "practice"). A pair of
   cards should read as one sentence split across two movements.
 
 ## 5. Output
 
-Commands are in the [README](README.md). Output: 1080×1920, 30 fps, H.264 CRF 17, AAC 192k, faststart. That is Instagram's preferred
-upload format. Any source works: iPhone 4K/60 fps portrait clips are rotated, scaled and cropped
-to fill the frame, and 60 fps sources give smooth 0.5× slow motion. Source metadata (GPS, device)
-is always stripped. The output carries `genre=<type>` and a JSON `comment` (type, edit, clips,
-texts) instead.
+Commands: [README](README.md). Output: 1080×1920, 30 fps, H.264 CRF 17, AAC 192k, faststart (Instagram's
+preferred upload). Any source is rotated, scaled and cropped to fill; 60 fps gives smooth 0.5× slow
+motion. GPS and device metadata are stripped; the output carries `genre=<type>` and a JSON `comment`.
 
 ## 6. Decisions
 
@@ -93,19 +87,15 @@ in [decisions/README.md](decisions/README.md)). The sections above always hold t
 
 - Meta/Instagram Reels safe zones (14% top, 35% bottom, right rail): hopperhq.com/blog/instagram-reel-size,
   trymypost.com/blog/instagram-reels-safe-zones-text-placement-2026
-- Kinetic type for sports: tie entries to real moments in the action, keep layers few, avoid
-  looping motion, and keep motion direction consistent: capcut.com/features/how-to-make-kinetic-typography-capcut-workflow,
-  linearity.io/blog/kinetic-typography
-- Token-driven video pipelines (brand tokens defined once, motion layer shared):
-  chuk-motion (Remotion + design tokens), Inkeep motion-video skill (`brand.ts` single source).
-  We follow the same pattern without the Node/Remotion stack: one small Python package is enough.
+- Kinetic type for sports (real moments, few layers, no loops, one direction): capcut.com/features/how-to-make-kinetic-typography-capcut-workflow, linearity.io/blog/kinetic-typography
+- Token-driven pipelines (chuk-motion, Inkeep motion-video): brand tokens once, one shared motion layer.
 
 ## 8. Video types (models)
 
-Every edit declares a `type`. The type is the model of the output: it fixes the structure, the
-text behaviour and how the edit is derived from raw clips, and it is written into the output's
-metadata. The goal is that a user only brings clips and text, and the same inputs always produce
-the same video. So each type below is a recipe with no free choices left except the inputs.
+Every edit declares a `type`, the model of the output: its structure, its text and how it is cut
+from raw clips, written into the output's metadata. Each type is a recipe with no free choices
+left except the inputs, so the same clips always give the same video. **Every video shows one
+named move** (or flow) of its own project: never an index ("Move 9"), never another project's take.
 
 ### `sequence`: one flowing movement sequence
 
@@ -122,6 +112,14 @@ the same video. So each type below is a recipe with no free choices left except 
   - Card 2 enters ~0.6 s after that, gets beats on the big moves while it holds, and is kicked
     out by the last spectacular move.
   - Every kick time must be checked on frames. Motion peaks also fire on steps and turns.
+
+### `flow`: moves chained in one flow (finta, movimentos)
+
+- **Structure:** the **whole flow first** (`hook`, one take, real speed), then **each move of it
+  alone**, from Touro's own slow take (no slow motion of ours), in flow order (2–4 parts, ≤ 4.5 s each), ≤ 30 s. Only its moves; none twice.
+- **Text:** generated. The hook card names the flow ("Three fintas") and snaps small; each part's card
+  names its move or counts it ("Finta 2", never Touro's fingers) and pops on its peak. Parts may go without text
+  (movimentos): the small flow card then stays to the end.
 
 ### `educational`: step-by-step techniques
 

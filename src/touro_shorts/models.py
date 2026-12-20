@@ -6,6 +6,7 @@ into the *_KEYS sets and `problems`, with a test.
 """
 
 import json
+import re
 import sys
 
 from . import annotations, cards, data, timeline
@@ -18,6 +19,8 @@ MODELS = {
     "educational": "opened by the most impressive move at real speed, then step by step: per "
     "technique the finger count, then the move; an automatic numbered step card "
     "lands on the fingers and pops on the move",
+    "flow": "moves chained in one flow: the whole flow first at real speed under one card, then each "
+    "move alone, in flow order, its card naming the move and popping on its peak",
 }
 STEP_IN, STEP_HIT, STEP_GAP = 0.1, 0.6, 0.35  # step card timing inside its step; hit lands on the finger count
 PEAK_LEAD = 1.4  # an educational move cut starts this long before the move's peak (STYLE.md §8)
@@ -28,7 +31,12 @@ LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the vi
 MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
 OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
 FUN_MAX = 2.5  # a closing fun moment (Touro or Nego playing to the camera): a last personal beat, not a scene
-FUN_KEYS = {"src", "start", "end", "fun"}  # just a cut: real speed, no card, no step facts
+FUN_KEYS = {"src", "start", "end", "fun"}
+FLOW_MAX = 30  # a flow video: the whole flow (~10 s) and each of its moves again (~3 s each)
+GENERATED = ("educational", "flow")  # types whose cards come from the clips, not from hand-timed "cards"
+PLACEHOLDER = re.compile(
+    r"\b(move|unnamed)[ -]?\d+\b", re.IGNORECASE
+)  # an index left where a name belongs  # just a cut: real speed, no card, no step facts
 
 EDIT_KEYS = {"type", "clips", "output", "brightness", "cards", "annotations"}  # annotations: cut only kept footage
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
@@ -63,13 +71,23 @@ def play_clips(edit):
     return clips
 
 
+def outro_card(clip, start, end):
+    """The closing move shows the name once more, and its kick knocks it away."""
+    card = {"text": clip["text"], "in": start, "hit": start + HOOK_HIT, "out": end - HOOK_GAP}
+    if "kick" in clip:
+        card.update(kick=clip["kick"], out=start + clip["kick_at"])
+    if card["out"] > start + HOOK_SHRINK + STEP_GAP:  # held long (no early kick): snap small like the hook
+        card["shrink"] = start + HOOK_SHRINK
+    return card
+
+
 def edit_cards(edit):
     """The edit's text cards: explicit "cards", or for educational edits one step card per step
     (a step = its intro + its move), opened by a hook card ("In <n> steps", or the hook clip's
     "text"). A move's peak is its step card's beat, so the number pops on the move."""
     if "cards" in edit:
         return edit["cards"]
-    if edit["type"] != "educational":
+    if edit["type"] not in GENERATED:
         return []
     spans = iter(timeline.segments(play_clips(edit)))
     hooks = hook_count(edit)
@@ -85,13 +103,10 @@ def edit_cards(edit):
         steps.append(card)
     for n, clip in enumerate(body(edit["clips"])[hooks:], 1):  # the closing fun moment has no card
         start, end = next(spans)
-        if clip.get("outro"):  # the closing move shows the name once more, and its kick knocks it away
-            card = {"text": clip["text"], "in": start, "hit": start + HOOK_HIT, "out": end - HOOK_GAP}
-            if "kick" in clip:
-                card.update(kick=clip["kick"], out=start + clip["kick_at"])
-            if card["out"] > start + HOOK_SHRINK + STEP_GAP:  # held long (no early kick): snap small like the hook
-                card["shrink"] = start + HOOK_SHRINK
-            steps.append(card)
+        if clip.get("outro"):
+            steps.append(outro_card(clip, start, end))
+            continue
+        if edit["type"] == "flow" and "text" not in clip:  # an unnamed part (movimentos): the flow card said it all
             continue
         move_start = start
         if "intro" in clip:
@@ -106,6 +121,8 @@ def edit_cards(edit):
         if "hand" in clip:  # the card sits away from the raised hand, so it never covers the count
             card["side"] = "left" if clip["hand"] == "right" else "right"
         steps.append(card)
+    if edit["type"] == "flow" and len(steps) == 1 and "kick" not in steps[0]:  # unnamed parts: no long text-free gap
+        steps[0]["out"] = timeline.segments(play_clips(edit))[-1][1] - HOOK_GAP  # the small flow card stays
     return steps
 
 
@@ -154,12 +171,48 @@ def hook_problems(kind, clips, require):
     hook_only = kind == "educational" and all(c.get("hook") for c in clips)  # the `hook` format: no steps
     require(not hook_only or "text" in clips[0], 'a hook-only video names its move: give the hook "text"')
     require(all(("kick" in c) == ("kick_at" in c) for c in clips), 'a hook kick needs "kick" and "kick_at"')
-    require(kind == "educational" or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
+    require(kind in GENERATED or not any("kick" in c for c in clips), "hook kicks are for generated hook cards")
     for hook in (c for c in clips if c.get("hook")):
         if kind == "sequence":
             require(hook.get("speed", 1) < 1, "a sequence hook plays in slow motion (speed < 1)")
-        if kind == "educational":
-            require(hook.get("speed", 1) == 1, "an educational hook plays at Touro's real speed (no speed change)")
+        if kind in GENERATED:
+            require(hook.get("speed", 1) == 1, f"a {kind} hook plays at Touro's real speed (no speed change)")
+
+
+def flow_problems(clips, require):
+    """A flow video: one hook clip holding the whole flow, then each move of it alone. A part's card,
+    if it has one, names its move or counts it ("Finta 1", "Finta 2"); without one (movimentos) the flow's
+    own card covers it."""
+    hooks = [c for c in clips if c.get("hook")]
+    require(len(hooks) == 1, "a flow opens with exactly one hook clip: the whole flow")
+    parts = [c for c in clips if not (c.get("hook") or c.get("fun"))]
+    require(2 <= len(parts) <= 4, f"a flow breaks down 2..4 moves, got {len(parts)}")
+    for n, part in enumerate(parts, 1):
+        require(not {"intro", "count", "hand", "outro"} & set(part), f"a flow part is one move, no steps: {part}")
+        require(part.get("end", 0) - part.get("start", 0) <= MAX_MOVE, f"a flow part lasts ≤ {MAX_MOVE} s: {part}")
+        text = part.get("text", part.get("move", ""))
+        named = part.get("move", "").lower() in text.lower() or text.split()[-1:] == [str(n)]
+        require(bool(part.get("move")) and named, f'a part\'s "text", if any, names its "move" or its number: {part}')
+    moves = [c.get("move") for c in parts]
+    require(len(moves) == len(set(moves)), f"a move appears twice: {moves}")
+    if all("end" in c for c in clips):
+        total = sum(span[1] - span[0] for span in timeline.segments(play_clips({"clips": clips})))
+        require(total <= FLOW_MAX + FUN_MAX * any(c.get("fun") for c in clips), f"the flow runs {total:.1f} s")
+
+
+def name_problems(edit, require):
+    """A video is about its own named move: no "Move 9" card, no unnamed-N file, no other project's take."""
+    texts = [c["text"] for c in edit.get("clips", []) if "text" in c] + [
+        c.get("text", "") for c in edit.get("cards", [])
+    ]
+    for text in texts:
+        require(not PLACEHOLDER.search(text), f"a card shows an index, not the move's name: {text!r}")
+    output = edit.get("output", "")
+    require(not PLACEHOLDER.search(output), f"name the move before making its video (ask the user): {output}")
+    project = output.split("/")[1] if output.startswith("gold/") else None
+    for src in (c.get("src", "") for c in edit.get("clips", [])):  # a split moves a take, and its edits must follow
+        mine = not project or src.startswith(("$", f"bronze/{project}/"))
+        require(mine, f"{src} is another project's footage: a {project} video shows only {project}")
 
 
 def body(clips):
@@ -197,13 +250,16 @@ def problems(edit):
         require("src" in clip, f'clip without "src": {clip}')
         require(0.5 <= clip.get("speed", 1) <= 2, f"speed must be 0.5..2: {clip}")
         require(clip.get("start", 0) < clip.get("end", float("inf")), f"start must be before end: {clip}")
-        if kind == "educational":
-            require("start" in clip and "end" in clip, f"educational steps are explicit cuts (start, end): {clip}")
+        if kind in GENERATED:
+            require("start" in clip and "end" in clip, f"{kind} clips are explicit cuts (start, end): {clip}")
     clips = edit.get("clips", [])
     fun_problems(clips, require)
     hook_problems(kind, body(clips), require)
     if kind == "educational":
         step_problems(clips, require)
+    if kind == "flow":
+        flow_problems(clips, require)
+    name_problems(edit, require)
     if found:
         return found  # card checks below assume a well-formed edit
     if "annotations" in edit:

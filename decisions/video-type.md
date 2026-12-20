@@ -4,8 +4,8 @@ Why each kind of video is built as it is. Recipes: [STYLE.md](../STYLE.md) §8; 
 
 ## Why it is built this way
 
-- **Two types, no one-offs.** `sequence` (one flowing clip with sentences) and `educational` (counted
-  steps); a new kind is a new type, recipe, decision and example edit. One movement gives three
+- **Three types, no one-offs.** `sequence` (one flowing clip with sentences), `educational` (counted
+  steps) and `flow` (chained moves: the whole flow, then each move named); a new kind is a new type. One movement gives three
   educational videos, **steps**, **fail** and **hook**; a fail video needs wrong takes, else ask or skip.
 - **Hooks.** The leading `"hook": true` clips, ~2.1 s, real speed, the name card from frame 0, small
   at 1.3 s, off Touro's face, unless a kick knocks it away. Hook-only videos name it. A fail hook:
@@ -27,19 +27,19 @@ Why each kind of video is built as it is. Recipes: [STYLE.md](../STYLE.md) §8; 
   openings, reframing (zoom-out, title band) to keep the card off the face, and named steps.
 - A loose last move: whether a landing is *good* still needs eyes; compare every take and pick the
   best. No clean, held landing (the student's back flip), no video.
+- PR 40's auto edits: aú batido steps inside aú, a finta cut as one long take under filler lines,
+  "Move 6/9" cards. Hence `flow`, the name and own-footage checks.
 
 ## Log
 
 Compacted on 2026-12-04; `git log -- decisions/` has the originals. New entries below ([template](README.md)).
 
-### 2026-12-19: Step numbers are checked against the annotated counts (project owner)
+- **2026-12-19, step numbers checked** ("fix step 5 as it still shows step 4"): `count_problems`.
+- **2026-12-19, fun tags** ("fun moves … to the camera", as a "closing tag"): one card-free `fun` cut.
 
-**Feedback:** "fix step 5 as it still shows step 4 … we need to have such logical rules to prevent these awkward mistakes."
+### 2026-12-19: Flows first, names always, own footage only (bkavlak)
 
-**Decision:** `annotations.count_problems` checks step numbers against kept counts; a move is ≤ 4.5 s.
+**Feedback:** "I see au batido in au … We should directly start with flow and then break down".
 
-### 2026-12-19: Fun camera moments close a video (bkavlak)
-
-**Feedback:** "fun moves where touro and nego making some moves to the camera", sometimes; where: "closing tag".
-
-**Decision:** A `fun` label, found on a one-frame-per-second `sheet`; an edit may end on one such cut.
+**Decision:** A `flow` type (whole flow, then each move named). `check` rejects "Move N"/unnamed-N
+and clips from another project; aú's IMG_7371 (steps onto one hand) moved to aú batido.

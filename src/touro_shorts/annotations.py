@@ -152,10 +152,10 @@ def count_problems(steps, data):
 
 
 def add_candidates(data, src, peaks, length):
-    """Unlabelled candidate segments around a clip's motion peaks (overlaps merged), for a clip
-    the file doesn't cover yet. Claude labels them from frames before the user reviews."""
-    if any(s["src"] == src for s in data["segments"]):
-        return 0
+    """Unlabelled candidate segments around a clip's motion peaks (overlaps merged), where the file
+    has no segment yet. Claude labels them from frames before the user reviews. A whole-clip note or
+    one picked hook is no coverage: that left whole shoots unsegmented (Dec 8-18)."""
+    have = [s for s in data["segments"] if s["src"] == src and not (s["start"] <= 0 and s["end"] >= length - 0.5)]
     spans = sorted((max(0.0, t - CANDIDATE_LEAD), min(length, t + CANDIDATE_TAIL)) for t in peaks)
     merged: list[list[float]] = []
     for start, end in spans:
@@ -163,8 +163,9 @@ def add_candidates(data, src, peaks, length):
             merged[-1][1] = max(merged[-1][1], end)
         else:
             merged.append([start, end])
-    data["segments"] += [{"src": src, "start": round(a, 1), "end": round(b, 1), "label": ""} for a, b in merged]
-    return len(merged)
+    new = [(a, b) for a, b in merged if not any(s["start"] < b and a < s["end"] for s in have)]
+    data["segments"] += [{"src": src, "start": round(a, 1), "end": round(b, 1), "label": ""} for a, b in new]
+    return len(new)
 
 
 def sheet(src):

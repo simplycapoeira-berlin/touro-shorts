@@ -99,6 +99,14 @@ def test_candidates_merge_overlapping_peaks():
     assert annotations.add_candidates(data, "in/b.mov", [5.0], 10.0) == 0  # already covered: left alone
 
 
+def test_a_whole_clip_note_still_gets_candidates():
+    note = {"src": "in/c.mov", "start": 0, "end": 10.0, "label": "", "note": "Touro: aú, full move"}
+    data = {"shoot": "t", "segments": [note]}
+    assert annotations.add_candidates(data, "in/c.mov", [2.0, 8.0], 10.0) == 2, "the note says what, not where"
+    data["segments"][1]["label"] = "move"  # one picked take covers its own span only
+    assert annotations.add_candidates(data, "in/c.mov", [2.0, 8.0], 10.0) == 0, "run twice, nothing doubles"
+
+
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_sheet_shows_every_second_of_a_clip(tmp_path, monkeypatch):
     monkeypatch.setenv("TOURO_DATA", str(tmp_path))
