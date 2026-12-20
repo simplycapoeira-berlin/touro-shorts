@@ -8,6 +8,7 @@ import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
+import * as places from "./places.js";
 
 const app = { page: "ingest", project: "", friend: false, data: { inbox: [], shoots: [], projects: [], jobs: [] } };
 
@@ -113,7 +114,14 @@ function start(backend) {
   addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
   addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
   addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); upload(e.dataTransfer.files); });
-  addEventListener("hashchange", () => { route(); draw(app); });
+  addEventListener("hashchange", () => {
+    const back = places.moved();
+    route();
+    draw(app);
+    places.settle(back);
+    $("#work").focus({ preventScroll: true });  // screen readers start at the new page, not at the tab pressed
+  });
+  $("#back").onclick = places.back;
   route();
   services();
   mic();

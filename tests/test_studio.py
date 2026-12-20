@@ -77,7 +77,17 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(url + "/file/pyproject.toml")
         assert b"studio.js" in urllib.request.urlopen(url).read()
-        for module in ("studio.js", "local.js", "desktop.js", "views.js", "chat.js", "dom.js", "share.js", "base.css"):
+        for module in (
+            "studio.js",
+            "local.js",
+            "desktop.js",
+            "views.js",
+            "chat.js",
+            "dom.js",
+            "share.js",
+            "places.js",
+            "base.css",
+        ):
             assert urllib.request.urlopen(f"{url}/{module}").status == 200
         with pytest.raises(urllib.error.HTTPError):  # only page files, by bare name
             urllib.request.urlopen(url + "/..%2Fstudio.py")
