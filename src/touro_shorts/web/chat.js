@@ -40,18 +40,39 @@ export function chat(backend, done) {
   };
 }
 
-// Talk instead of typing, where the browser can listen; the mic stays hidden where it can't.
-export function mic() {
+// Talk instead of typing. Inside Claude the platform's dictation listens (claude.ai and the Claude
+// desktop app's main window); a page served by `touro-shorts studio` uses the browser's own speech.
+// Anywhere else the mic stays hidden: the installed app's window gets neither, and its browser speech
+// fails silently (no speech service in the desktop app), so there the Mac's own dictation is the way.
+export async function mic() {
+  const button = $("#mic"), text = $("#text"), hint = text.placeholder;  // a live guess shows there
+  const pressed = (on) => button.setAttribute("aria-pressed", String(on));
+  const stop = (why) => { pressed(false); if (why) { button.hidden = true; $("#status").textContent = why; } };
+  const dictation = window.claude && (await window.claude.use("dictation").catch(() => null));
+  if (dictation) {
+    dictation.onPartial(({ text: guess }) => { text.placeholder = guess || hint; });
+    dictation.onFinal(({ text: words }) => { text.value = (text.value + words).trimStart(); text.placeholder = hint; });
+    dictation.onState(({ state, reason }) => (state === "idle" ? stop(DICTATION_GONE[reason]) : pressed(true)));
+    button.hidden = false;
+    button.onclick = () => (dictation.active() ? dictation.stop() : dictation.start()).catch((e) => stop(DICTATION_GONE[e.code]));
+    return;
+  }
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Speech) return;
+  if (!Speech || window.claude) return;
   const listen = Object.assign(new Speech(), { continuous: true, interimResults: true });
-  const button = $("#mic");
-  listen.onresult = (e) => { $("#text").value = [...e.results].map((r) => r[0].transcript).join(" "); };
-  listen.onend = () => button.setAttribute("aria-pressed", "false");
+  let before = "";  // what was typed before listening; the words follow it
+  listen.onresult = (e) => { text.value = (before + " " + [...e.results].map((r) => r[0].transcript).join(" ")).trim(); };
+  listen.onerror = (e) => stop(SPEECH_GONE[e.error]);
+  listen.onend = () => pressed(false);
   button.hidden = false;
   button.onclick = () => {
     if (button.getAttribute("aria-pressed") === "true") return listen.stop();
+    before = text.value;
     listen.start();
-    button.setAttribute("aria-pressed", "true");
+    pressed(true);
   };
 }
+
+const TYPE = " Type instead, or use the Mac's own dictation (press Fn twice).";
+const DICTATION_GONE = { not_granted: "The mic is off for this app." + TYPE, unavailable: "Dictation isn't offered here." + TYPE };
+const SPEECH_GONE = { "not-allowed": "The browser blocks the mic." + TYPE, "service-not-allowed": "This browser can't listen." + TYPE, network: "This browser's speech service can't be reached." + TYPE };

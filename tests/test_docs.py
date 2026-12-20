@@ -25,7 +25,7 @@ BUDGETS = {
     "decisions/video-type.md": 45,
     "decisions/pipeline.md": 35,
     "decisions/archive.md": 25,
-    "decisions/process.md": 82,
+    "decisions/process.md": 90,
     "decisions/sharing.md": 35,
     "decisions/store.md": 40,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,

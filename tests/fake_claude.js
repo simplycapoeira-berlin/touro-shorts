@@ -55,6 +55,24 @@
     request: async () => (asked.push("request"), seed.install.request),
     ...(seed.install.open ? { open: async () => (asked.push("open"), "opened") } : {}),
   };
-  const services = { db, assets, ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
+  // Dictation, where the scenario gives it: each start hears seed.dictation.heard, or the viewer says no.
+  const heard = { partial: [], final: [], state: [] };
+  const say = (kind, e) => heard[kind].forEach((f) => f(e));
+  let listening = false;
+  const dictation = seed.dictation && {
+    onPartial: (f) => heard.partial.push(f),
+    onFinal: (f) => heard.final.push(f),
+    onState: (f) => heard.state.push(f),
+    active: () => listening,
+    start: async () => {
+      if (seed.dictation.refused) throw { code: "not_granted", message: "the viewer said no" };
+      listening = true;
+      say("state", { state: "listening" });
+      say("partial", { text: seed.dictation.heard.slice(0, 4) });
+      say("final", { text: seed.dictation.heard });
+    },
+    stop: async () => { listening = false; say("state", { state: "idle", reason: "stopped" }); },
+  };
+  const services = { db, assets, ...(dictation ? { dictation } : {}), ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
   window.claude = { use: async (name) => services[name] };
 })();

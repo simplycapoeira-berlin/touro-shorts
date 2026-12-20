@@ -22,6 +22,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 - Copies of one fact drifted (field references, README examples, cut lengths): link to one place.
 - A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
+- The browser's own speech in the installed app failed without a word: the mic uses Claude's dictation, or hides.
 
 ## Log
 
@@ -80,3 +81,10 @@ page now fills in what it lacks and asks for a git pull. Enter on a Share card n
 
 **Decision:** AGENTS.md keeps rules, layout, layers and one line per skill (65→61 lines, a test checks the
 list); each skill has Steps, Done when and Mistakes, to take new rules. This file's budget 75→82.
+
+### 2026-12-20: The chat says when Claude is signed out; the mic uses Claude's dictation (bkavlak)
+
+**Feedback:** "fix our Claude app inside the app. It does not work at all neither the chat nor the buttons like microphone"
+
+**Decision:** The Mac's `claude` had lost its login, so every answer was an OAuth error: the chat now adds how to
+log in (`claude`, then `/login`). The mic uses the `dictation` capability, else browser speech outside Claude, else hides and says why. Budget 82→90.

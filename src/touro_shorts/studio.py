@@ -9,6 +9,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import subprocess
 import threading
 import webbrowser
@@ -94,6 +95,14 @@ def state():
     }
 
 
+# Claude Code's own words when it has no working login (an expired OAuth session, never logged in,
+# a bad key); the page can't log it in, so it says how: once, in a terminal, on this computer.
+SIGNED_OUT = re.compile(r"Failed to authenticate|Not logged in|Invalid API key|Please run /login", re.I)
+LOG_IN = (
+    "Claude isn't signed in on this computer. Open Terminal, type claude, then /login, and send your message again."
+)
+
+
 def events(line):
     """The page's view of one line of Claude's stream: its words, the tools it runs, the end."""
     event = json.loads(line)
@@ -105,6 +114,8 @@ def events(line):
     for block in event["message"].get("content", []):
         if block.get("type") == "text":
             out.append({"text": block["text"]})
+            if SIGNED_OUT.match(block["text"].strip()):
+                out.append({"text": LOG_IN})
         elif block.get("type") == "tool_use":
             detail = block["input"].get("command") or block["input"].get("file_path") or ""
             out.append({"tool": f"{block['name']} {detail}".strip()})
