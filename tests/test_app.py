@@ -49,7 +49,13 @@ def world(browser, tmp_path, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))  # nothing of this computer's own folders is seen
     (tmp_path / "home").mkdir()
     return SimpleNamespace(
-        root=tmp_path, env=monkeypatch, claude=Claude(), videos=[], install=None, cache=tmp_path_factory.getbasetemp()
+        root=tmp_path,
+        env=monkeypatch,
+        claude=Claude(),
+        videos=[],
+        install=None,
+        dictation=None,
+        cache=tmp_path_factory.getbasetemp(),
     )
 
 
@@ -92,6 +98,7 @@ def mock_shoot(world):
     world.data = world.drive = shoot(world.root, clip(world.cache))
     world.env.setenv("TOURO_DATA", str(world.data))
     world.env.setattr(studio, "chat", world.claude)
+    world.env.setattr(studio, "login", world.claude.login)
     world.reviews = []
     world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
 
@@ -148,9 +155,29 @@ def no_claude(world):
     world.claude.missing = True
 
 
+@given("Claude is signed out on this computer")
+def signed_out(world):
+    world.claude.signed_out = True
+
+
+@then(names("Claude was signed in {n:d} time(s)"))
+def signed_in(world, n):
+    assert world.claude.logins == n
+
+
 @given("Claude answers slowly")
 def slow_claude(world):
     world.claude.delay = 1.5
+
+
+@given(names('Claude can take dictation and hears "{words}"'))
+def dictation_hears(world, words):
+    world.dictation = {"heard": words}
+
+
+@given("Claude can take dictation, but the editor says no")
+def dictation_refused(world):
+    world.dictation = {"heard": "", "refused": True}
 
 
 @given("the Share list holds these videos")
@@ -166,8 +193,13 @@ def share_list(world, datatable):
 
 
 def open_app(page: Page, url, world, desktop=None):
-    if desktop is not None or world.videos or world.install:
-        seed = {"videos": world.videos, "desktop": desktop is not None, "install": world.install}
+    if desktop is not None or world.videos or world.install or world.dictation:
+        seed = {
+            "videos": world.videos,
+            "desktop": desktop is not None,
+            "install": world.install,
+            "dictation": world.dictation,
+        }
         page.add_init_script(f"window.__seed = {json.dumps(seed)};\n{FAKE_CLAUDE}")
     page.goto(url)
 
@@ -257,6 +289,11 @@ def drop(page, files):
 def press(page, label):
     page.get_by_role("button", name=label, exact=True).first.click()
     settled(page)
+
+
+@when("they press the mic")
+def press_mic(page):
+    page.locator("#mic").click()
 
 
 @when(names('they double-click "{label}"'))
@@ -403,6 +440,11 @@ def projectify_button(page, text):
 def inbox_shows(page, files):
     page.locator("#tabs a", has_text="Ingest").click()
     assert eventually(lambda: sorted(captions(page)) == sorted(listed(files))), captions(page)
+
+
+@then(names('the mic is "{shown}"'))
+def mic_shown(page, shown):
+    expect(page.locator("#mic")).to_be_visible() if shown == "shown" else expect(page.locator("#mic")).to_be_hidden()
 
 
 @then(names('the chat shows "{text}"'))

@@ -120,6 +120,9 @@ export async function connect(desktop, folder) {
     step(name, args) {  // the same commands as the server's buttons, each recorded as a job
       return run([name, ...args.map(String)]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
     },
+    login() {  // Claude Code's own sign-in: it opens the browser and answers once the user signed in
+      return run(["login"]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
+    },
     review(shoot) {  // runs until the app closes; it opens its page in the browser
       run(["review", `annotations/${shoot}.json`]).catch(() => {});
     },

@@ -76,15 +76,24 @@ class Claude:
     """The chat's Claude, simulated: it answers every message with a line that names a render."""
 
     def __init__(self):
-        self.asked, self.delay, self.missing = [], 0.0, False
+        self.asked, self.delay, self.missing, self.signed_out, self.logins = [], 0.0, False, False, 0
 
     def __call__(self, message, session=None):
         self.asked.append(message)
         if self.missing:  # what Popen raises when the claude command isn't installed
             raise FileNotFoundError("claude is not installed")
         time.sleep(self.delay)
+        if self.signed_out:  # what studio.events makes of Claude Code's answer when its login is gone
+            yield {"text": "Failed to authenticate: OAuth session expired and could not be refreshed"}
+            yield {"text": "Claude isn't signed in on this computer.", "login": True}
+            return
         yield {"text": f"Here it is: {RENDER}"}
         yield {"done": "ok", "session": "s1"}
+
+    def login(self):  # the browser sign-in, finished at once
+        self.logins += 1
+        self.signed_out = False
+        return "Login successful"
 
 
 def files(folder):

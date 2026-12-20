@@ -23,6 +23,7 @@ Usage:
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
     touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
     touro-shorts preview <clip>                # a small copy that plays in the desktop app: silver/previews/
+    touro-shorts login                         # signs Claude in on this computer (the chat's Sign in button)
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -224,6 +225,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
     "chat": (chat, 0, 1),
     "preview": (preview, 1, 1),
+    "login": (lambda: print(studio.login()), 0, 0),
 }
 
 
