@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from touro_shorts import studio
+from touro_shorts import review, studio
 
 
 @pytest.mark.parametrize(
@@ -95,6 +95,7 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
             "dom.js",
             "share.js",
             "places.js",
+            "trim.js",
             "base.css",
         ):
             assert urllib.request.urlopen(f"{url}/{module}").status == 200
@@ -140,5 +141,27 @@ def test_the_page_shares_and_removes_versions_and_logs_each_step(tmp_path, monke
         status, why = post(url, "/step", {"name": "slice", "args": ["armada"]})
         assert status == 409 and "no kept segments" in why, "a stopped step says why instead of failing silently"
         assert post(url, "/step", {"name": "store", "args": ["a", "b"]})[0] == 404
+    finally:
+        server.shutdown()
+
+
+def test_the_review_page_never_saves_over_a_newer_annotation_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))
+    path = tmp_path / "silver/annotations/261201.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"shoot": "261201", "segments": [{"src": "bronze/a/IMG_1.MOV", "start": 0, "end": 1}]}))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), review.handler(Path("silver/annotations/261201.json"), {}))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        seen = json.load(urllib.request.urlopen(url + "/data"))
+        seen["annotations"]["segments"][0]["verdict"] = "keep"
+        code, said = post(url, "/data", seen)
+        assert code == 200
+        seen["version"] = json.loads(said)["version"]  # its own saves follow one another
+        assert post(url, "/data", seen)[0] == 200
+        path.write_text(path.read_text().replace('"end": 1', '"end": 0.8'))  # the app saved it meanwhile
+        assert post(url, "/data", seen)[0] == 409
+        assert '"end": 0.8' in path.read_text()
     finally:
         server.shutdown()

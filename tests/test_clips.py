@@ -50,3 +50,47 @@ def test_every_step_is_recorded_in_the_shared_history(shoot):
     done, failed = jobs.recent()[::-1]
     assert (done["job"], done["status"], failed["status"]) == ("slice", "done", "failed")
     assert jobs.log().parent == shoot.parent.parent / "jobs", "in the store: every account that syncs it sees it"
+
+
+def saved(shoot):
+    return json.loads((shoot.parent / "annotations/261201.json").read_text())["segments"]
+
+
+def test_a_save_finds_the_segment_the_user_saw_even_after_claude_added_one_before_it(shoot, capsys):
+    seen = clips.seen(saved(shoot)[1])
+    rows = saved(shoot)
+    rows.insert(0, {**rows[0], "start": 3, "end": 3.5})  # Claude annotated another take meanwhile
+    (shoot.parent / "annotations/261201.json").write_text(json.dumps({"shoot": "261201", "segments": rows}))
+    clips.segment("261201", "1", "2.1", "3", "keep", seen)
+    assert [(s["start"], s["verdict"]) for s in saved(shoot)] == [(3, "keep"), (0.5, "keep"), (2.1, "keep")]
+    with pytest.raises(SystemExit, match="changed elsewhere since you opened it"):
+        clips.segment("261201", "1", "1", "2", "keep", seen)  # that segment is 2.1-3 now: nothing is saved
+    assert saved(shoot)[1]["start"] == 0.5
+
+
+def test_saving_what_is_saved_changes_nothing_and_says_so(shoot, capsys):
+    clips.segment("261201", "0", "0.5", "1.5", "keep")
+    before = (shoot.parent / "annotations/261201.json").stat().st_mtime_ns
+    clips.segment("261201", "0", "0.5", "1.5", "keep")
+    assert (shoot.parent / "annotations/261201.json").stat().st_mtime_ns == before
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert (
+        last
+        == "already saved, nothing changed: IMG_1.MOV 0.5–1.5 s kept, in silver as IMG_1-0.5-1.5.mp4: edits may use it"
+    )
+
+
+def test_a_segment_past_the_end_of_its_clip_is_refused(shoot):
+    with pytest.raises(SystemExit, match="IMG_1.MOV is 4.0 s long, so a segment can't end at 6 s"):
+        clips.segment("261201", "0", "0.5", "6", "keep")
+    assert saved(shoot)[0]["end"] == 1.5
+
+
+def test_a_cut_that_fails_leaves_the_annotation_and_silver_as_they_were(shoot, monkeypatch):
+    clips.slice("armada")
+    (shoot.parent.parent / "bronze/armada/IMG_1.MOV").write_bytes(b"not a video")
+    monkeypatch.setattr(clips, "length", lambda src: 4.0)
+    with pytest.raises(SystemExit, match="ffmpeg couldn't cut IMG_1.MOV 0.8–1.6 s"):
+        clips.segment("261201", "0", "0.8", "1.6", "keep")
+    assert saved(shoot)[0]["start"] == 0.5
+    assert sorted(f.name for f in shoot.iterdir()) == ["IMG_1-0.5-1.5.mp4", "segments.json"]

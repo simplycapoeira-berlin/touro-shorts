@@ -99,6 +99,7 @@ def listed(text):
 @given("the mock shoot is on this computer")
 def mock_shoot(world):
     world.data = world.drive = shoot(world.root, clip(world.cache))
+    world.shoot = world.data / "silver/annotations/261218.json"
     world.env.setenv("TOURO_DATA", str(world.data))
     world.env.setattr(studio, "chat", world.claude)
     world.env.setattr(studio, "login", world.claude.login)
@@ -375,12 +376,93 @@ def press_on(page, label, name):
 
 @when(parsers.parse('they set segment {n:d} to {start} to {end} as "{verdict}"'))
 def set_segment(page, n, start, end, verdict):
-    seg = page.locator("figure.segment").nth(n - 1)
-    seg.locator("input").nth(0).fill(start)
-    seg.locator("input").nth(1).fill(end)
-    seg.locator("select").select_option(verdict)
-    seg.get_by_role("button", name="Save").click()
+    type_segment(page, n, start, end, verdict)
+    page.locator("figure.segment").nth(n - 1).get_by_role("button", name="Save").click()
     settled(page)
+
+
+@when(parsers.parse('they type segment {n:d} as {start} to {end} and "{verdict}"'))
+def type_segment(page, n, start, end, verdict):
+    seg = page.locator("figure.segment").nth(n - 1)
+    for i, value in enumerate((start, end)):
+        seg.get_by_role("spinbutton").nth(i).fill(value)
+        seg.get_by_role("spinbutton").nth(i).dispatch_event("change")
+    seg.get_by_role("button", name=verdict.capitalize(), exact=True).click()
+
+
+@when(parsers.parse('they move the {edge} of segment {n:d} by {k:d} step(s) with the "{key}" key'))
+def nudge_segment(page, edge, n, k, key):
+    handle = page.locator("figure.segment").nth(n - 1).get_by_role("slider", name=f"{edge.capitalize()} of the segment")
+    handle.focus()
+    for _ in range(k):
+        handle.press(key)
+
+
+@when(parsers.parse("they drag the end of segment {n:d} to the left"))
+def drag_segment(page, n):
+    handle = page.locator("figure.segment").nth(n - 1).get_by_role("slider", name="End of the segment")
+    box = handle.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] - 40, box["y"] + box["height"] / 2, steps=5)
+    page.mouse.up()
+
+
+@given(names('Claude flagged segment {n:d} "{flag}", rated it {score:d} and noted "{note}"'))
+def flagged(world, n, flag, score, note):
+    found = json.loads(world.shoot.read_text())
+    found["segments"][n - 1] |= {"flags": [flag], "estimate": score, "note": note, "suggest": "reject"}
+    world.shoot.write_text(json.dumps(found))
+
+
+@given(parsers.parse("the shoot has a segment of {start:f} to {end:f} that nobody reviewed"))
+def unreviewed(world, start, end):
+    found = json.loads(world.shoot.read_text())
+    found["segments"].append({**found["segments"][0], "start": start, "end": end, "verdict": None})
+    world.shoot.write_text(json.dumps(found))
+
+
+@when(parsers.parse("Claude changes segment {n:d} to {start:f} to {end:f} meanwhile"))
+def changed_meanwhile(world, n, start, end):
+    found = json.loads(world.shoot.read_text())
+    found["segments"][n - 1] |= {"start": start, "end": end}
+    world.shoot.write_text(json.dumps(found))
+
+
+@then(parsers.parse('segment {n:d} is "{state}"'))
+def segment_is(page, n, state):
+    expect(page.locator("figure.segment").nth(n - 1).locator(".effect")).to_have_text(state)
+
+
+@then(parsers.parse('segment {n:d} reports "{text}"'))
+def segment_reports(page, n, text):
+    expect(page.locator("figure.segment").nth(n - 1).locator(".result")).to_contain_text(text)
+
+
+@then(parsers.parse('segment {n:d} shows the annotations "{chips}"'))
+def segment_annotations(page, n, chips):
+    shown = page.locator("figure.segment").nth(n - 1).locator(".notes li").all_inner_texts()
+    assert all(c in shown for c in listed(chips)), shown
+
+
+@then(parsers.parse("segment {n:d} runs from {start} to {end}"))
+def segment_runs(page, n, start, end):
+    boxes = page.locator("figure.segment").nth(n - 1).get_by_role("spinbutton")
+    expect(boxes.nth(0)).to_have_value(start)
+    expect(boxes.nth(1)).to_have_value(end)
+
+
+@then(parsers.parse('the Save of segment {n:d} says "{label}" and is disabled'))
+def save_disabled(page, n, label):
+    save = page.locator("figure.segment").nth(n - 1).locator("button.save")
+    expect(save).to_have_text(label)
+    expect(save).to_be_disabled()
+
+
+@then(parsers.parse('the shoot holds segment {n:d} as {start:f} to {end:f} "{verdict}"'))
+def shoot_holds(world, n, start, end, verdict):
+    seg = json.loads(world.shoot.read_text())["segments"][n - 1]
+    assert (seg["start"], seg["end"], seg["verdict"]) == (start, end, verdict), seg
 
 
 @when(parsers.parse("they wait {seconds:f} seconds"))

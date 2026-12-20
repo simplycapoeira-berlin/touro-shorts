@@ -12,7 +12,7 @@ import { share, WALL } from "./share.js";
 import { arrived, chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
 
-const app = { page: "ingest", project: "", friend: false, data: { inbox: [], shoots: [], projects: [], jobs: [] } };
+const app = { page: "ingest", project: "", friend: false, drafts: new Map(), saved: new Map(), data: { inbox: [], shoots: [], projects: [], jobs: [] } };
 
 // The page lives in the URL (#ingest, #clips-<project>, #edits-<project>, #share, #jobs), so back and
 // forward work. Plain names only: a claude.ai artifact passes no "/" in its hash; project folders are slugs.
@@ -63,7 +63,7 @@ function changed(given = null) {
   told = given || told;
   if (app.page === "share") return;  // Share follows the database by itself
   if (reading) return void (again = true);  // one read at a time; a change during it reads once more
-  const work = $("#work"), held = work.querySelector("[data-armed], input:focus, textarea:focus, select:focus");
+  const work = $("#work"), held = work.querySelector("[data-armed], [data-dirty], input:focus, textarea:focus, select:focus");
   const watching = [...work.querySelectorAll("video")].some((v) => app.backend.onDemand || !v.paused || v.currentTime > 0);
   if (!held && !watching) return void latest();
   const show = () => { $("#status").textContent = ""; latest(); };
@@ -101,7 +101,10 @@ async function upload(files) {
 // A step that stops says so in red, with its reason; `quiet` is for the page's own tries on load.
 let running = false;
 async function step(name, args, doing, { quiet = false } = {}) {
-  if (running) return { ok: false, text: "" };
+  if (running) {  // never silent: say why this press did nothing
+    $("#status").textContent = "Still working on the last step: wait for it to finish, then try again.";
+    return { ok: false, text: "", busy: true };
+  }
   running = true;
   $("#status").textContent = doing;
   const { ok, text } = await app.backend.step(name, args)
@@ -187,6 +190,7 @@ function start(backend) {
     backend,
     step,
     promote,
+    redraw: () => draw(app),
     send: chat(backend, refresh),
     draft: (text) => { $("#text").value = text; $("#text").focus(); },
     review: (shoot) => {

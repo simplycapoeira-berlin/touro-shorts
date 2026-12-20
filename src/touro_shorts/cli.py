@@ -7,7 +7,8 @@ Usage:
     touro-shorts archive <name> <layer|all> [<project>|<yymmdd-yymmdd>...] [plan] [remove]
                                                # copy layers to archive/<name>/, verified; remove only if asked
     touro-shorts slice <project>               # cut the kept segments into silver, with segments.json
-    touro-shorts segment <shoot> <i> <start> <end> [keep|reject]  # change one segment, cut silver again
+    touro-shorts segment <shoot> <i> <start> <end> [keep|reject] [<src>@<start>-<end>]
+                                               # change one segment as last seen, cut silver again
     touro-shorts share <project> <file>        # check a render or cover in gold before the Share wall
     touro-shorts drop <project> <file>         # remove one version or cover from gold
     touro-shorts jobs                          # the platform's history: every step, newest first, as JSON
@@ -210,7 +211,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "clean": (clean, 1, 2),
     "archive": (archive.archive_layers, 2, 99),
     "slice": (clips.slice, 1, 1),
-    "segment": (clips.segment, 4, 5),
+    "segment": (clips.segment, 4, 6),
     "share": (layers.share, 2, 2),
     "drop": (layers.drop, 2, 2),
     "jobs": (lambda: print(json.dumps(jobs.recent())), 0, 0),

@@ -2,6 +2,7 @@
 for Claude and turn rejection reasons into lessons. A local server on 127.0.0.1 plays the raw
 clips in place and saves every change straight into the annotation files; nothing is uploaded."""
 
+import hashlib
 import json
 import re
 import subprocess
@@ -40,6 +41,14 @@ def preview(src):
         if done.returncode == 0:  # the hardware encoder (macOS) first, else the portable one
             return tmp.replace(dst)
     return file  # no preview: the original still plays in some browsers
+
+
+CHANGED = "this shoot was changed elsewhere (the app's Clips tab, Claude or another account): reload to see it"
+
+
+def version(path):
+    """The annotation file as this page read it: a save over a newer file would undo someone's change."""
+    return hashlib.sha1(annotations.folder.path(path).read_bytes()).hexdigest()
 
 
 class Review(BaseHTTPRequestHandler):
@@ -83,7 +92,7 @@ class Review(BaseHTTPRequestHandler):
             self.page("review.html")
         elif self.path == "/data":
             data = {"annotations": annotations.load(self.path_), "lessons": annotations.lessons()}
-            data["projects"] = store.projects()
+            data["projects"], data["version"] = store.projects(), version(self.path_)
             self.reply(200, json.dumps(data).encode(), "application/json")
         elif self.path.startswith("/clip/"):
             self.clip(unquote(self.path.removeprefix("/clip/")))
@@ -94,11 +103,13 @@ class Review(BaseHTTPRequestHandler):
         if not self.from_here():
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if body.get("version") != version(self.path_):  # the app, Claude or another account saved it since
+            return self.reply(409, CHANGED.encode(), "text/plain")
         try:
             annotations.save(self.path_, body["annotations"], body["lessons"])
         except ValueError as error:
             return self.reply(400, str(error).encode(), "text/plain")
-        self.reply(200, b"saved", "text/plain")
+        self.reply(200, json.dumps({"version": version(self.path_)}).encode(), "application/json")
 
     def clip(self, src):
         if src not in self.clips:
