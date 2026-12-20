@@ -239,7 +239,7 @@ def share_list(world, datatable):
 # Given: who opens the app, and where
 
 
-def open_app(page: Page, url, world, desktop=None):
+def open_app(page: Page, url, world, desktop=None, path=""):
     if desktop is not None or world.videos or world.install or world.dictation:
         seed = {
             "videos": world.videos,
@@ -248,7 +248,12 @@ def open_app(page: Page, url, world, desktop=None):
             "dictation": world.dictation,
         }
         page.add_init_script(f"window.__seed = {json.dumps(seed)};\n{FAKE_CLAUDE}")
-    page.goto(url)
+    page.goto(url + path)
+
+
+def wall(page: Page):
+    """Where the wall's cards are: the friends' wall framed in the app's Share tab, or the page itself."""
+    return page.frame_locator("#wall iframe") if page.locator("#wall iframe").count() else page
 
 
 @given("an editor opens the studio")
@@ -261,8 +266,15 @@ def editor_opens(page, url, world):
 
 @when("a friend opens the shared link")
 def friend_opens(page, url, world):
-    open_app(page, url, world)
+    open_app(page, url, world, path="/wall.html")  # the wall's own artifact: no computer, shareable
     expect(page.locator(".wall .card").first).to_be_visible()
+    world.page = page
+
+
+@when("someone opens the app's link in a browser")
+def browser_opens(page, url, world):
+    open_app(page, url, world)
+    expect(wall(page).locator(".wall .card").first).to_be_visible()
     world.page = page
 
 
@@ -392,16 +404,20 @@ def suggestion(page, chip):
 
 @when(names('they filter by "{chip}"'))
 def filter_by(page, chip):
-    page.locator(".bar .chip", has_text=re.compile(rf"^{chip}\d")).click()
+    wall(page).locator(".bar .chip", has_text=re.compile(rf"^{chip}\d")).click()
 
 
 @when(names('they search for "{words}"'))
 def search(page, words):
-    page.locator("#q").press_sequentially(words, delay=30)  # typed, as a person types
+    wall(page).locator("#q").press_sequentially(words, delay=30)  # typed, as a person types
 
 
 def card(page: Page, title):
-    return page.locator(".wall .card").filter(has=page.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
+    return (
+        wall(page)
+        .locator(".wall .card")
+        .filter(has=wall(page).locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
+    )
 
 
 @when(names('they press Mark published on "{title}"'))
@@ -411,9 +427,9 @@ def mark_published(page, title):
 
 def edit_video(page: Page, title, field, value):
     card(page, title).locator("h3").click()
-    box = page.locator("dialog").locator(f"[name={field}]")
+    box = wall(page).locator("dialog").locator(f"[name={field}]")
     box.select_option(label=value) if field == "status" else box.fill(value)
-    page.locator("dialog").get_by_role("button", name="Save").click()
+    wall(page).locator("dialog").get_by_role("button", name="Save").click()
 
 
 @when(names('they set the views to {n} on "{title}"'))
@@ -654,23 +670,23 @@ def no_tabs(page):
 
 @then(names('the wall shows "{titles}"'))
 def wall_shows(page, titles):
-    shown = lambda: sorted(page.locator(".wall .card h3").all_inner_texts())  # noqa: E731
+    shown = lambda: sorted(wall(page).locator(".wall .card h3").all_inner_texts())  # noqa: E731
     assert eventually(lambda: shown() == sorted(listed(titles))), shown()
 
 
 @then(names('no card has a "{label}" button'))
 def no_button(page, label):
-    expect(page.locator(".wall").get_by_role("button", name=label)).to_have_count(0)
+    expect(wall(page).locator(".wall").get_by_role("button", name=label)).to_have_count(0)
 
 
 @then(names('the chip "{chip}" counts {n:d}'))
 def chip_counts(page, chip, n):
-    expect(page.locator(".bar .chip", has_text=re.compile(rf"^{chip}\d")).locator("b")).to_have_text(str(n))
+    expect(wall(page).locator(".bar .chip", has_text=re.compile(rf"^{chip}\d")).locator("b")).to_have_text(str(n))
 
 
 @then(parsers.parse("the wall shows {n:d} card(s)"))
 def wall_count(page, n):
-    expect(page.locator(".wall .card")).to_have_count(n)
+    expect(wall(page).locator(".wall .card")).to_have_count(n)
 
 
 @then(names('the card "{title}" has no "{label}" link'))
@@ -691,7 +707,7 @@ def card_shows(page, title, text):
 @then(names('the numbers say "{text}"'))
 def numbers(page, text):
     squash = lambda texts: [re.sub(r"\s+", "", t) for t in texts]  # noqa: E731
-    assert squash(page.locator(".nums > div").all_inner_texts()) == squash(listed(text))
+    assert squash(wall(page).locator(".nums > div").all_inner_texts()) == squash(listed(text))
 
 
 def video(page: Page, key):
@@ -819,17 +835,17 @@ def card_keyboard(page, title):
 
 @then(names('the dialog for "{title}" is open'))
 def dialog_open(page, title):
-    expect(page.locator("dialog[open] h2")).to_have_text(title)
+    expect(wall(page).locator("dialog[open] h2")).to_have_text(title)
 
 
 @when("they cancel the dialog")
 def cancel_dialog(page):
-    page.locator("dialog").get_by_role("button", name="Cancel").click()
+    wall(page).locator("dialog").get_by_role("button", name="Cancel").click()
 
 
 @then("no dialog is open")
 def no_dialog(page):
-    expect(page.locator("dialog")).to_have_count(0)
+    expect(wall(page).locator("dialog")).to_have_count(0)
 
 
 @when(names('they go through "{way}"'))
@@ -1076,3 +1092,10 @@ def set_label(page, n, label):
 @then(names('the first segment of the review runs "{times}"'))
 def first_runs(page, times):
     expect(segment_card(page, 1).locator(".src small")).to_have_text(times)
+
+
+def test_the_friends_wall_asks_for_no_computer():
+    """A page that asks for the computer can't be shared by invitation (decisions/sharing.md)."""
+    web = Path(studio.__file__).parent / "web"
+    wall = (web / "wall.html").read_text() + (web / "wall.js").read_text()
+    assert "full-access" not in wall and '"desktop"' not in wall

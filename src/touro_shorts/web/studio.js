@@ -2,12 +2,13 @@
 // with the same seven calls, state() · media(path, saying) · chat(message, onEvent) · upload(file) · review(shoot) ·
 // step(name, args) · login(), plus open(path) where the computer's own player can take a file: local.js when
 // `touro-shorts studio` serves it, desktop.js in the installed app.
-// Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
+// Share is the friends' wall, an artifact of its own (wall.html) shown inside the Share tab: the app hands it
+// each version to add. Opened from its link without the installed app, this page shows only that wall.
 import { $, alertBox, el, fileName, problem, solved } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, STAGES } from "./views.js";
-import { catalog, share } from "./share.js";
+import { share, WALL } from "./share.js";
 import { arrived, chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
 
@@ -113,25 +114,70 @@ async function step(name, args, doing, { quiet = false } = {}) {
   return { ok, text };
 }
 
-// Share with friends: the render joins the Share list as ready, its poster a frame of the video itself
-// that `share` picks (layers.poster), so friends see what it's about. A cover shared alone joins it as
-// a thumbnail, its own picture as the poster. Its Download is the file's own Drive link, when `share`
-// can name it (layers.drive_id).
+// Share with friends: the render joins the wall as ready, its poster a frame of the video itself that
+// `share` picks (layers.poster), so friends see what it's about. A cover shared alone joins it as a
+// thumbnail, its own picture as the poster. Its Download is the file's own Drive link, when `share` can
+// name it (layers.drive_id). The wall writes it to its own list; this page only hands it over.
 async function promote(p, render) {
   const { ok, text } = await step("share", [p.name, render], `Sharing ${render}…`);
-  if (!ok) return;
+  if (!ok || !wall.handle) return;
   const said = (key) => (text.match(new RegExp(`^${key}: (\\S+)$`, "m")) || [])[1] || "";
   const picture = kind(render) === "thumbnail" ? p.out.find((f) => fileName(f) === render) : said("poster");
-  await catalog(app, p, render, picture, said("link")).catch((error) => problem(`${render} is in gold, but not in the Share list`, error.message));
+  try {
+    const poster = picture ? { name: fileName(picture), data: await dataUrl(await app.backend.media(picture)) } : null;
+    await toWall({ project: p.name, render, link: said("link"), poster });
+  } catch (error) {
+    problem(`${render} is in gold, but not on the friends' wall`, error.message);
+  }
 }
 
-// The database and uploads of the shared app; they answer late, or never outside claude.ai.
+const dataUrl = async (url) => {
+  const picture = await (await fetch(url)).blob();
+  return new Promise((done, failed) => Object.assign(new FileReader(), { onload: (e) => done(e.target.result), onerror: failed }).readAsDataURL(picture));
+};
+
+// The wall inside the Share tab: rendered once, kept while other tabs are open (hidden), so a version
+// shared from Edits reaches it at once. Each ask waits for the wall's answer, one at a time.
+const wall = { handle: null, input: {}, waiting: new Map(), queue: Promise.resolve() };
+const call = () => ({ server: "Artifacts", tool: "render_artifact", input: { slug: WALL, input: wall.input } });
+const ANSWER = 60000;
+function toWall(ask) {
+  const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const send = () => new Promise((done, failed) => {
+    const timer = setTimeout(() => answer({ failed: nonce, why: "the friends' wall didn't answer. Open the Share tab and try again." }), ANSWER);
+    wall.waiting.set(nonce, (said) => (clearTimeout(timer), said.done ? done() : failed(new Error(String(said.why || "the wall said no")))));
+    wall.input = { editor: !app.friend, share: { ...ask, nonce } };
+    wall.handle.update(call());
+  }).finally(() => {
+    wall.input = { editor: !app.friend };  // cleared, so the wall never adds it twice
+    wall.handle.update(call());
+  });
+  return (wall.queue = wall.queue.then(send, send));
+}
+function answer(said) {
+  const nonce = said && typeof said === "object" && String(said.done || said.failed || "");
+  wall.waiting.get(nonce)?.(said);
+  wall.waiting.delete(nonce);
+}
+
+async function showWall(embed) {
+  const host = $("#wall");
+  $("#wall-link").href = WALL;
+  wall.input = { editor: !app.friend };
+  const handle = await embed.render?.(host, call()).catch(() => null);
+  if (!handle) return;
+  wall.handle = handle;
+  handle.onMessage?.(answer);
+  document.body.classList.add("walled");
+}
+
+// The friends' wall where the page runs on claude.ai; the gold on this computer for `touro-shorts studio`.
 function services() {
   app.shareView = share(app);
   if (!window.claude) return;
-  Promise.all(["db", "assets"].map((name) => window.claude.use(name).catch(() => null))).then(([db, assets]) => {
-    Object.assign(app, { db, assets, checked: true });
-    app.shareView = share(app);
+  window.claude.use("embed").catch(() => null).then((embed) => {
+    app.checked = true;
+    if (embed) showWall(embed);
     if (app.page === "share") draw(app);
   });
 }

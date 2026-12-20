@@ -1,5 +1,6 @@
 Feature: Share, the friends' wall (gold)
-  Friends open the shared link: no editing computer, only the gold videos, read-only.
+  Friends open the wall's own link: no editing computer, only the gold videos, read-only. The app's own
+  link (it needs the computer, so it can't be shared) shows the same wall and offers the editor app.
 
   Background:
     Given the Share list holds these videos
@@ -17,7 +18,7 @@ Feature: Share, the friends' wall (gold)
 
   Scenario Outline: "Edit on this computer" always answers, also when the app is installed already
     Given the Claude desktop app says the editor is "<state>", and installing answers "<answer>"
-    When a friend opens the shared link
+    When someone opens the app's link in a browser
     And they press "Edit on this computer"
     Then the page asked to "request"
     And the status says "<says>"
@@ -29,7 +30,7 @@ Feature: Share, the friends' wall (gold)
 
   Scenario: An install that fails says so in red
     Given the Claude desktop app says the editor is "available", and installing answers "failed"
-    When a friend opens the shared link
+    When someone opens the app's link in a browser
     And they press "Edit on this computer"
     Then the error says "The install didn't work"
     And the error says "Try Install as app in this page's menu in the Claude desktop app."
@@ -37,13 +38,13 @@ Feature: Share, the friends' wall (gold)
   Scenario: An installed editor opens from the button when the desktop app can open it
     Given the Claude desktop app says the editor is "installed", and installing answers "installed"
     And the Claude desktop app can open the installed editor
-    When a friend opens the shared link
+    When someone opens the app's link in a browser
     And they press "Open the editor app"
     Then the page asked to "open"
 
   Scenario: An installed editor the desktop app can't open says where to find it
     Given the Claude desktop app says the editor is "installed", and installing answers "installed"
-    When a friend opens the shared link
+    When someone opens the app's link in a browser
     Then the status says "The editor app is installed: open Touro Shorts from your Applications or the Dock."
 
   Scenario Outline: The filter chips count and filter by status
