@@ -7,7 +7,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 - **An app, not scripts.** The package `src/touro_shorts/`, one command `touro-shorts`, one module per
   area, so people rarely touch the same file. `models.load` lists every broken rule of an edit at once.
-- **One instruction file for every agent.** AGENTS.md, read by Claude, Codex, Cursor and Copilot.
+- **One short instruction file for every agent,** AGENTS.md (rules, layout, layers); each job's steps are a skill.
 - **Tools, not instructions.** Every check is a hook in `.pre-commit-config.yaml` (ruff, format, mypy,
   vulture, pytest), run on every commit and in CI; `main` takes pull requests only, `checks` green.
 - **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
@@ -73,3 +73,10 @@ e.g. `261201-armada`, with every path and tag rewritten. Edit file names keep th
 
 **Decision:** an older touro-shorts folder (no silver yet) made Clips fail and left Edits standing; the
 page now fills in what it lacks and asks for a git pull. Enter on a Share card no longer saves its form.
+
+### 2026-12-19: AGENTS.md stays short; the skills hold the steps (bkavlak)
+
+**Feedback:** "if we squeeze skills into agents.md would it lead better results?" (no: it loads in every session)
+
+**Decision:** AGENTS.md keeps rules, layout, layers and one line per skill (65→61 lines, a test checks the
+list); each skill has Steps, Done when and Mistakes, to take new rules. This file's budget 75→82.

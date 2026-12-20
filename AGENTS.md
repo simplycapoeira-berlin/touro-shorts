@@ -1,65 +1,61 @@
 # touro-shorts: instructions for AI agents
 
 The shared instructions for every AI coding agent (Claude Code, Codex, Cursor, Copilot, …).
-An AI editing assistant for capoeira video editors. Several people change this repo through
-agents, each working on their own part, and everything meets on GitHub. Read before working:
+An AI editing assistant for capoeira video editors; several people change it through agents and
+everything meets on GitHub. [PRODUCT.md](PRODUCT.md) says what it is, [STYLE.md](STYLE.md) holds
+every taste rule, and [decisions/](decisions/) says why, with the mistakes not to repeat.
 
-- [PRODUCT.md](PRODUCT.md): what this product is, who it is for, its principles and feature map.
-- [STYLE.md](STYLE.md): the current design rules. It is the source of truth for taste.
-- [decisions/](decisions/): why each rule exists, and the mistakes not to repeat. One file per area.
-- `.claude/skills/`: one skill per recurring job: `projectify` (inbox to projects), `movement-videos`
-  (a move's steps, hook and fail videos), `capoeira-shorts` (one edit), `ship-work` (hand over,
-  commit, finish) and `coding-principles` (how to change the code, and where each change goes).
+## Skills: one per recurring job, in `.claude/skills/`
+
+Read the skill before you start its job. Each one holds the steps; this file holds the rules.
+
+- `projectify`: new footage in the inbox, or renaming a project or a move.
+- `movement-videos`: a move's set of videos (steps, hook, fail) and their covers.
+- `capoeira-shorts`: any single edit, new or revised, and feedback on a render.
+- `ship-work`: before saying any work is done (show, commit, pull request, finish).
+- `coding-principles`: before any code change.
 
 ## Where things live
 
-The app is the package `src/touro_shorts/`, installed by `uv sync` with the command `touro-shorts`.
+Code, docs and tests are in git. Data never is: it lives in one store, a shared Drive folder in
+medallion layers (layout in `src/touro_shorts/store.py`, reasons in
+[decisions/store.md](decisions/store.md)). Bronze holds raw footage and the inbox, silver the cut
+segments and annotations, gold the renders, covers and the edits that made them. The app is the
+package `src/touro_shorts/` (`uv sync`, command `touro-shorts`), one module per area:
 
 | Area | File | Change it when… |
 |---|---|---|
 | Text animation | `src/touro_shorts/cards.py` | the look or motion of text changes |
-| Video types and edit rules | `src/touro_shorts/models.py` | a new type, a new edit field, or a new rule |
+| Video types and edit rules | `src/touro_shorts/models.py` | a new type, edit field or rule |
 | Cutting, joining, grading | `src/touro_shorts/timeline.py` | how clips become one timeline |
 | Covers | `src/touro_shorts/thumbnail.py` | how the Instagram cover is chosen or laid out |
 | Render versions | `src/touro_shorts/versions.py` | how renders are numbered, kept or cleaned |
-| Store, cold storage, Drive layers | `src/touro_shorts/store.py`, `archive.py`, `layers.py` | how finished edits are stored; how projects move bronze → silver → gold in the shared Drive |
+| Store, layers, archives | `src/touro_shorts/store.py`, `layers.py`, `archive.py` | where data lives, moves or is archived |
+| Annotations, review page | `src/touro_shorts/annotations.py`, `review.py` | what clips show, how users pick them |
+| The app (studio) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` | how users talk to Claude and see versions |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
-| Annotations, review page | `src/touro_shorts/annotations.py`, `review.py`, `web/review.*` | what clips show, how users pick them |
-| Studio (chat page, desktop app) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` (one module per job) | how users talk to Claude, upload, see versions |
-| Shoot annotations, lessons | the store's `silver/annotations/` | a new shoot; a user's rejection reason |
-| Projects | the store's `bronze/<p>/` clips, `gold/<p>/` renders, `gold/<p>/edits/` | a new video; see `projects.py` |
-| Tests | `tests/` (reference frames in `tests/goldens/`, app features in `tests/features/`) | every rule and behaviour |
+| Tests | `tests/` (`goldens/` frames, `features/` app scenarios) | every rule and behaviour |
 
 ## Rules that always apply
 
-- **Work on a branch and open a pull request.** `main` is protected: direct pushes are rejected,
-  and a pull request merges only when it is up to date and its `checks` pass.
-- **The checks are the hooks in `.pre-commit-config.yaml`.** Run `uv run pre-commit install`
-  once; then they run on every commit, and CI runs the same hooks on every push. To run them by
-  hand: `uv run pre-commit run --all-files`. A red check means stop and fix; never skip a hook
-  (`--no-verify`) or weaken a check to get green.
-- **Keep it small: each fact lives in one place.** Link to it instead of copying it, because
-  copies drift apart. The hooks enforce this (complexity limit, dead code, and
-  `tests/test_docs.py` for the docs). If a doc hits its line budget, cut duplication first.
-  Lower a limit when you can, never raise one without a decision.
-- **Every design or behaviour change** adds a Log entry to its area file in `decisions/`
-  (template in `decisions/README.md`), keeps that file's summary true, and updates the matching
-  STYLE.md section, in the same pull request. Read the area's mistakes before you start.
-- **The look is locked by reference frames** (`tests/test_goldens.py`). Changing how text looks
-  or moves needs a decision first, then `UPDATE_GOLDENS=1 uv run pytest tests/test_goldens.py`,
-  with the new PNGs committed in the same pull request.
-- **Every new rule becomes checkable.** Put it in `models.problems` (edits) or a test (code),
-  so the next person can't break it silently.
-- **A new kind of video gets a new type**: an entry in `MODELS`, a recipe in STYLE.md §8, a
-  decision, and an example edit that passes the tests. Never a one-off edit.
-- **All data lives in the store** (the shared Drive folder in `store.local`, see `src/touro_shorts/data.py`). Every
-  path in a file or given to `touro-shorts` is inside it (`bronze/<p>/...`); ffmpeg and file tools need its folder in front.
-- **Never commit data (clips, renders, edits, annotations) or machine-specific paths.** The tests reject absolute paths.
-- **Renders are versions** (`gold/<project>/<name>-v<n>.mp4`), never overwritten. Show the user which
-  version you made. Deleting versions (`touro-shorts clean`), archiving (`touro-shorts archive`) and
-  deleting raw clips in `bronze/` only happen when a user asks, in that order. Never put their
-  Drive path in a committed file.
+- **Branch and pull request.** `main` is protected; a pull request merges when up to date and green.
+- **The checks are the hooks** in `.pre-commit-config.yaml` (`uv run pre-commit install` once; by
+  hand `uv run pre-commit run --all-files`); CI runs the same. Red means stop and fix: never
+  `--no-verify`, never weaken a check.
+- **Each fact lives in one place.** Link instead of copying. `tests/test_docs.py` checks links,
+  commands and line budgets; at a budget, cut duplication first. Lower a limit when you can, raise
+  one only with a decision.
+- **Every design or behaviour change** adds a Log entry to its area file in `decisions/` (template in
+  `decisions/README.md`), keeps its summary true and updates STYLE.md, in the same pull request. Read its mistakes first.
+- **Every new rule becomes checkable:** `models.problems` for edits, a test for code.
+- **A new kind of video is a new type:** `MODELS`, a recipe in STYLE.md §8, a decision, an example
+  edit that passes. Never a one-off edit.
+- **The look is locked by reference frames** (`tests/test_goldens.py`): a decision first, then
+  `UPDATE_GOLDENS=1 uv run pytest tests/test_goldens.py`, new PNGs in the same pull request.
+- **Paths are relative to the store** (`bronze/<project>/...`); ffmpeg needs its folder in front.
+  Never commit data, absolute paths or anyone's Drive path.
+- **Renders are versions** (`gold/<project>/<name>-v<n>.mp4`), never overwritten; name the version.
+  Cleaning, archiving and deleting raw clips happen only when a user asks, in that order.
 - **Product changes** (users, scope, principles, features) update PRODUCT.md and add a decision.
-- **Verify visually:** extract frames from the render with ffmpeg and look at them before
-  claiming an edit is done. Tests prove the pipeline works; only frames prove the edit looks right.
+- **Verify visually:** look at frames extracted from the render before calling an edit done.
