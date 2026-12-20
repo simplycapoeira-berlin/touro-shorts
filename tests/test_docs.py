@@ -26,7 +26,7 @@ BUDGETS = {
     "decisions/pipeline.md": 35,
     "decisions/archive.md": 25,
     "decisions/process.md": 90,
-    "decisions/sharing.md": 35,
+    "decisions/sharing.md": 32,
     "decisions/store.md": 40,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,
     ".claude/skills/coding-principles/SKILL.md": 50,

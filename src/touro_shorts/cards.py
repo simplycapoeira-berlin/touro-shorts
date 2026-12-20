@@ -192,10 +192,14 @@ def paint(layer, glyphs, boxes, box_alpha):
         layer.paste(tile, (round(gl.x - size), round(gl.y - size)), tile)
 
 
+def gone(card):
+    """When the card has fully left the frame: its exit (or kick) takes a moment after `out`."""
+    return card["out"] + (KICK_WAVE + KICK_FADE if card.get("kick") else EXIT)
+
+
 def overlay_card(frame, g, card, t):
     """Composite one card onto the frame at time t; returns the frame untouched outside the card's life."""
-    leave = KICK_WAVE + KICK_FADE if card.get("kick") else EXIT
-    if not card["in"] <= t <= card["out"] + leave:
+    if not card["in"] <= t <= gone(card):
         return frame
     glyphs = entering_glyphs(g, card, t)
     boxes = [box for box in [marker_box(g, card, t)] if box]

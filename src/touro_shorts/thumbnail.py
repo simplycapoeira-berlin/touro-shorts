@@ -13,6 +13,7 @@ from PIL import Image
 from . import cards, models, timeline, versions
 
 PEAK = 1.0  # a hook's peak sits ~1 s into its clip (STYLE.md §8)
+FRAME = 1 / timeline.FPS  # one frame on, so the card is truly gone
 WINDOW = 0.1  # s each side of the peak: the sharpest frame of the move at its peak (least motion blur)
 GRID = (285, 1635)  # rows the profile grid shows (its 4:5 middle); the card must sit inside
 GRID_PAD = 40
@@ -32,6 +33,17 @@ def subject(edit):
         name = last.get("move") and f"Like this: {last['move']}"  # the fail format's closing card
         return last, name, last["start"] + models.PEAK_LEAD
     return clip, clip.get("text"), clip["start"] + clip.get("kick_at", PEAK)
+
+
+def moment(edit, length):
+    """Seconds into the render that show what the video is about, for its poster on the Share wall:
+    the hook move at its peak, or just after it the first moment no card hides it. `length` is the render's."""
+    hook = edit["clips"][0]
+    peak = hook.get("kick_at", PEAK / hook.get("speed", 1))  # kick_at is already render time
+    shown = [(c["in"], cards.gone(c)) for c in models.edit_cards(edit)]
+    after = sorted(end + FRAME for _, end in shown if end >= peak)
+    free = [t for t in [peak, *after] if t < length and not any(a <= t <= b for a, b in shown)]
+    return free[0] if free else peak
 
 
 def frames(cut, brightness, scale=1):

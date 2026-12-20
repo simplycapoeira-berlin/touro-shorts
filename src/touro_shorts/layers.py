@@ -15,9 +15,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import data, timeline
+from . import data, thumbnail, timeline
 
 VIDEO = {".mov", ".mp4", ".m4v"}
+POSTER_W = 360  # px: a Share card's poster, small enough to upload with every shared version
 
 
 def kind(name):
@@ -46,7 +47,37 @@ def share(project, name):
         sys.exit(f"no render or cover {name} in gold/{project}")
     if found := drive_id(data.path(data.results(project)) / name):
         print(f"link: https://drive.google.com/file/d/{found}/view")
+    if kind(name) == "video" and (found := poster(project, name)):
+        print(f"poster: {found}")
     print(f"gold: {project} + {name} ({kind(name)})")
+
+
+def poster(project, name):
+    """Write gold/<project>/posters/<render>.jpg: one frame of the video itself that shows its move
+    (thumbnail.moment), so every video on the Share wall has a picture, cover or not. Returns its path,
+    or None for a file ffmpeg can't read: the video is still shared, its card shows its name instead."""
+    render = data.path(data.results(project)) / name
+    try:
+        length = timeline.duration(render)
+    except ValueError:
+        return None
+    edit = made_by(project, re.sub(r"-v\d+$", "", render.stem))  # the stem before versions.py numbered it
+    at = thumbnail.moment(edit, length) if edit else min(thumbnail.PEAK, length / 2)
+    rel = f"{data.results(project)}/posters/{render.stem}.jpg"
+    data.path(rel).parent.mkdir(exist_ok=True)
+    at = f"{min(at, length - 0.1):.3f}"
+    frame = ["-frames:v", "1", "-vf", f"scale={POSTER_W}:-2", "-q:v", "3", str(data.path(rel))]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", at, "-i", str(render), *frame], check=True)
+    return rel
+
+
+def made_by(project, stem):
+    """The edit whose output the render is a version of, or None (a render made without an edit file)."""
+    for path in data.records(f"{data.edits(project)}/*.json"):
+        edit = json.loads(path.read_text())
+        if Path(edit.get("output", "")).stem == stem:
+            return edit
+    return None
 
 
 def drive_id(path):

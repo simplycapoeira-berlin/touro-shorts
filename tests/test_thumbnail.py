@@ -42,3 +42,20 @@ def test_a_fail_hook_without_outro_covers_the_last_step():
     }
     clip, name, peak = thumbnail.subject(edit)
     assert clip["src"] == "b" and name == "Like this: queixada" and peak == 5.0 + models.PEAK_LEAD
+
+
+def test_the_poster_shows_the_hook_move_once_its_card_is_gone():
+    hook = {
+        "src": "a",
+        "start": 2.4,
+        "end": 5.2,
+        "hook": True,
+        "text": "Like this: aú",
+        "kick": "right",
+        "kick_at": 1.1,
+    }
+    edit = {"type": "educational", "clips": [hook]}
+    at = thumbnail.moment(edit, 2.8)
+    (card,) = models.edit_cards(edit)
+    assert cards.gone(card) < at < cards.gone(card) + 0.1, "the first frame after the kick knocked the card away"
+    assert thumbnail.moment({"type": "educational", "clips": [hook], "cards": []}, 2.8) == 1.1, "no card: the peak"

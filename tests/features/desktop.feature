@@ -12,13 +12,15 @@ Feature: The installed desktop app
     Then the page is "ingest"
     And the inbox shows "IMG_9001.MOV"
 
-  Scenario: Sharing a version with friends adds it to the wall with its cover
+  Scenario: Sharing a version with friends adds it to the wall with a frame of the video as its poster
     When an editor opens the desktop app
     And they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v2.mp4"
     And they open the "Share" tab
     Then the wall shows "armada, au steps"
     And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
+    And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
+    And the card "armada" shows its poster
 
   Scenario: Sharing a newer version moves the same video to it
     When an editor opens the desktop app
@@ -27,6 +29,7 @@ Feature: The installed desktop app
     And they press "Share with friends" on "armada-hook-v2.mp4"
     Then the Share list holds 2 video(s)
     And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
+    And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
 
   Scenario: Download opens the shared video's own file in Drive, never the whole gold folder
     Given Google Drive knows "armada-hook-v1.mp4" as "1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ"

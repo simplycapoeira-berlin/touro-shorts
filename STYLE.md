@@ -151,3 +151,4 @@ Shared by all types: brand (§1), composition (§2), motion (§3), grade −0.05
 **Fun tag** (sometimes): one closing `"fun": true` cut of Touro or Nego playing to the camera (a
 kept `fun` annotation), ≤ 2.5 s, real speed, no card, after the last move or outro. Cover
 (`thumbnail`): a real frame at the move's peak + its name at rest, in the 4:5 grid; fail hook: last step.
+Share poster (`share`): a frame of that version itself, the hook move at its peak with no card on it.

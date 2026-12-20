@@ -704,6 +704,17 @@ def video_ready(page, key, status, version):
     assert eventually(lambda: want(video(page, key))), video(page, key)
 
 
+@then(names('the video "{key}" has the poster "{picture}"'))
+def video_poster(page, key, picture):
+    uploaded = "cover-" + re.sub(r"\W", "", picture)  # the fake uploads' id: the file it was given
+    assert eventually(lambda: video(page, key).get("thumb") == uploaded), video(page, key)
+
+
+@then(names('the card "{title}" shows its poster'))
+def card_poster(page, title):
+    expect(card(page, title).locator(".poster img")).to_have_attribute("src", re.compile(r"^/_blob/"))
+
+
 @then(parsers.parse("the Share list holds {n:d} video(s)"))
 def share_count(page, n):
     assert eventually(lambda: len(page.evaluate("() => window.__videos()")) == n)
