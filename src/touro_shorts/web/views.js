@@ -2,6 +2,7 @@
 // asks (Share is share.js).
 // `app` is the studio's state and actions (studio.js); these functions only draw it.
 import { $, el, fileName } from "./dom.js";
+import * as places from "./places.js";
 
 const isImage = (path) => /\.(jpe?g|png)$/i.test(path);
 
@@ -32,10 +33,24 @@ const grid = (tiles, empty) => (tiles.length ? el("div", { className: "grid" }, 
 // The stages, one per layer (PRODUCT.md), then the history. A friend's view of the shared app has only Share.
 export const STAGES = [["ingest", "Ingest", "bronze"], ["clips", "Clips", "silver"], ["edits", "Edits", "gold"], ["share", "Share", "friends"], ["jobs", "Jobs", "history"]];
 
+// A place's name as people say it: "Clips · 261218-armada" for #clips-261218-armada.
+export function placeName(hash) {
+  const [, page = "", project = ""] = hash.match(/^#?([a-z]+)(?:-(.+))?$/) || [];
+  const label = STAGES.find(([p]) => p === page)?.[1] || "Ingest";
+  return project ? `${label} · ${project}` : label;
+}
+
+// Clips and Edits keep the project that is open, so switching between them stays on it.
 function tabs(app) {
-  const tab = ([page, label, layer], i) => el("a", { href: "#" + page, "aria-current": String(app.page === page) }, `${i + 1} · ${label}`, el("small", { textContent: layer }));
+  const href = (page) => "#" + page + (app.project && ["clips", "edits"].includes(page) ? "-" + app.project : "");
+  const tab = ([page, label, layer], i) => el("a", { href: href(page), "aria-current": String(app.page === page) }, `${i + 1} · ${label}`, el("small", { textContent: layer }));
   $("#tabs").replaceChildren(...(app.friend ? [] : STAGES.map(tab)));
   document.body.dataset.page = app.page;
+  const where = placeName("#" + app.page + (app.project ? "-" + app.project : ""));
+  document.title = app.friend ? "Touro Shorts" : `${where} · Touro Shorts`;
+  const behind = places.behind();
+  Object.assign($("#back"), { disabled: !behind, title: behind ? "Back to " + placeName(behind) : "Nowhere to go back to yet" });
+  $("#back").setAttribute("aria-label", $("#back").title);
 }
 
 const renders = (p) => p.out.filter((f) => !isImage(f));

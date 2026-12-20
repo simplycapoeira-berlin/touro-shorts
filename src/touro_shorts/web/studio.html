@@ -13,10 +13,10 @@
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 </head>
 <body>
-<header><img src="logo.png" alt="Simplesmente Capoeira"><h1>touro <mark>shorts</mark></h1><nav aria-label="Stages" id="tabs"></nav><small id="status" role="status"></small>
+<header><button type="button" id="back" class="back" disabled>← Back</button><img src="logo.png" alt="Simplesmente Capoeira"><h1>touro <mark>shorts</mark></h1><nav aria-label="Stages" id="tabs"></nav><small id="status" role="status"></small>
 <div class="theme" role="group" aria-label="Theme" id="theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div></header>
 <nav aria-label="Projects" id="nav"></nav>
-<main id="work"></main>
+<main id="work" tabindex="-1"></main>
 <aside aria-label="Chat with Claude">
   <div id="log" aria-live="polite"><div class="msg claude">Hi! Drop Touro's clips anywhere on this page, or tell me what video you want. I'll say what I see, guess what you're after, and check with you before I cut anything.</div></div>
   <div class="chips" id="chips"></div>

@@ -19,7 +19,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from app_world import Claude, Desktop, clip, files, jpeg, shoot
-from touro_shorts import layers, store, studio
+from touro_shorts import layers, review, store, studio
 
 scenarios("features")
 FAKE_CLAUDE = (Path(__file__).parent / "fake_claude.js").read_text()
@@ -693,3 +693,249 @@ def cancel_dialog(page):
 @then("no dialog is open")
 def no_dialog(page):
     expect(page.locator("dialog")).to_have_count(0)
+
+
+@when(names('they go through "{way}"'))
+def go_through(page, way):
+    for place in listed(way):
+        if place.startswith("project "):
+            page.locator("#nav a", has_text=place.removeprefix("project ")).click()
+            expect(page).to_have_url(re.compile(re.escape(place.removeprefix("project ")) + "$"))
+        else:
+            open_tab(page, place)
+
+
+@when(parsers.parse("they press Back {n:d} time(s)"))
+def press_back(page, n):
+    for _ in range(n):
+        before = page.evaluate("location.hash")
+        page.locator("#back").click()
+        page.wait_for_function("(h) => location.hash !== h", arg=before)
+
+
+@then("the Back button is disabled")
+def back_disabled(page):
+    expect(page.locator("#back")).to_be_disabled()
+
+
+@then("the Back button is not shown")
+def back_hidden(page):
+    expect(page.locator("#back")).to_be_hidden()
+
+
+@then(names('the Back button says "{label}"'))
+def back_label(page, label):
+    expect(page.get_by_role("button", name=label, exact=True)).to_be_enabled()
+
+
+@when("they scroll the work area down")
+def scroll_down(page, world):
+    world.scrolled = page.evaluate(
+        "() => { const w = document.querySelector('#work'); w.scrollTop = 600; return w.scrollTop; }"
+    )
+    assert world.scrolled > 100, "the page is too short to scroll"
+
+
+@when("they open a project card in view")
+def open_card_in_view(page):
+    page.evaluate(
+        """() => {
+          const top = document.querySelector("#work").getBoundingClientRect().top;
+          [...document.querySelectorAll("a.card")].find((c) => c.getBoundingClientRect().top >= top).click();
+        }"""
+    )  # as a person clicks what they see: no scrolling to it first
+
+
+@then("the work area is at the top")
+def at_top(page):
+    assert page.evaluate("document.querySelector('#work').scrollTop") == 0
+
+
+@then("the work area is where it was")
+def where_it_was(page, world):
+    at = lambda: page.evaluate("document.querySelector('#work').scrollTop")  # noqa: E731
+    assert eventually(lambda: at() == world.scrolled), (at(), world.scrolled)
+
+
+@then(names('the window title is "{title}"'))
+def window_title(page, title):
+    expect(page).to_have_title(title)
+
+
+@then("the work area has the focus")
+def work_focused(page):
+    assert eventually(lambda: page.evaluate("document.activeElement.id") == "work")
+
+
+@given(parsers.parse("the screen is {width:d} pixels wide"))
+def screen(page, width):
+    page.set_viewport_size({"width": width, "height": 860})
+
+
+@then(names('the page never scrolls sideways on "{way}"'))
+def never_sideways(page, way):
+    wide = "() => document.scrollingElement.scrollWidth - innerWidth"
+    for place in listed(way):
+        if not place.startswith("project ") and page.locator("#tabs a").count():
+            open_tab(page, place)
+        page.wait_for_timeout(200)
+        assert page.evaluate(wide) <= 0, f"{place} is {page.evaluate(wide)}px too wide"
+
+
+@then(names('the project list starts with "{names}"'))
+def list_starts(page, names):
+    want = listed(names)
+    shown = page.locator("#nav a").all_inner_texts()[1 : len(want) + 1]
+    assert [s.split("\n")[0] for s in shown] == want, shown
+
+
+@then(parsers.parse("the project list holds {n:d} projects"))
+def list_count(page, n):
+    expect(page.locator("#nav a")).to_have_count(n + 1)  # and All projects
+
+
+@then(parsers.parse("the Edits page shows {n:d} projects with {k:d} versions"))
+def edits_count(page, n, k):
+    expect(page.locator("section.pick")).to_have_count(n)
+    shown = [c for c in captions(page, "section.pick") if VIDEO.search(c)]
+    assert len(shown) == k, len(shown)
+
+
+@then("the status is empty")
+def status_empty(page):
+    expect(page.locator("#status")).to_have_text("")
+
+
+# The review page
+
+
+@given(names('the review page of shoot "{shoot}" is open'))
+def review_open(page, world, request, shoot):
+    world.shoot = world.data / f"silver/annotations/{shoot}.json"
+    clips = {s["src"]: world.data / s["src"] for s in json.loads(world.shoot.read_text())["segments"]}
+    server = ThreadingHTTPServer(("127.0.0.1", 0), review.handler(Path(f"silver/annotations/{shoot}.json"), clips))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    request.addfinalizer(server.shutdown)
+    page.goto(f"http://127.0.0.1:{server.server_port}")
+    expect(page.locator("#saved")).to_have_text("All changes saved")
+
+
+def segment_card(page: Page, n):
+    return page.locator("#grid article").nth(n - 1)
+
+
+def saved(world, n):
+    return json.loads(world.shoot.read_text())["segments"][n - 1]
+
+
+def lessons(world):
+    file = world.data / "silver/annotations/lessons.json"
+    return [x["rule"] for x in json.loads(file.read_text())] if file.exists() else []
+
+
+def wait_saved(page: Page):
+    expect(page.locator("#saved")).to_have_text(re.compile("^All changes saved · "))
+
+
+@then(parsers.parse("the review shows {n:d} of {total:d} segments"))
+def review_shows(page, n, total):
+    expect(page.locator("#shown")).to_have_text(f"Showing {n} of {total}")
+    expect(page.locator("#grid article")).to_have_count(n)
+
+
+@then(names('the review numbers say "{text}"'))
+def review_numbers(page, text):
+    expect(page.locator("#stats")).to_have_text(text)
+
+
+@when(names('they pick "{chip}" in the "{bar}" filter'))
+def review_filter(page, chip, bar):
+    page.locator(f"#{bar} .chip", has_text=re.compile(f"^{re.escape(chip)}$")).click()
+
+
+@when(names('they press "{button}" on segment {n:d} of the review'))
+def review_press(page, button, n):
+    segment_card(page, n).get_by_role("button", name=button, exact=True).click()
+    wait_saved(page)
+
+
+@then(names('the review saves segment {n:d} as "{verdict}"'))
+def review_verdict(world, n, verdict):
+    want = None if verdict == "none" else verdict
+    assert eventually(lambda: saved(world, n).get("verdict") == want), saved(world, n)
+
+
+@then(names('the review saves segment {n:d} with "{key}" "{value}"'))
+def review_field(world, n, key, value):
+    want = None if value == "none" else value
+    got = lambda: saved(world, n).get(key)  # noqa: E731
+    assert eventually(lambda: (None if got() is None else str(got())) == want), saved(world, n)
+
+
+@when(names('they write "{reason}" as the reason of segment {n:d}'))
+def review_reason(page, reason, n):
+    segment_card(page, n).get_by_placeholder("Why? e.g. about to fall").fill(reason)
+    wait_saved(page)
+
+
+@when(names('they write "{note}" as the directions of segment {n:d}'))
+def review_note(page, note, n):
+    segment_card(page, n).get_by_placeholder("Directions for Claude").fill(note)
+    wait_saved(page)
+
+
+@when(names('they tick "{label}" on segment {n:d}'))
+def review_tick(page, label, n):
+    segment_card(page, n).get_by_label(label).check()
+    wait_saved(page)
+
+
+@then(names('the lessons hold "{rule}"'))
+def lessons_hold(page, world, rule):
+    expect(page.locator("#lessons li")).to_contain_text([rule])
+    assert eventually(lambda: lessons(world) == [rule]), lessons(world)
+
+
+@then("the lessons hold nothing")
+def lessons_empty(page, world):
+    expect(page.locator("#lessons li")).to_have_count(0)
+    assert eventually(lambda: lessons(world) == []), lessons(world)
+
+
+@when(names('they forget the lesson "{rule}"'))
+def forget(page, rule):
+    page.get_by_role("button", name="Forget " + rule).click()
+    wait_saved(page)
+
+
+@when(names('they add the lesson "{rule}"'))
+def add_lesson(page, rule):
+    page.get_by_label("New lesson").fill(rule)
+    page.locator("#add-lesson button").click()
+    wait_saved(page)
+
+
+@when(parsers.parse("they press star {n:d} on segment {k:d} {times:d} time(s)"))
+def press_star(page, n, k, times):
+    for _ in range(times):
+        segment_card(page, k).locator(".stars button").nth(n - 1).click()
+    wait_saved(page)
+
+
+@when(names('they tag segment {n:d} with the project "{typed}"'))
+def tag_project(page, n, typed):
+    box = segment_card(page, n).get_by_label("Project this take is for")
+    box.fill(typed)
+    box.press("Tab")
+    wait_saved(page)
+
+
+@when(names('they set segment {n:d} to show "{label}"'))
+def set_label(page, n, label):
+    segment_card(page, n).get_by_label("What it shows").select_option(label=label)
+    wait_saved(page)
+
+
+@then(names('the first segment of the review runs "{times}"'))
+def first_runs(page, times):
+    expect(segment_card(page, 1).locator(".src small")).to_have_text(times)
