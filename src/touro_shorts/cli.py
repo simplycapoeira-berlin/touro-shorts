@@ -22,6 +22,7 @@ Usage:
     touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
     touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
+    touro-shorts login                         # signs Claude in on this computer (the chat's Sign in button)
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -211,6 +212,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "studio": (studio.serve, 0, 1),
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
     "chat": (chat, 0, 1),
+    "login": (lambda: print(studio.login()), 0, 0),
 }
 
 

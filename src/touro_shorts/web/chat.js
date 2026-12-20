@@ -17,6 +17,21 @@ const tool = (text) => {
   line.scrollIntoView({ block: "end" });
 };
 
+// Claude is signed out on this computer: one button runs its sign-in, which opens the browser.
+function signIn(backend, text) {
+  const button = el("button", { className: "ask", type: "button", textContent: "Sign in to Claude" });
+  button.onclick = async () => {
+    Object.assign(button, { disabled: true, textContent: "Finish signing in in your browser…" });
+    const { ok, text: why } = await backend.login().catch((error) => ({ ok: false, text: error.message }));
+    if (ok) return button.replaceWith(el("p", { textContent: "Signed in. Send your message again." }));
+    Object.assign(button, { disabled: false, textContent: "Sign in to Claude" });
+    tool("Sign-in failed: " + why);
+  };
+  const line = el("div", { className: "msg claude", textContent: text }, button);
+  $("#log").append(line);
+  line.scrollIntoView({ block: "end" });
+}
+
 // Sends one message at a time; `done` runs after each answer (the page reloads what changed on disk).
 export function chat(backend, done) {
   let busy = false;
@@ -29,7 +44,7 @@ export function chat(backend, done) {
     $("#status").textContent = "Claude is working…";
     say(backend, "me", message);
     try {
-      await backend.chat(message, (e) => (e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
+      await backend.chat(message, (e) => (e.login ? signIn(backend, e.text) : e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
     } catch (error) {
       tool("Chat failed: " + error.message);
     }

@@ -47,7 +47,7 @@ def test_claude_stream_becomes_chat_events():
 def test_a_lost_login_says_how_to_sign_in():
     failed = "Failed to authenticate: OAuth session expired and could not be refreshed"
     said = {"type": "assistant", "message": {"content": [{"type": "text", "text": failed}]}}
-    assert studio.events(json.dumps(said)) == [{"text": failed}, {"text": studio.LOG_IN}]
+    assert studio.events(json.dumps(said)) == [{"text": failed}, {"text": studio.LOG_IN, "login": True}]
     fine = {"type": "assistant", "message": {"content": [{"type": "text", "text": "the take is not logged in yet"}]}}
     assert studio.events(json.dumps(fine)) == [{"text": "the take is not logged in yet"}]
 

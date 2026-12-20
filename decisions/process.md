@@ -86,5 +86,5 @@ list); each skill has Steps, Done when and Mistakes, to take new rules. This fil
 
 **Feedback:** "fix our Claude app inside the app. It does not work at all neither the chat nor the buttons like microphone"
 
-**Decision:** The Mac's `claude` had lost its login, so every answer was an OAuth error: the chat now adds how to
-log in (`claude`, then `/login`). The mic uses the `dictation` capability, else browser speech outside Claude, else hides and says why. Budget 82→90.
+**Decision:** The Mac's `claude` had lost its login, so every answer was an OAuth error: the chat now offers a
+Sign in to Claude button (`touro-shorts login` runs `claude auth login`). The mic uses the `dictation` capability, else browser speech outside Claude, else hides and says why. Budget 82→90.

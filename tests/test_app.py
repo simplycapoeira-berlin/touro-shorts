@@ -98,6 +98,7 @@ def mock_shoot(world):
     world.data = world.drive = shoot(world.root, clip(world.cache))
     world.env.setenv("TOURO_DATA", str(world.data))
     world.env.setattr(studio, "chat", world.claude)
+    world.env.setattr(studio, "login", world.claude.login)
     world.reviews = []
     world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
 
@@ -152,6 +153,16 @@ def drive_knows(world, name, found):
 @given("Claude can't be started")
 def no_claude(world):
     world.claude.missing = True
+
+
+@given("Claude is signed out on this computer")
+def signed_out(world):
+    world.claude.signed_out = True
+
+
+@then(names("Claude was signed in {n:d} time(s)"))
+def signed_in(world, n):
+    assert world.claude.logins == n
 
 
 @given("Claude answers slowly")

@@ -25,3 +25,9 @@ export async function step(name, args) {
   const res = await fetch("/step", { method: "POST", headers: JSON_BODY, body: JSON.stringify({ name, args: args.map(String) }) });
   return { ok: res.ok, text: await res.text() };
 }
+
+// Claude Code's own sign-in on this computer; it answers once the user has signed in in the browser.
+export async function login() {
+  const res = await fetch("/login", { method: "POST", headers: JSON_BODY, body: "{}" });
+  return { ok: res.ok, text: await res.text() };
+}
