@@ -45,6 +45,25 @@ def test_share_checks_the_file_is_in_gold(setup, capsys):
             layers.share("armada", name)
 
 
+def test_share_names_the_drive_file_so_download_opens_that_one(setup, capsys, monkeypatch):
+    seen = []
+    monkeypatch.setattr(layers, "drive_id", lambda path: seen.append(path.name) or "1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ")
+    layers.share("armada", "armada-v2.mp4")
+    assert seen == ["armada-v2.mp4"]
+    assert (
+        capsys.readouterr().out.splitlines()[0]
+        == "link: https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
+    )
+
+
+def test_drive_id_is_none_without_drive_for_desktop(setup, monkeypatch):
+    monkeypatch.setattr(layers.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError()))
+    assert layers.drive_id(setup / "gold/armada/armada-v1.mp4") is None
+    answer = type("Run", (), {"returncode": 0, "stdout": "local-123\n"})
+    monkeypatch.setattr(layers.subprocess, "run", lambda *a, **k: answer)
+    assert layers.drive_id(setup / "gold/armada/armada-v1.mp4") is None, "not uploaded yet"
+
+
 def test_drop_removes_one_version_from_gold(setup):
     (setup / "gold/armada/manifest.json").write_text(json.dumps({"armada-v1.mp4": "x", "armada-v2.mp4": "y"}))
     layers.drop("armada", "armada-v1.mp4")

@@ -10,6 +10,8 @@ whenever its segments change.
 """
 
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -38,10 +40,24 @@ def deliver(project):
 
 
 def share(project, name):
-    """Check that a render or cover is in gold before the app puts it on the Share wall (and log it)."""
+    """Check that a render or cover is in gold before the app puts it on the Share wall (and log it),
+    and name its own Drive link when Drive has one, for the wall's Download."""
     if "/" in name or name not in gold(project):
         sys.exit(f"no render or cover {name} in gold/{project}")
+    if found := drive_id(data.path(data.results(project)) / name):
+        print(f"link: https://drive.google.com/file/d/{found}/view")
     print(f"gold: {project} + {name} ({kind(name)})")
+
+
+def drive_id(path):
+    """The file's id in Google Drive, as Drive for desktop on a Mac marks it, so Share's Download opens
+    that one file. None until Drive has uploaded it, or where no Drive syncs the store."""
+    try:
+        run = subprocess.run(["xattr", "-p", "com.google.drivefs.item-id#S", str(path)], capture_output=True, text=True)
+    except OSError:
+        return None
+    found = run.stdout.strip()
+    return found if run.returncode == 0 and re.fullmatch(r"[A-Za-z0-9_-]{20,}", found) else None
 
 
 def drop(project, name):

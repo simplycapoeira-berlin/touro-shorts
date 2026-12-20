@@ -11,35 +11,22 @@ Why footage and finished videos are stored and reach friends the way they do.
   The app finds that folder by its `store.json` or layers (`touro-shorts store`), and the repo too.
 - **One platform.** The Shorts manager's link is the app: Ingest, Clips, Edits, Share and Jobs. The
   history (`jobs.jsonl`) is in the Drive, so every account sees it; friends see only Share.
+- **Gold holds videos and covers**, each marked `kind` (video, thumbnail); Share's Download opens that
+  one file. The page lists projects newest first, in sc-capoeira.de's round shapes (pills, 16px cards).
 
 ## Mistakes not to repeat
 
 - **Google Cloud for a few friends** (buckets, signed links, Terraform; PR 28): too much to run and pay for.
+- **Download to the whole gold folder** (Share's fallback): on a phone it opened all of gold in Drive.
 - **Asking for paths** the app can find (repo, Drive folder): users didn't know which folder was meant.
 
 ## Log
 
-### 2026-12-19: silver is cut segments, gold every version, jobs are history (bkavlak)
+Compacted 2026-12-20 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-**Feedback:** "civil layer is going to be clipped, annotated pieces … gold layer … different versions"
+### 2026-12-20: Download opens that one video, never the gold folder (bkavlak)
 
-**Decision:** renders move from silver to gold; silver is re-cut from bronze when a segment changes.
+**Feedback:** "when people click that download, it opens exactly that video … it basically opened the whole gold layer"
 
-### 2026-12-19: find the folders, and the website's round shapes (bkavlak)
-
-**Feedback:** "I didn't get which folder we should provide … I see a lot of rectangle … much smoother"
-
-**Decision:** the app finds the repo and layers folder itself, asking only if it can't. Its look follows
-sc-capoeira.de: pills for buttons and tabs, 16px cards, 18px media, a white top bar, soft lifts.
-
-### 2026-12-19: the newest shoot first, and the real move names (bkavlak)
-
-**Feedback:** "order the projects on the left panel in descending order according to the date"
-
-**Decision:** the page sorts projects by date prefix, newest first; unnamed-2/3 are armada-pulada, pisao-rodado.
-
-### 2026-12-19: gold holds videos and thumbnails, each says which (bkavlak)
-
-**Feedback:** "push alternative thumbnails to gold layer and let people download thumbnail"
-
-**Decision:** a cover can go to gold alone (`share <p> <cover>`) and to Share as its own `kind: thumbnail`.
+**Decision:** each Share entry's `drive` is its own file's link (`share` reads the Drive id that Drive for
+desktop marks on the file). Without one there is no Download: the old fallback to the gold folder is gone.
