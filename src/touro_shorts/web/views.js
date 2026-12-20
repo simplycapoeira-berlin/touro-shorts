@@ -1,20 +1,33 @@
 // What the app shows in Ingest, Clips, Edits and Jobs: footage, segments, versions, history, and suggested
 // asks (Share is share.js).
 // `app` is the studio's state and actions (studio.js); these functions only draw it.
-import { $, el, fileName } from "./dom.js";
+import { $, alertBox, el, fileName, problem } from "./dom.js";
 import * as places from "./places.js";
 
 const isImage = (path) => /\.(jpe?g|png)$/i.test(path);
 
-// A render, clip or cover. Where every video costs memory (the desktop app), it loads on a click.
+// A render, clip or cover. Where every video costs memory (the desktop app), it loads on a click. When it
+// can't be shown, the tile says why in red, and where the computer can, offers its own player instead.
 export function player(backend, path, at = null) {
   const box = el("div", { className: "media" });
   const show = async (autoplay) => {
-    const url = await backend.media(path), src = url + (at === null ? "" : `#t=${at}`);
-    if (!url) return box.replaceChildren(el("p", { className: "empty", textContent: "Too large to play here." }));
-    box.replaceChildren(isImage(path)
-      ? el("img", { src, alt: fileName(path) })
-      : el("video", { src, controls: true, preload: "metadata", playsInline: true, autoplay }));
+    box.replaceChildren(el("p", { className: "empty", textContent: "Loading…" }));
+    try {
+      const url = await backend.media(path, (text) => box.replaceChildren(el("p", { className: "empty", textContent: text })));
+      const src = url + (at === null ? "" : `#t=${at}`);
+      const media = isImage(path)
+        ? el("img", { src, alt: fileName(path) })
+        : el("video", { src, controls: true, preload: "metadata", playsInline: true, autoplay });
+      media.onerror = () => failed(new Error(isImage(path) ? "the picture is damaged or in a format this app can't show" : "this app can't decode the video (its codec or file may be damaged)"));
+      box.replaceChildren(media);
+    } catch (error) {
+      failed(error);
+    }
+  };
+  const failed = (error) => {
+    const open = backend.open ? [el("button", { type: "button", textContent: "Open on this computer", onclick: () => backend.open(path).catch((e) => problem(`Couldn't open ${fileName(path)}`, e.message)) })] : [];
+    const retry = el("button", { type: "button", textContent: "Try again", onclick: () => show(true) });
+    box.replaceChildren(alertBox(`Can't play ${fileName(path)} here`, error.message, retry, ...open));
   };
   if (backend.onDemand && !isImage(path)) {
     box.append(el("button", { className: "load", type: "button", textContent: "▶ Play", onclick: () => show(true) }));
@@ -136,7 +149,7 @@ function segment(app, s) {
   const num = (v) => el("input", { type: "number", step: "0.1", min: "0", value: String(v), "aria-label": "seconds" });
   const start = num(s.start), end = num(s.end);
   const verdict = el("select", { "aria-label": "verdict" }, ...["keep", "reject"].map((v) => el("option", { value: v, textContent: v, selected: s.verdict === v })));
-  const save = button("Save", () => app.step("segment", [s.shoot, s.index, start.value, end.value, verdict.value], `Saving ${s.piece} and cutting silver…`));
+  const save = button("Save", () => app.step("segment", [s.shoot, s.index, start.value, end.value, verdict.value], `Saving ${fileName(s.src)} ${start.value}–${end.value} s and cutting silver…`));
   const what = [s.label, s.move, s.note].filter(Boolean).join(" · ");
   return el("figure", { className: "segment " + (s.verdict || "new") }, player(app.backend, s.src, s.start),
     el("figcaption", {}, el("strong", { textContent: what || fileName(s.src) }), el("small", { textContent: `${fileName(s.src)} · shoot ${s.shoot}` }),
@@ -238,7 +251,7 @@ export function draw(app) {
   try {
     suggestions = pages[app.page]();
   } catch (error) {  // never leave the last tab's page standing under another tab's name
-    $("#work").replaceChildren(el("p", { className: "empty", role: "alert", textContent: `This page couldn't be shown: ${error.message}` }));
+    $("#work").replaceChildren(alertBox("This page couldn't be shown", `${error.message}. Try Back, or tell Claude what you opened.`));
   }
   $("#chips").replaceChildren(...suggestions.map(([label, text]) => el("button", { type: "button", textContent: label, onclick: () => app.send(text) })));
 }

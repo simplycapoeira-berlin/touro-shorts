@@ -33,7 +33,8 @@ Feature: Every button and link does what it says
   Scenario: Find it again says why when there is no store to find
     Given an editor opens the studio
     When they press "Find it again"
-    Then the status starts with "Stopped: no store, or folder with bronze/ and gold/, in it"
+    Then the error says "Looking for the store in your Drive didn't work"
+    And the error says "no store, or folder with bronze/ and gold/, in it"
 
   Scenario: A project card opens the project's clips
     Given an editor opens the studio
@@ -99,6 +100,22 @@ Feature: Every button and link does what it says
       | tab    | video              |
       | Edits  | armada-hook-v1.mp4 |
       | Ingest | IMG_9001.MOV       |
+
+  Scenario: In the desktop app a segment plays from a small copy of its raw clip
+    When an editor opens the desktop app
+    And they open the project "261218-armada"
+    And they press "▶ Play" on segment 1
+    Then segment 1 plays in place
+    And the store holds a preview of "IMG_9002"
+
+  Scenario: A clip that can't be read says why in red, never nothing
+    Given the clip "bronze/261218-armada/IMG_9002.MOV" is not on this computer
+    When an editor opens the desktop app
+    And they open the project "261218-armada"
+    And they press "▶ Play" on segment 1
+    Then segment 1 says "Can't play IMG_9002.MOV here"
+    And segment 1 says "isn't in the store on this computer"
+    And segment 1 offers "Try again"
 
   Scenario: Shift+Enter starts a new line instead of sending
     Given an editor opens the studio

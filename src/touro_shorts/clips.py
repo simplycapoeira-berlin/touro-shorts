@@ -68,6 +68,8 @@ def segment(shoot, index, start, end, verdict="keep"):
     found = annotations.load(path)
     seg = found["segments"][int(index)]
     seg.update(start=round(float(start), 2), end=round(float(end), 2), verdict=verdict)
+    if not 0 <= seg["start"] < seg["end"]:
+        sys.exit(f"the end ({seg['end']:g} s) must come after the start ({seg['start']:g} s), which can't be below 0")
     try:
         annotations.save(path, found, annotations.lessons())
     except ValueError as error:

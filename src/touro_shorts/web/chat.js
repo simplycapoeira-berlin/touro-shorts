@@ -1,5 +1,5 @@
 // The chat: what the user and Claude say, the tools Claude runs, and the mic.
-import { $, el } from "./dom.js";
+import { $, el, problem } from "./dom.js";
 import { player } from "./views.js";
 
 const RENDER = /gold\/[\w.-]+\/[\w.-]+\.(mp4|jpe?g|png)/g;  // Claude names renders by store path (studio.py's brief)
@@ -26,6 +26,7 @@ function signIn(backend, text) {
     if (ok) return button.replaceWith(el("p", { textContent: "Signed in. Send your message again." }));
     Object.assign(button, { disabled: false, textContent: "Sign in to Claude" });
     tool("Sign-in failed: " + why);
+    problem("Signing Claude in didn't work", `${why}. You can also open Terminal, type claude, then /login.`);
   };
   const line = el("div", { className: "msg claude", textContent: text }, button);
   $("#log").append(line);
@@ -43,10 +44,14 @@ export function chat(backend, done) {
     $("#text").value = "";
     $("#status").textContent = "Claude is working…";
     say(backend, "me", message);
+    const failed = (why) => {
+      tool("Chat failed: " + why);
+      problem("The chat with Claude failed", `${why}. Is Claude Code installed and signed in on this computer (\`claude\` in a terminal)?`);
+    };
     try {
-      await backend.chat(message, (e) => (e.login ? signIn(backend, e.text) : e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
+      await backend.chat(message, (e) => (e.error ? failed(e.error) : e.login ? signIn(backend, e.text) : e.text ? say(backend, "claude", e.text) : e.tool && tool(e.tool)));
     } catch (error) {
-      tool("Chat failed: " + error.message);
+      failed(error.message);
     }
     busy = false;
     $("#send").disabled = false;
@@ -62,7 +67,7 @@ export function chat(backend, done) {
 export async function mic() {
   const button = $("#mic"), text = $("#text"), hint = text.placeholder;  // a live guess shows there
   const pressed = (on) => button.setAttribute("aria-pressed", String(on));
-  const stop = (why) => { pressed(false); if (why) { button.hidden = true; $("#status").textContent = why; } };
+  const stop = (why) => { pressed(false); if (why) { button.hidden = true; problem("The mic can't listen", why); } };
   const dictation = window.claude && (await window.claude.use("dictation").catch(() => null));
   if (dictation) {
     dictation.onPartial(({ text: guess }) => { text.placeholder = guess || hint; });

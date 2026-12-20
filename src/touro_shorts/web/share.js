@@ -5,7 +5,7 @@
 // The list lives in the app's database (collection `videos`), so friends who open the shared app see
 // it too; only gold statuses show here. Without a database (the local `touro-shorts studio` page)
 // the wall lists the gold files on this computer instead.
-import { $, el, fileName } from "./dom.js";
+import { $, el, fileName, problem } from "./dom.js";
 import { kind as kindOf, player } from "./views.js";
 
 export const GOLD = [["ready", "Ready to post"], ["scheduled", "Scheduled"], ["published", "Published"]];
@@ -115,7 +115,7 @@ export function share(app) {
     try {
       await app.db.collection("videos").doc(id).set(data);
     } catch (error) {
-      $("#status").textContent = "Couldn't save: " + error.message;
+      problem(`Couldn't save ${v.title || "the video"}`, error.message);
     }
   }
 
@@ -163,7 +163,7 @@ export function share(app) {
       state.videos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       state.loaded = true;
       draw();
-    }, (error) => { clearTimeout(timer); state.loaded = true; $("#status").textContent = "Couldn't load videos: " + error.message; draw(); });
+    }, (error) => { clearTimeout(timer); state.loaded = true; problem("Couldn't load the shared videos", error.message); draw(); });
   }
   return () => { if (!app.db && !app.friend) local(); draw(); };
 }

@@ -22,6 +22,7 @@ Usage:
     touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
     touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
+    touro-shorts preview <clip>                # a small copy that plays in the desktop app: silver/previews/
     touro-shorts login                         # signs Claude in on this computer (the chat's Sign in button)
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
@@ -40,6 +41,7 @@ from . import (
     archive,
     cards,
     clips,
+    data,
     jobs,
     layers,
     models,
@@ -186,6 +188,16 @@ def clean(edit_path, keep=None):
     print(f"kept {kept.name}; deleted {len(before) - 1} other version(s)")
 
 
+def preview(clip):
+    """Print where the clip's small preview is in the store, making it the first time."""
+    if not timeline.source(clip).is_file():
+        sys.exit(f"{clip} isn't in the store on this computer: Google Drive may still be downloading it")
+    small = review.preview(clip)
+    if small == timeline.source(clip):
+        sys.exit(f"ffmpeg couldn't make a small copy of {clip}: is ffmpeg installed (brew install ffmpeg)?")
+    print(data.rel(small))
+
+
 def chat(session=None):
     for event in studio.chat(sys.stdin.read(), session):
         print(json.dumps(event), flush=True)
@@ -212,6 +224,7 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "studio": (studio.serve, 0, 1),
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
     "chat": (chat, 0, 1),
+    "preview": (preview, 1, 1),
     "login": (lambda: print(studio.login()), 0, 0),
 }
 

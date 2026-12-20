@@ -1,8 +1,9 @@
 // The app: one page for the stages, Ingest, Clips, Edits and Share, and the Jobs history (PRODUCT.md). Two backends
-// with the same seven calls, state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot) ·
-// step(name, args) · login(): local.js when `touro-shorts studio` serves it, desktop.js in the installed app.
+// with the same seven calls, state() · media(path, saying) · chat(message, onEvent) · upload(file) · review(shoot) ·
+// step(name, args) · login(), plus open(path) where the computer's own player can take a file: local.js when
+// `touro-shorts studio` serves it, desktop.js in the installed app.
 // Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
-import { $, el, fileName } from "./dom.js";
+import { $, alertBox, el, fileName, problem, solved } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, STAGES } from "./views.js";
@@ -39,24 +40,25 @@ async function refresh() {
   try {
     app.data = complete(await app.backend.state());
   } catch (error) {
-    $("#status").textContent = "Can't read the projects: " + error.message;
+    problem("Can't read the projects", `${error.message}. Is the store folder synced, and does \`uv run touro-shorts state\` work in the touro-shorts folder?`);
   }
   draw(app);
   if (app.data.old) $("#status").textContent = OLD;
   else if (!app.data.drive && !app.looked) {  // once: find the store in Drive by itself
     app.looked = true;
-    step("store", [], "Looking for the store in your Drive…").then(({ ok }) => ok || ($("#status").textContent = ""));  // the Store card says what to do
+    step("store", [], "Looking for the store in your Drive…", { quiet: true });  // not found: the Store card says what to do
   }
 }
 
 async function upload(files) {
-  const added = [];
+  const added = [], refused = [];
   for (const [i, file] of [...files].entries()) {
     $("#status").textContent = `Uploading ${i + 1}/${files.length}: ${file.name}`;
     const { ok, text } = await app.backend.upload(file).catch((error) => ({ ok: false, text: error.message }));
-    if (ok) added.push(text); else say(app.backend, "tool", `${file.name}: ${text}`);
+    if (ok) added.push(text); else refused.push(`${file.name}: ${text}`);
   }
   $("#status").textContent = "";
+  if (refused.length) problem(`${refused.length} of ${files.length} file(s) didn't go into the inbox`, refused.join(" · "));
   location.hash = "ingest";
   await refresh();
   if (added.length) app.send(`I just added ${added.join(", ")}. What do they show, and what should we make?`);
@@ -64,13 +66,18 @@ async function upload(files) {
 
 // A step the page runs itself, then shows what changed on disk. One at a time: a second press
 // while the first runs would cut or copy the same files at once.
+// A step that stops says so in red, with its reason; `quiet` is for the page's own tries on load.
 let running = false;
-async function step(name, args, doing) {
+async function step(name, args, doing, { quiet = false } = {}) {
   if (running) return { ok: false, text: "" };
   running = true;
   $("#status").textContent = doing;
-  const { ok, text } = await app.backend.step(name, args).finally(() => { running = false; });
-  $("#status").textContent = ok ? text.trim().split("\n").pop() : "Stopped: " + text;
+  const { ok, text } = await app.backend.step(name, args)
+    .catch((error) => ({ ok: false, text: error.message }))
+    .finally(() => { running = false; });
+  $("#status").textContent = ok ? text.trim().split("\n").pop() : "";
+  if (ok) solved();
+  else if (!quiet) problem(`${doing.replace(/…$/, "")} didn't work`, text.trim() || `touro-shorts ${name} stopped without saying why`);
   await refresh();
   return { ok, text };
 }
@@ -83,7 +90,7 @@ async function promote(p, render) {
   if (!ok) return;
   const link = (text.match(/^link: (https:\/\/drive\.google\.com\/\S+)$/m) || [])[1] || "";
   const cover = p.out.find((f) => (kind(render) === "thumbnail" ? fileName(f) === render : fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v"))));
-  await catalog(app, p, render, cover, link).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
+  await catalog(app, p, render, cover, link).catch((error) => problem(`${render} is in gold, but not in the Share list`, error.message));
 }
 
 // The database and uploads of the shared app; they answer late, or never outside claude.ai.
@@ -142,11 +149,12 @@ async function friend(desktop) {
 // In a browser (unavailable) friends see no button: the editor isn't for them.
 const SAID = {
   installed: "The editor app is installed: open Touro Shorts from your Applications or the Dock.",
-  failed: "The install didn't work: try Install as app in this page's menu in the Claude desktop app.",
+  failed: "Try Install as app in this page's menu in the Claude desktop app.",
 };
 function offer(desktop, state) {
   const open = state === "installed" && desktop.install.open;
   if (state === "opened" || state === "cancelled") return;  // the button stays for another try
+  if (state === "failed") return void problem("The install didn't work", SAID.failed);
   if (!open && state !== "available") return void (state in SAID && ($("#status").textContent = SAID[state]));
   const act = async () => {
     const answer = await desktop.install[open ? "open" : "request"]().catch((error) => (error.message.startsWith("EPERM") ? "cancelled" : "failed"));
@@ -159,14 +167,15 @@ function offer(desktop, state) {
 async function open(desktop) {
   $("#work").replaceChildren(el("p", { className: "empty", textContent: "Looking for the touro-shorts folder on this computer…" }));
   const saved = savedRepo();
-  if (saved) return connect(desktop, saved).then(start, () => setup(desktop));
+  if (saved) return connect(desktop, saved).then(start, (error) => setup(desktop, error));
   const found = await findRepo(desktop).catch(() => "");
-  return found ? connect(desktop, found).then(start, () => setup(desktop)) : setup(desktop);
+  return found ? connect(desktop, found).then(start, (error) => setup(desktop, error)) : setup(desktop);
 }
 
-function setup(desktop) {
+function setup(desktop, failed = null) {
   const folder = el("input", { id: "repo", value: savedRepo(), placeholder: "~/Documents/touro-shorts", "aria-label": "touro-shorts folder" });
-  const error = el("p", { className: "empty", role: "alert" });
+  const error = el("div");
+  const say = (err) => error.replaceChildren(alertBox("Couldn't open that folder", err.message));
   const why = el("p", { textContent: "It's the app's own folder, the one you got from GitHub, with src and data inside. I couldn't find it in your home folder, so type its path. The shared Drive folder comes next, and I look for that one by myself." });
   const form = el("form", { id: "setup" }, el("h2", { textContent: "Where is the touro-shorts folder?" }), why, folder, el("button", { textContent: "Open" }), error);
   form.onsubmit = async (e) => {
@@ -174,9 +183,10 @@ function setup(desktop) {
     try {
       start(await connect(desktop, folder.value));
     } catch (err) {
-      error.textContent = err.message;
+      say(err);
     }
   };
+  if (failed) say(failed);
   $("#work").replaceChildren(form);
 }
 
@@ -191,6 +201,11 @@ let saved = "auto";
 try { saved = localStorage.getItem("sc-theme") || "auto"; } catch { /* private mode */ }
 theme(saved);
 $("#theme").onclick = (e) => e.target.dataset.t && theme(e.target.dataset.t);
+
+// Whatever else breaks still says so, never a click with no effect at all.
+const reason = (e) => e?.message || String(e ?? "unknown error");
+addEventListener("error", (e) => problem("Something in the app broke", `${reason(e.error ?? e)}. Tell Claude in the chat what you pressed.`));
+addEventListener("unhandledrejection", (e) => problem("Something in the app broke", `${reason(e.reason)}. Tell Claude in the chat what you pressed.`));
 
 const desktop = await window.claude?.use("desktop");
 if (desktop?.fs) setIcon(desktop).catch(() => {});

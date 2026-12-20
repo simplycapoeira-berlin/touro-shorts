@@ -25,11 +25,11 @@ Feature: Ingest, bringing a shoot into projects (bronze)
       | roda final.m4v             |
       | Aú de frente.MOV           |
 
-  Scenario Outline: A file the inbox refuses is explained in the chat
+  Scenario Outline: A file the inbox refuses is explained in red
     Given the mock shoot is on this computer
     And an editor opens the studio
     When they drop the files "<file>" on the page
-    Then the chat shows "<why>"
+    Then the error says "<why>"
 
     Examples:
       | file         | why                                   |

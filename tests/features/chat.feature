@@ -43,6 +43,7 @@ Feature: Chatting with Claude
     When they send "make the armada hook" by pressing Send
     Then the chat shows "Chat failed"
     And the chat shows "claude is not installed"
+    And the error says "The chat with Claude failed"
 
   Scenario: Talking fills the message box where Claude can take dictation
     Given Claude can take dictation and hears "make the armada hook"
@@ -57,7 +58,7 @@ Feature: Chatting with Claude
     When an editor opens the desktop app
     And they press the mic
     Then the mic is "hidden"
-    And the status says "The mic is off for this app. Type instead, or use the Mac's own dictation (press Fn twice)."
+    And the error says "The mic is off for this app. Type instead, or use the Mac's own dictation (press Fn twice)."
 
   Scenario: Without dictation the installed app shows no mic that can't listen
     When an editor opens the desktop app

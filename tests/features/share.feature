@@ -25,8 +25,14 @@ Feature: Share, the friends' wall (gold)
     Examples:
       | state     | answer    | says                                                                                   |
       | available | installed | The editor app is installed: open Touro Shorts from your Applications or the Dock.     |
-      | available | failed    | The install didn't work: try Install as app in this page's menu in the Claude desktop app. |
       | available | cancelled | Edit on this computer                                                                  |
+
+  Scenario: An install that fails says so in red
+    Given the Claude desktop app says the editor is "available", and installing answers "failed"
+    When a friend opens the shared link
+    And they press "Edit on this computer"
+    Then the error says "The install didn't work"
+    And the error says "Try Install as app in this page's menu in the Claude desktop app."
 
   Scenario: An installed editor opens from the button when the desktop app can open it
     Given the Claude desktop app says the editor is "installed", and installing answers "installed"
