@@ -2,8 +2,5 @@
 
 @AGENTS.md
 
-Claude-specific additions (everything shared lives in AGENTS.md, which every agent reads):
-
-- Use the project skills: `projectify` for new footage, `movement-videos` for a project's videos,
-  `capoeira-shorts` for any single edit, `ship-work` before saying work is done, and
-  `coding-principles` before any code change.
+Everything shared lives in AGENTS.md. Claude Code loads the skills it lists by their descriptions;
+invoke the matching one with the Skill tool before starting its job.

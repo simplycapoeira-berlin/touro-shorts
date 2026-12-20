@@ -18,14 +18,14 @@ BUDGETS = {
     "README.md": 115,
     "STYLE.md": 155,
     "PRODUCT.md": 90,
-    "AGENTS.md": 65,
-    "CLAUDE.md": 10,
+    "AGENTS.md": 61,
+    "CLAUDE.md": 6,
     "decisions/README.md": 35,
     "decisions/style.md": 45,
     "decisions/video-type.md": 45,
     "decisions/pipeline.md": 35,
     "decisions/archive.md": 25,
-    "decisions/process.md": 75,
+    "decisions/process.md": 82,
     "decisions/sharing.md": 35,
     "decisions/store.md": 40,
     ".claude/skills/capoeira-shorts/SKILL.md": 50,
@@ -66,6 +66,14 @@ def test_named_files_exist(name):
 def test_named_commands_exist(name):
     used = set(re.findall(r"(?:run |`)touro-shorts (\w+)", DOCS[name]))  # invoked or in code, not prose
     assert used <= set(cli.COMMANDS), f"{name} uses unknown commands {sorted(used - set(cli.COMMANDS))}"
+
+
+def test_agents_md_lists_every_skill_and_each_says_when():
+    for skill in (ROOT / ".claude/skills").glob("*/SKILL.md"):
+        front = skill.read_text().split("---")[1]
+        assert f"name: {skill.parent.name}" in front, f"{skill}: name differs from its folder"
+        assert "Use " in front, f"{skill}: the description says when to use it"
+        assert f"- `{skill.parent.name}`:" in DOCS["AGENTS.md"], f"AGENTS.md lists {skill.parent.name}"
 
 
 def test_example_edits_are_valid():

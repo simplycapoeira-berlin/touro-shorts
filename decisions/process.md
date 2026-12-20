@@ -6,7 +6,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 ## Why it works this way
 
 - **An app, not scripts:** package `src/touro_shorts/`, one command, one module per area (few clashes).
-- **One instruction file for every agent.** AGENTS.md, read by Claude, Codex, Cursor and Copilot.
+- **One short instruction file for every agent,** AGENTS.md (rules, layout, layers); each job's steps are a skill.
 - **Tools, not instructions:** every check is a `.pre-commit-config.yaml` hook, run on each commit and in CI.
 - **Features are scenarios** in Gherkin (`tests/features/`), played by simulated users in Playwright.
 - **Each fact lives in one place.** Docs link, not copy; `tests/test_docs.py` checks links and budgets.
@@ -73,3 +73,10 @@ page now fills in what it lacks and asks for a git pull. Enter on a Share card n
 **Feedback:** "when we get in somewhere we want to go back, for example, previously where we were"
 
 **Decision:** Back retraces every move at the same scroll; Clips and Edits keep the open project.
+
+### 2026-12-19: AGENTS.md stays short; the skills hold the steps (bkavlak)
+
+**Feedback:** "if we squeeze skills into agents.md would it lead better results?" (no: it loads in every session)
+
+**Decision:** AGENTS.md keeps rules, layout, layers and one line per skill (65→61 lines, a test checks the
+list); each skill has Steps, Done when and Mistakes, to take new rules. This file's budget 75→82.
