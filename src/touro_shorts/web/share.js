@@ -28,10 +28,11 @@ export const videoId = (project, render) => `${project}--${render.replace(/-v\d+
 const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
 
 // After Promote: the video joins the list as ready, or an entry already there for that project and
-// type moves to the new version. Its newest cover becomes the poster, uploaded once. A thumbnail is an
-// entry of its own per cover version, since each is an alternative to pick from. `link` is the file's
-// own Drive link; a new version without one drops the old version's, so Download never opens the wrong one.
-export async function catalog({ db, assets, backend }, p, render, cover, link = "") {
+// type moves to the new version. `picture` becomes the poster: a frame of that version, so the wall
+// never shows a blank card or an older cut. A thumbnail is an entry of its own per cover version, since
+// each is an alternative to pick from. `link` is the file's own Drive link; a new version without one
+// drops the old version's, so Download never opens the wrong one.
+export async function catalog({ db, assets, backend }, p, render, picture, link = "") {
   if (!db) return;
   const base = p.name.replace(/^\d{6}-/, ""), thumbnail = kindOf(render) === "thumbnail";
   const id = thumbnail ? `${p.name}--${render.replace(/\.\w+$/, "")}` : videoId(p.name, render);
@@ -43,9 +44,9 @@ export async function catalog({ db, assets, backend }, p, render, cover, link = 
   const title = base.replace(/-/g, " ") + (thumbnail ? ` ${kind(render)} thumbnail ${version}` : "");
   if (!found) Object.assign(doc, { title, move: "", type: kind(render), players: "Touro", shot: "20" + p.name.slice(0, 2) + "-" + p.name.slice(2, 4) + "-" + p.name.slice(4, 6) });
   if (!["scheduled", "published"].includes(old.status)) doc.status = "ready";
-  if (cover && !old.thumb && assets) {
-    const image = await (await fetch(await backend.media(cover))).blob();
-    doc.thumb = (await assets.upload(new File([image], fileName(cover), { type: image.type || "image/jpeg" }))).id;
+  if (picture && assets) {
+    const image = await (await fetch(await backend.media(picture))).blob();
+    doc.thumb = (await assets.upload(new File([image], fileName(picture), { type: image.type || "image/jpeg" }))).id;
   }
   await db.collection("videos").doc(found?.id || id).set({ ...old, ...doc });
 }

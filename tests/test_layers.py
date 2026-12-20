@@ -2,8 +2,10 @@
 or a thumbnail; a version leaves gold only when a user removes it."""
 
 import json
+import subprocess
 
 import pytest
+from PIL import Image
 
 from touro_shorts import layers
 
@@ -54,6 +56,27 @@ def test_share_names_the_drive_file_so_download_opens_that_one(setup, capsys, mo
         capsys.readouterr().out.splitlines()[0]
         == "link: https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
     )
+
+
+def test_share_makes_a_poster_from_the_video_at_its_move(setup, capsys, monkeypatch):
+    render = setup / "gold/armada/armada-hook-v3.mp4"
+    video = ["-f", "lavfi", "-i", "testsrc=size=180x320:rate=30", "-t", "2", "-pix_fmt", "yuv420p", str(render)]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *video], check=True)
+    (setup / "gold/armada/edits/261218-armada-hook.json").write_text(
+        json.dumps({"output": "gold/armada/armada-hook.mp4"})
+    )
+    seen = []
+    monkeypatch.setattr(layers.thumbnail, "moment", lambda edit, length: seen.append((edit, length)) or 1.5)
+    layers.share("armada", "armada-hook-v3.mp4")
+    assert capsys.readouterr().out.splitlines()[0] == "poster: gold/armada/posters/armada-hook-v3.jpg"
+    assert seen == [({"output": "gold/armada/armada-hook.mp4"}, 2.0)], "the edit that made this render"
+    assert Image.open(setup / "gold/armada/posters/armada-hook-v3.jpg").size == (layers.POSTER_W, 640)
+    assert "armada-hook-v3.jpg" not in layers.gold("armada"), "a poster is no result of its own"
+
+
+def test_a_video_ffmpeg_cant_read_is_still_shared_without_a_poster(setup, capsys):
+    layers.share("armada", "armada-v2.mp4")
+    assert capsys.readouterr().out == "gold: armada + armada-v2.mp4 (video)\n"
 
 
 def test_drive_id_is_none_without_drive_for_desktop(setup, monkeypatch):

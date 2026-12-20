@@ -113,15 +113,16 @@ async function step(name, args, doing, { quiet = false } = {}) {
   return { ok, text };
 }
 
-// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as
-// ready. A cover shared alone joins it as a thumbnail, its own picture as the poster. Its Download is
-// the file's own Drive link, when `share` can name it (layers.drive_id).
+// Share with friends: the render joins the Share list as ready, its poster a frame of the video itself
+// that `share` picks (layers.poster), so friends see what it's about. A cover shared alone joins it as
+// a thumbnail, its own picture as the poster. Its Download is the file's own Drive link, when `share`
+// can name it (layers.drive_id).
 async function promote(p, render) {
   const { ok, text } = await step("share", [p.name, render], `Sharing ${render}…`);
   if (!ok) return;
-  const link = (text.match(/^link: (https:\/\/drive\.google\.com\/\S+)$/m) || [])[1] || "";
-  const cover = p.out.find((f) => (kind(render) === "thumbnail" ? fileName(f) === render : fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v"))));
-  await catalog(app, p, render, cover, link).catch((error) => problem(`${render} is in gold, but not in the Share list`, error.message));
+  const said = (key) => (text.match(new RegExp(`^${key}: (\\S+)$`, "m")) || [])[1] || "";
+  const picture = kind(render) === "thumbnail" ? p.out.find((f) => fileName(f) === render) : said("poster");
+  await catalog(app, p, render, picture, said("link")).catch((error) => problem(`${render} is in gold, but not in the Share list`, error.message));
 }
 
 // The database and uploads of the shared app; they answer late, or never outside claude.ai.
