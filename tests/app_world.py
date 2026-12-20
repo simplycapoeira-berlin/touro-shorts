@@ -1,5 +1,5 @@
-"""The mock world the app's feature scenarios run in: a shoot on disk, a shared Drive, a simulated
-Claude, and the claude.ai services a friend or the desktop app would have (tests/features/)."""
+"""The mock world the app's feature scenarios run in: a shoot in the store (the shared Drive folder),
+a simulated Claude, and the claude.ai services a friend or the desktop app would have (tests/features/)."""
 
 import base64
 import contextlib
@@ -15,7 +15,7 @@ from touro_shorts import cli
 
 SHOOT = "261218"
 ARMADA, AU = "261218-armada", "261218-au"
-RENDER = f"projects/{ARMADA}/out/armada-hook-v2.mp4"  # the render the simulated Claude names
+RENDER = f"gold/{ARMADA}/armada-hook-v2.mp4"  # the render the simulated Claude names
 
 
 def clip(folder):
@@ -29,7 +29,7 @@ def clip(folder):
 
 
 def segment(start, end, verdict):
-    src = f"projects/{ARMADA}/in/IMG_9002.MOV"
+    src = f"bronze/{ARMADA}/IMG_9002.MOV"
     return {
         "src": src,
         "start": start,
@@ -43,27 +43,25 @@ def segment(start, end, verdict):
 
 def shoot(root, video):
     """Two projects: armada (a clip, two segments, two versions and a cover) and au (a clip only);
-    one clip in the inbox, one waiting in the Drive inbox from a phone."""
-    data, drive = root / "data", root / "drive"
+    one clip in the inbox."""
+    data = root / "store"
     files = {
-        "in/IMG_9001.MOV": video,
-        f"projects/{ARMADA}/in/IMG_9002.MOV": video,
-        f"projects/{ARMADA}/out/armada-hook-v1.mp4": video,
-        f"projects/{ARMADA}/out/armada-hook-cover-v1.jpg": jpeg(),
-        f"projects/{ARMADA}/out/armada-hook-v2.mp4": video + b"\0",  # another version: other bytes
-        f"projects/{AU}/in/IMG_9003.MOV": video,
+        "bronze/inbox/IMG_9001.MOV": video,
+        f"bronze/{ARMADA}/IMG_9002.MOV": video,
+        f"gold/{ARMADA}/armada-hook-v1.mp4": video,
+        f"gold/{ARMADA}/armada-hook-cover-v1.jpg": jpeg(),
+        f"gold/{ARMADA}/armada-hook-v2.mp4": video + b"\0",  # another version: other bytes
+        f"bronze/{AU}/IMG_9003.MOV": video,
     }
     for i, (rel, body) in enumerate(files.items()):
         (data / rel).parent.mkdir(parents=True, exist_ok=True)
         (data / rel).write_bytes(body)
         os.utime(data / rel, (time.time() - 100 + i,) * 2)  # listed newest first: the order above
     segments = [segment(0.1, 0.6, "keep"), segment(0.5, 0.9, "reject")]
-    (data / f"annotations/{SHOOT}.json").parent.mkdir(parents=True)
-    (data / f"annotations/{SHOOT}.json").write_text(json.dumps({"shoot": SHOOT, "segments": segments}))
-    for layer in ("bronze/inbox", "silver", "gold"):
-        (drive / layer).mkdir(parents=True)
-    (drive / "bronze/inbox/IMG_9100.MOV").write_bytes(video)
-    return data, drive
+    (data / f"silver/annotations/{SHOOT}.json").parent.mkdir(parents=True)
+    (data / f"silver/annotations/{SHOOT}.json").write_text(json.dumps({"shoot": SHOOT, "segments": segments}))
+    (data / "store.json").write_text('{"version": 1}')
+    return data
 
 
 def jpeg():

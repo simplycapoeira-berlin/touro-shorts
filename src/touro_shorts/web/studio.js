@@ -5,12 +5,12 @@
 import { $, el, fileName } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
-import { draw, STAGES } from "./views.js";
+import { draw, kind, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
 
-const app = { page: "ingest", project: "", friend: false, data: { inbox: [], phone: [], shoots: [], projects: [], jobs: [] } };
+const app = { page: "ingest", project: "", friend: false, data: { inbox: [], shoots: [], projects: [], jobs: [] } };
 
 // The page lives in the URL (#ingest, #clips-<project>, #edits-<project>, #share, #jobs), so back and
 // forward work. Plain names only: a claude.ai artifact passes no "/" in its hash; project folders are slugs.
@@ -25,12 +25,12 @@ function route() {
 // A touro-shorts folder older than this page says less about each project: the page fills in what it
 // lacks, so every tab still draws, and asks for an update (the app and the folder update apart).
 const NEWER = ["clips", "out", "gold", "segments", "silver"];
-const OLD = "The touro-shorts folder on this computer is older than this app: update it (git pull) to see silver and jobs.";
+const OLD = "The touro-shorts folder on this computer is older than this app: update it (git pull), then move its data into the store (touro-shorts migrate).";
 // Newest shoot first: projects are named by their date (YYMMDD-move), same day in name order.
 const day = (p) => +(p.name.match(/^\d{6}/) || [0])[0];
 function complete(data) {
   data.projects.sort((a, b) => day(b) - day(a) || a.name.localeCompare(b.name));
-  const old = !("jobs" in data) || data.projects.some((p) => NEWER.some((k) => !(k in p)));
+  const old = !("jobs" in data) || "phone" in data || data.projects.some((p) => NEWER.some((k) => !(k in p)));  // phone: before the store
   for (const p of data.projects) for (const k of NEWER) p[k] ??= [];
   return Object.assign(data, { old, jobs: data.jobs || [] });
 }
@@ -43,9 +43,9 @@ async function refresh() {
   }
   draw(app);
   if (app.data.old) $("#status").textContent = OLD;
-  else if (!app.data.drive && app.data.data && !app.looked) {  // once: find the shared Drive folder by itself
+  else if (!app.data.drive && !app.looked) {  // once: find the store in Drive by itself
     app.looked = true;
-    step("drive", [], "Looking for the shared Drive folder…").then((ok) => ok || ($("#status").textContent = ""));  // the Drive card says what to do
+    step("store", [], "Looking for the store in your Drive…").then((ok) => ok || ($("#status").textContent = ""));  // the Store card says what to do
   }
 }
 
@@ -75,10 +75,11 @@ async function step(name, args, doing) {
   return ok;
 }
 
-// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as ready.
+// Share with friends: the render and its newest cover go to gold, and the video joins the Share list as
+// ready. A cover shared alone joins it as a thumbnail, its own picture as the poster.
 async function promote(p, render) {
   if (!(await step("share", [p.name, render], `Sharing ${render}…`))) return;
-  const cover = p.out.find((f) => fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v")));
+  const cover = p.out.find((f) => (kind(render) === "thumbnail" ? fileName(f) === render : fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v"))));
   await catalog(app, p, render, cover).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
 }
 

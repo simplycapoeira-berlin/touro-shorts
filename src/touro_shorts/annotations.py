@@ -1,8 +1,8 @@
 """Annotations: what each raw clip shows, reviewed by the user before any edit is cut.
 
-`annotations/<shoot>.json` lists segments of a shoot's clips. Claude labels them from frames; the
+`silver/annotations/<shoot>.json` lists segments of a shoot's clips. Claude labels them from frames; the
 user keeps or rejects each one on the review page (`touro-shorts review`), trims it, and leaves
-directions. A rejection reason can become a lesson in `annotations/lessons.json`, shared by every
+directions. A rejection reason can become a lesson in `silver/annotations/lessons.json`, shared by every
 shoot: Claude reads the lessons before labelling the next shoot and flags matching shots up front
 (`suggest`, `flags`), and the page counts how often the user agreed, so the lessons get better.
 Every take can be rated 1-5 (`score`; Claude's guess is `estimate`) so the best takes are used first.
@@ -40,7 +40,7 @@ SEGMENT_KEYS = {
 }
 SCORES = (None, 1, 2, 3, 4, 5)  # take quality: score = the user's, estimate = Claude's; best takes first
 LESSON_KEYS = {"rule", "example", "date"}
-LESSONS = "annotations/lessons.json"  # shared by every shoot
+LESSONS = "silver/annotations/lessons.json"  # shared by every shoot
 CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
 SLACK = 0.05  # a cut may touch a segment's edge (times are rounded)
 SHEET_COLS, SHEET_W, SHEET_H = 12, 120, 214  # one frame per second, a whole clip on one page
@@ -168,7 +168,7 @@ def add_candidates(data, src, peaks, length):
 
 
 def sheet(src):
-    """A timestamped sheet of a whole clip, one frame per second, in out/sheets/<clip>.jpg. Claude
+    """A timestamped sheet of a whole clip, one frame per second, in silver/sheets/<clip>.jpg. Claude
     reads it to label what every second shows: a fun moment to the camera is a small gesture that
     motion peaks don't tell apart from walking (decisions/pipeline.md), but frames do."""
     fit = f"scale={SHEET_W}:{SHEET_H}:force_original_aspect_ratio=decrease,pad={SHEET_W}:{SHEET_H}:-1:-1"
@@ -186,7 +186,7 @@ def sheet(src):
         x, y = i % SHEET_COLS * SHEET_W, i // SHEET_COLS * SHEET_H
         page.paste(Image.frombuffer("RGB", (SHEET_W, SHEET_H), raw[i * size : (i + 1) * size]), (x, y))
         draw.text((x + 4, y + 2), f"{i // 60}:{i % 60:02d}", font=font, fill=cards.MARK, stroke_width=2, stroke_fill=0)
-    out = folder.path(f"out/sheets/{Path(src).stem}.jpg")
+    out = folder.path(f"silver/sheets/{Path(src).stem}.jpg")
     out.parent.mkdir(parents=True, exist_ok=True)
     page.save(out, quality=85)
     return out

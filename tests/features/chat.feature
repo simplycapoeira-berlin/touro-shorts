@@ -9,7 +9,7 @@ Feature: Chatting with Claude
     When they send "<message>" by <how>
     Then the chat shows "<message>"
     And the chat shows "Here it is"
-    And the chat plays "projects/261218-armada/out/armada-hook-v2.mp4"
+    And the chat plays "gold/261218-armada/armada-hook-v2.mp4"
 
     Examples:
       | message                   | how          |
@@ -28,7 +28,7 @@ Feature: Chatting with Claude
 
     Examples:
       | tab   | chip             | asked                                     |
-      | Ingest | Annotate only   | Annotate the new clips in in/             |
+      | Ingest | Annotate only   | Annotate the new clips in bronze/inbox/   |
       | Clips  | Where are we?   | Give me a one-line status of every project |
       | Jobs   | What happened?  | Summarise the last jobs in the history    |
 

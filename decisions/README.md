@@ -2,7 +2,7 @@
 
 Why the project looks and works the way it does, one file per area:
 [style](style.md), [video-type](video-type.md), [pipeline](pipeline.md), [archive](archive.md),
-[process](process.md), [sharing](sharing.md). [STYLE.md](../STYLE.md) always holds the *current*
+[process](process.md), [sharing](sharing.md), [store](store.md). [STYLE.md](../STYLE.md) always holds the *current*
 rules.
 
 Each area file has three sections:

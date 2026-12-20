@@ -1,6 +1,6 @@
 // The studio's backend inside its desktop app: this same page published as a claude.ai artifact and
 // installed from the Claude desktop app. An artifact can't reach the local server, so this backend
-// reads the data folder from disk and runs the same `touro-shorts` commands the server runs.
+// reads the store from disk and runs the same `touro-shorts` commands the server runs.
 import { jsonLines } from "./dom.js";
 
 const REPO_KEY = "touro-shorts-repo";
@@ -89,12 +89,12 @@ export async function connect(desktop, folder) {
     async upload(file) {  // the server's rules: a clip type it accepts, and never over an existing clip
       const ext = "." + file.name.split(".").pop().toLowerCase();
       if (file.name.startsWith(".") || file.name.includes("/") || !accepts.includes(ext)) return { ok: false, text: `only ${accepts.join("/")} clips` };
-      const dst = `${data}/in/${file.name}`, part = `${data}/in/.${file.name}.part`;
-      if (await desktop.fs.exists(dst)) return { ok: false, text: `in/${file.name} is already in the inbox` };
-      await desktop.fs.mkdir(`${data}/in`, { recursive: true });
+      const dst = `${data}/bronze/inbox/${file.name}`, part = `${data}/bronze/inbox/.${file.name}.part`;
+      if (await desktop.fs.exists(dst)) return { ok: false, text: `bronze/inbox/${file.name} is already in the inbox` };
+      await desktop.fs.mkdir(`${data}/bronze/inbox`, { recursive: true });
       await desktop.fs.writeFile(part, new Uint8Array(await file.arrayBuffer()));
       await desktop.fs.rename(part, dst);
-      return { ok: true, text: `in/${file.name}` };
+      return { ok: true, text: `bronze/inbox/${file.name}` };
     },
     step(name, args) {  // the same commands as the server's buttons, each recorded as a job
       return run([name, ...args.map(String)]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));

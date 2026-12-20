@@ -68,7 +68,7 @@ def least_covered(mask, box):
 
 
 def make(edit_path, at=None):
-    """Write projects/<p>/out/<edit>-cover-v<n>.jpg. `at` (seconds in the named clip) picks the frame
+    """Write gold/<p>/<edit>-cover-v<n>.jpg. `at` (seconds in the named clip) picks the frame
     yourself; by default it is the sharpest frame at the move's peak. Look at it before posting."""
     edit = models.load(edit_path)
     clip, name, peak = subject(edit)

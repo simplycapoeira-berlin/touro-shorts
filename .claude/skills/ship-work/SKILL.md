@@ -1,6 +1,6 @@
 ---
 name: ship-work
-description: Hand finished work over - show the user the renders, then commit only your own files on a branch and open a pull request; finish (clean, archive) only on request. Use after an edit, a projectify or a code change, before saying it is done.
+description: Hand finished work over - show the user the renders (their data is already in the store), commit only your own code and docs on a branch and open a pull request; finish (clean, archive) only on request. Use after an edit, a projectify or a code change, before saying it is done.
 ---
 
 # Ship work
@@ -10,7 +10,7 @@ Several sessions work in the same checkout at once, and everything meets on GitH
 
 ## Show the result
 
-- Name every render by its version (`data/projects/<p>/out/<name>-v<n>.mp4`), its length, and
+- Name every render by its version (`gold/<p>/<name>-v<n>.mp4` in the store), its length, and
   one line per change. Attach it when it is small enough to send (chat limit 20 MB); otherwise
   give its path on the editing computer. Attach a cover or a frame sheet instead when useful.
 - Say what you checked on frames, and what you did not.
@@ -23,18 +23,18 @@ Several sessions work in the same checkout at once, and everything meets on GitH
 2. Ask the user before committing, pushing or opening a pull request, unless they already said so.
 3. A new branch from up-to-date `main` (`git fetch origin main`), or the open pull request's
    branch when the work belongs to it (a project already in that pull request).
-4. Stage files by name: edits (`data/projects/<p>/*.json`), annotations, code, tests, docs.
-   Never `in/`, `out/`, previews or absolute paths. The hooks run on commit; never skip them.
+4. Stage files by name: code, tests, docs. Edits, annotations, clips and renders live in the store,
+   never in git, and nor do absolute paths. The hooks run on commit; never skip them.
 5. Push and open the pull request with the repository's template filled in: what changed, the
    renders by version, what is left. Design or behaviour changes carry their decision entry.
 6. Report the link. Leave the pull request for the user to merge.
 
 ## Finish (only when the user asks, in this order)
 
-1. "Keep this one": `uv run touro-shorts clean projects/<p>/<file>.json [n]`. Say which files it
+1. "Keep this one": `uv run touro-shorts clean gold/<p>/edits/<file>.json [n]`. Say which files it
    deletes before you run it.
-2. `uv run touro-shorts archive projects/<p>/<file>.json "<folder>"` to their cold storage; the
-   folder must exist. Never write that folder's path into a committed file.
+2. `uv run touro-shorts archive <name> <layer|all> <project or yymmdd-yymmdd> plan`, show the count,
+   then run it without `plan`; add `remove` only when the user asks to free the layer.
 3. Delete raw clips only on an explicit request, and only after the archive succeeded.
 
 ## Mistakes not to repeat

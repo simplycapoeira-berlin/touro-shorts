@@ -64,7 +64,7 @@ function chips() {
   group("order", {clip: "clip order", best: "best first", unrated: "not rated first"}, "order");
 }
 
-// Projects: the video each segment is for. Known = the folders in projects/ plus every tag in use.
+// Projects: the video each segment is for. Known = the store's projects plus every tag in use.
 function projectChips() {
   const known = [...new Set([...state.projects, ...state.annotations.segments.map(s => s.project).filter(Boolean)])].sort();
   $("#project-names").replaceChildren(...known.map(p => el("option", {value: p})));

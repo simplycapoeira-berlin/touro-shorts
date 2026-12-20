@@ -42,6 +42,18 @@ Feature: The installed desktop app
       | project | 261218-armada              |
       | file    | armada-hook-v1.mp4         |
       | layer   | gold                       |
+      | kind    | video                      |
+
+  Scenario: Sharing a cover adds a thumbnail that downloads as the picture itself
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-cover-v1.jpg"
+    Then the video "261218-armada--armada-hook-cover-v1" has "kind" "thumbnail"
+    And the video "261218-armada--armada-hook-cover-v1" is "ready" at "v1" with a cover
+    When they open the "Share" tab
+    Then the card "armada hook thumbnail v1" shows "Thumbnail · hook"
+    And the card "armada hook thumbnail v1" downloads "armada-hook-cover-v1.jpg"
+    And the card "au steps" shows "Video · steps"
 
   Scenario Outline: An editor marks a video published or edits it
     When an editor opens the desktop app
@@ -68,7 +80,7 @@ Feature: The installed desktop app
     Examples:
       | file         | why                                     |
       | notes.txt    | only .m4v/.mov/.mp4 clips               |
-      | IMG_9001.MOV | in/IMG_9001.MOV is already in the inbox |
+      | IMG_9001.MOV | bronze/inbox/IMG_9001.MOV is already in the inbox |
 
   Scenario: The desktop chat answers, and says why when Claude can't be started
     When an editor opens the desktop app

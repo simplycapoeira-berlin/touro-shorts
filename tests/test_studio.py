@@ -15,12 +15,16 @@ from touro_shorts import studio
 @pytest.mark.parametrize(
     "rel, ok",
     [
-        ("in/IMG_1.MOV", True),
-        ("projects/armada/out/a-v1.mp4", True),
-        ("projects/armada/out/cover.jpg", True),
-        ("projects/armada/261202-armada.json", False),  # edits are read through Claude, not served
-        ("in/../pyproject.toml", False),
-        ("projects/../../secret/out/x.mp4", False),
+        ("bronze/inbox/IMG_1.MOV", True),
+        ("bronze/armada/IMG_1.MOV", True),
+        ("silver/armada/IMG_1-0.5-1.5.mp4", True),
+        ("gold/armada/a-v1.mp4", True),
+        ("gold/armada/cover.jpg", True),
+        ("gold/armada/edits/261202-armada.json", False),  # edits are read through Claude, not served
+        ("silver/annotations/261201.json", False),
+        ("archive/a/gold/x.mp4", False),
+        ("bronze/../pyproject.toml", False),
+        ("gold/../../secret/x.mp4", False),
         ("/etc/passwd", False),
     ],
 )
@@ -50,9 +54,9 @@ def put(url, name, body, headers):
 
 def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the data folder is the temp folder
-    Path("projects/armada/out").mkdir(parents=True)
-    Path("projects/armada/out/a-v1.mp4").write_bytes(b"0123456789")
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))  # the store is the temp folder
+    Path("gold/armada").mkdir(parents=True)
+    Path("gold/armada/a-v1.mp4").write_bytes(b"0123456789")
     server = ThreadingHTTPServer(("127.0.0.1", 0), studio.handler())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
@@ -63,11 +67,11 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         assert put(url, "notes.txt", b"x", page) == 400
         assert put(url, "IMG_2.MOV", b"x", {"Content-Type": "text/plain"}) == 403  # a form on another site
         assert put(url, "IMG_2.MOV", b"x", {**page, "Origin": "https://evil.example"}) == 403
-        assert Path("in/IMG_1.MOV").read_bytes() == b"clip" and not Path("in/IMG_2.MOV").exists()
+        assert Path("bronze/inbox/IMG_1.MOV").read_bytes() == b"clip" and not Path("bronze/inbox/IMG_2.MOV").exists()
         state = json.load(urllib.request.urlopen(url + "/state"))
-        assert state["inbox"] == ["in/IMG_1.MOV"] and state["projects"][0]["out"] == ["projects/armada/out/a-v1.mp4"]
-        assert state["projects"][0]["stage"] == "edited" and state["phone"] == []
-        render = url + "/file/projects%2Farmada%2Fout%2Fa-v1.mp4"
+        assert state["inbox"] == ["bronze/inbox/IMG_1.MOV"] and state["projects"][0]["out"] == ["gold/armada/a-v1.mp4"]
+        assert state["projects"][0]["stage"] == "edited" and state["drive"] == str(tmp_path.resolve())
+        render = url + "/file/gold%2Farmada%2Fa-v1.mp4"
         ranged = urllib.request.Request(render, headers={"Range": "bytes=2-4"})
         assert urllib.request.urlopen(ranged).read() == b"234"
         with pytest.raises(urllib.error.HTTPError):
@@ -91,6 +95,13 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         server.shutdown()
 
 
+def test_without_a_store_the_page_asks_for_one(monkeypatch, tmp_path):
+    monkeypatch.delenv("TOURO_DATA", raising=False)
+    monkeypatch.delenv("TOURO_STORE", raising=False)
+    monkeypatch.setattr(studio.store, "LOCAL", tmp_path / "store.local")
+    assert studio.state()["drive"] == "" and studio.state()["projects"] == []
+
+
 def post(url, path, body):
     request = urllib.request.Request(url + path, data=json.dumps(body).encode(), method="POST")
     request.add_header("Content-Type", "application/json")
@@ -102,29 +113,23 @@ def post(url, path, body):
 
 
 def test_the_page_shares_and_removes_versions_and_logs_each_step(tmp_path, monkeypatch):
-    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "data"))
-    monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "drive"))
-    (tmp_path / "drive").mkdir()
-    out = tmp_path / "data/projects/armada/out"
-    out.mkdir(parents=True)
-    (out / "a-v1.mp4").write_bytes(b"render")
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path / "store"))
+    gold = tmp_path / "store/gold/armada"
+    gold.mkdir(parents=True)
+    (gold / "a-v1.mp4").write_bytes(b"render")
     server = ThreadingHTTPServer(("127.0.0.1", 0), studio.handler())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
     try:
-        assert post(url, "/step", {"name": "share", "args": ["armada", "../in/x.mp4"]})[0] == 404
+        assert post(url, "/step", {"name": "share", "args": ["armada", "../bronze/x.mp4"]})[0] == 404
         assert post(url, "/step", {"name": "rm", "args": ["armada"]})[0] == 404, "only the app's own steps run"
+        assert post(url, "/step", {"name": "slice", "args": ["nothing"]})[0] == 404, "only real projects"
         assert post(url, "/step", {"name": "share", "args": ["armada", "a-v1.mp4"]})[0] == 200
-        assert studio.state()["projects"][0]["stage"] == "ready"
         assert studio.state()["jobs"][0]["job"] == "share", "every step is in the platform's history"
         assert post(url, "/step", {"name": "drop", "args": ["armada", "a-v1.mp4"]})[0] == 200
-        assert studio.state()["projects"][0]["gold"] == [] and not (out / "a-v1.mp4").exists()
-        monkeypatch.setenv("TOURO_DRIVE", str(tmp_path / "unmounted"))
-        status, why = post(url, "/step", {"name": "collect", "args": []})
-        assert status == 409 and "Drive" in why, "a stopped step says why instead of failing silently"
-        assert post(url, "/step", {"name": "drive", "args": ["a", "b"]})[0] == 404
-        monkeypatch.delenv("TOURO_DRIVE")
-        assert post(url, "/step", {"name": "drive", "args": [str(tmp_path / "drive")]})[0] == 200
-        assert studio.state()["drive"] == str(tmp_path / "drive"), "the app shows the folder it found"
+        assert studio.state()["projects"][0]["gold"] == [] and not (gold / "a-v1.mp4").exists()
+        status, why = post(url, "/step", {"name": "slice", "args": ["armada"]})
+        assert status == 409 and "no kept segments" in why, "a stopped step says why instead of failing silently"
+        assert post(url, "/step", {"name": "store", "args": ["a", "b"]})[0] == 404
     finally:
         server.shutdown()

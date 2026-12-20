@@ -31,8 +31,8 @@ that ran. A project moves on only when a user says so; each stage fills one laye
    its seconds in the app. The kept segments are cut into silver with `segments.json` (*clipped*).
 3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
-4. **Share.** Users share chosen versions with friends, who download them on a phone; the owner
-   marks them *scheduled* or *published*. **Jobs** lists every step: what, who, when, how it ended.
+4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with
+   friends to download on a phone; the owner marks them *scheduled* or *published*. **Jobs** lists every step.
 
 **Who sees what.** Accounts with the shared Drive (synced, on a computer that runs the engine) see
 and change everything; friends see Share. Everyone sees the same jobs, since they live in the Drive.
@@ -42,7 +42,7 @@ and change everything; friends see Share. Everyone sees the same jobs, since the
 | Concept | What it is | Where |
 |---|---|---|
 | **Video type** (model) | The kind of video and its recipe: `sequence` (hook + flowing sequence) or `educational`, which makes three videos from every movement (steps, fail, hook). In output metadata. | `models.py`, STYLE.md §8 |
-| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | `data/projects/*/*.json`, `models.py` |
+| **Edit** | One video, described as data: type, clips, text cards, grade. Validated before anything runs. | the store's `gold/*/edits/*.json`, `models.py` |
 | **Clip / hook / intro** | Cuts from raw footage. The first clip of a multi-clip video is the hook. An intro is a step's finger count. | `timeline.py` |
 | **Card** | A sentence on screen: a small kicker and a huge key word with the yellow marker. | `cards.py` |
 | **Beat / kick** | A real movement moment. A beat makes the card pop; a kick knocks the text away. | `cards.py` |
@@ -77,12 +77,12 @@ and change everything; friends see Share. Everyone sees the same jobs, since the
 | Video types `sequence` and `educational`; cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders, cleanup and cold archive on request (`clean`, `archive`) | built |
-| Layers in a shared Google Drive: raw footage in bronze, cut segments in silver, every version in gold (`push`, `slice`, `segment`, `drop`) | built |
+| Layers in a shared Google Drive: raw footage in bronze, cut segments in silver, every version in gold, as the one store (`store`, `migrate`, `slice`, `segment`, `drop`, `archive` by layer and date) | built |
 | Collaboration: validation, decisions, tests, CI, protected `main` | built |
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| One platform (`studio`, or its link installed as a Mac app): Ingest (+ phone, `collect`), Clips, Edits, Share (`share`), Jobs (`jobs`) | built, second iteration |
+| One platform (`studio`, or its link installed as a Mac app): Ingest (+ phone, into bronze/inbox), Clips, Edits, Share (`share`), Jobs (`jobs`) | built, second iteration |
 
 ## Not in scope (for now)
 

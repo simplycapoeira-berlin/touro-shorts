@@ -8,7 +8,7 @@ into the *_KEYS sets and `problems`, with a test.
 import json
 import sys
 
-from . import annotations, cards, timeline
+from . import annotations, cards, data, timeline
 
 # Video types (STYLE.md §8). The key goes into every output's metadata; the description is the
 # structure an edit of that type follows. A new kind of video is a new entry here.
@@ -246,3 +246,14 @@ def load(edit_path):
     if found:
         sys.exit(f"{edit_path} breaks {len(found)} rule(s):\n- " + "\n- ".join(found))
     return edit
+
+
+def check():
+    """Every edit in the store against the rules, as CI once checked the committed ones."""
+    found = {f: problems(json.loads(f.read_text())) for f in data.records("gold/*/edits/*.json")}
+    broken = {f: p for f, p in found.items() if p}
+    for f, p in broken.items():
+        print(f"{data.rel(f)}:\n- " + "\n- ".join(p))
+    if broken:
+        sys.exit(f"{len(broken)} of {len(found)} edit(s) break a rule")
+    print(f"{len(found)} edit(s) follow the rules")

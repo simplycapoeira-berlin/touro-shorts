@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1] / "decisions"
-AREAS = ["style", "video-type", "pipeline", "archive", "process", "sharing"]
+AREAS = ["style", "video-type", "pipeline", "archive", "process", "sharing", "store"]
 ENTRY = re.compile(r"^### (\d{4}-\d{2}-\d{2}): .+ \(.+\)$")
 
 

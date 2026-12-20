@@ -1,15 +1,18 @@
 // Share (gold): the Shorts manager's wall. Every promoted video as a poster with its status, a Download
 // link to its gold folder in the shared Drive, Mark published, and its caption, link and numbers.
+// Every entry says what it is (`kind`): a video, or a thumbnail that downloads as the picture itself.
 // The list lives in the app's database (collection `videos`), so friends who open the shared app see
 // it too; only gold statuses show here. Without a database (the local `touro-shorts studio` page)
 // the wall lists the gold files on this computer instead.
 import { $, el, fileName } from "./dom.js";
-import { player } from "./views.js";
+import { kind as kindOf, player } from "./views.js";
 
 export const GOLD = [["ready", "Ready to post"], ["scheduled", "Scheduled"], ["published", "Published"]];
 const LABEL = Object.fromEntries(GOLD);
 const FLOW = { ready: 0, scheduled: 1, published: 2 };
 const TYPES = ["steps", "hook", "fail", "sequence", "fun", "other"];
+const KINDS = [["video", "Videos"], ["thumbnail", "Thumbnails"]];
+const kindIs = (v) => v.kind || "video";  // entries from before thumbnails are videos
 const FIELDS = ["title", "move", "type", "status", "players", "shot", "pub", "drive", "url", "caption", "notes", "views", "likes", "comments", "saves"];
 const NUMBERS = ["views", "likes", "comments", "saves"];
 
@@ -24,20 +27,25 @@ export const videoId = (project, render) => `${project}--${render.replace(/-v\d+
 const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
 
 // After Promote: the video joins the list as ready, or an entry already there for that project and
-// type moves to the new version. Its newest cover becomes the poster, uploaded once.
+// type moves to the new version. Its newest cover becomes the poster, uploaded once. A thumbnail is an
+// entry of its own per cover version, since each is an alternative to pick from.
 export async function catalog({ db, assets, backend }, p, render, cover) {
   if (!db) return;
-  const base = p.name.replace(/^\d{6}-/, "");
-  const found = (await db.collection("videos").get()).docs.find((d) => [p.name, base].includes(d.data().project) && d.data().type === kind(render));
+  const base = p.name.replace(/^\d{6}-/, ""), thumbnail = kindOf(render) === "thumbnail";
+  const id = thumbnail ? `${p.name}--${render.replace(/\.\w+$/, "")}` : videoId(p.name, render);
+  const same = (d) => (thumbnail ? d.id === id : [p.name, base].includes(d.data().project) && d.data().type === kind(render) && kindIs(d.data()) === "video");
+  const found = (await db.collection("videos").get()).docs.find(same);
   const old = found?.data() || {};
-  const doc = { project: p.name, version: "v" + render.match(/-v(\d+)\.\w+$/)[1], file: render, layer: "gold", updated: new Date().toISOString() };
-  if (!found) Object.assign(doc, { title: base.replace(/-/g, " "), move: "", type: kind(render), players: "Touro", shot: "20" + p.name.slice(0, 2) + "-" + p.name.slice(2, 4) + "-" + p.name.slice(4, 6) });
+  const version = "v" + (render.match(/-v(\d+)\.\w+$/) || [0, 1])[1];
+  const doc = { project: p.name, version, file: render, layer: "gold", kind: kindOf(render), updated: new Date().toISOString() };
+  const title = base.replace(/-/g, " ") + (thumbnail ? ` ${kind(render)} thumbnail ${version}` : "");
+  if (!found) Object.assign(doc, { title, move: "", type: kind(render), players: "Touro", shot: "20" + p.name.slice(0, 2) + "-" + p.name.slice(2, 4) + "-" + p.name.slice(4, 6) });
   if (!["scheduled", "published"].includes(old.status)) doc.status = "ready";
   if (cover && !old.thumb && assets) {
     const image = await (await fetch(await backend.media(cover))).blob();
     doc.thumb = (await assets.upload(new File([image], fileName(cover), { type: image.type || "image/jpeg" }))).id;
   }
-  await db.collection("videos").doc(found?.id || videoId(p.name, render)).set({ ...old, ...doc });
+  await db.collection("videos").doc(found?.id || id).set({ ...old, ...doc });
 }
 
 function poster(v, app, ...extra) {
@@ -48,12 +56,12 @@ function poster(v, app, ...extra) {
 }
 
 export function share(app) {
-  const state = { videos: [], loaded: false, filter: "", q: "", gold: "", editing: null };
+  const state = { videos: [], loaded: false, filter: "", kind: "", q: "", gold: "", editing: null };
 
   function list() {
     const q = state.q.trim().toLowerCase();
     return state.videos
-      .filter((v) => FLOW[v.status] !== undefined && (!state.filter || v.status === state.filter))
+      .filter((v) => FLOW[v.status] !== undefined && (!state.filter || v.status === state.filter) && (!state.kind || kindIs(v) === state.kind))
       .filter((v) => !q || [v.title, v.move, v.caption, v.notes, v.players, v.project].join(" ").toLowerCase().includes(q))
       .sort((a, b) => FLOW[a.status] - FLOW[b.status] || (b.shot || "").localeCompare(a.shot || ""));
   }
@@ -61,13 +69,14 @@ export function share(app) {
   function card(v) {
     const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
     const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
-    const link = https(v.drive) || state.gold;
+    const picture = kindIs(v) === "thumbnail" && blob(v.thumb);  // a thumbnail downloads as itself
+    const link = picture || https(v.drive) || state.gold;
     const acts = [
       ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
-      ...(link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
+      ...(link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", ...(picture ? { download: fileName(v.file || "thumbnail.jpg") } : {}), onclick: (e) => e.stopPropagation() })] : []),
     ];
-    const meta = [v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
+    const meta = [kindIs(v) === "thumbnail" ? "Thumbnail" : "Video", v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
     const open = () => app.db && !app.friend && edit(v);
     return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } } },  // the same Enter would also submit the opened form
       poster(v, app, sticker, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
@@ -81,7 +90,8 @@ export function share(app) {
   function draw() {
     if (app.page !== "share") return;
     const count = (s) => state.videos.filter((v) => v.status === s).length;
-    const chip = (s, label, n) => el("button", { type: "button", className: "chip", "aria-pressed": String(state.filter === s), onclick: () => { state.filter = s; draw(); } }, label, el("b", { textContent: String(n) }));
+    const chip = (s, label, n, key = "filter") => el("button", { type: "button", className: "chip", "aria-pressed": String(state[key] === s), onclick: () => { state[key] = state[key] === s && key === "kind" ? "" : s; draw(); } }, label, el("b", { textContent: String(n) }));
+    const kinds = KINDS.map(([k, l]) => chip(k, l, state.videos.filter((v) => FLOW[v.status] !== undefined && kindIs(v) === k).length, "kind"));
     const gold = state.videos.filter((v) => FLOW[v.status] !== undefined).length;
     const nums = [[gold, "in gold"], [count("ready") + count("scheduled"), "ready to go"], [count("published"), "published"]];
     // Typing redraws the wall alone: redrawing the bar would take the search box away from under the cursor.
@@ -90,9 +100,9 @@ export function share(app) {
       el("section", { className: "hero" },
         el("p", { className: "kick", textContent: "4 · Share · gold" }),
         el("h2", {}, "Every short, ready to ", el("mark", { textContent: "share" })),
-        el("p", { textContent: app.friend ? "These are the group's finished videos. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
+        el("p", { textContent: app.friend ? "These are the group's finished videos and their thumbnails. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
         el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
-      el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), search),
+      el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), ...kinds, search),
       wall(),
     );
     $("#chips").replaceChildren();
@@ -138,8 +148,8 @@ export function share(app) {
 
   // The list: the database when there is one (claude.ai, the installed app), else this computer's gold.
   function local() {
-    state.videos = app.data.projects.flatMap((p) => p.gold.filter((f) => /\.(mp4|mov|m4v)$/i.test(f))
-      .map((f) => ({ id: videoId(p.name, f), title: f, project: p.name, status: "ready", local: `projects/${p.name}/out/${f}` })));
+    state.videos = app.data.projects.flatMap((p) => p.gold.filter((f) => /\.(mp4|mov|m4v|jpe?g|png)$/i.test(f))
+      .map((f) => ({ id: `${p.name}--${f}`, title: f, project: p.name, status: "ready", kind: kindOf(f), local: `gold/${p.name}/${f}` })));
     state.loaded = true;
   }
 

@@ -1,6 +1,6 @@
 """Silver: the clipped, annotated pieces of a project's raw footage.
 
-Every kept segment tagged with the project (annotations/<shoot>.json) is cut from its bronze clip
+Every kept segment tagged with the project (silver/annotations/<shoot>.json) is cut from its bronze clip
 into silver/<project>/<clip>-<start>-<end>.mp4, small enough to scrub on any device, and listed in
 silver/<project>/segments.json with its label, move, note and score. Users change a segment's
 seconds or verdict in the app (`segment`); the project's silver is then cut again, and pieces no
@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import annotations, data, layers
+from . import annotations, data
 
 HEIGHT = 1280  # pieces are previews of the footage, not sources for renders: cuts read the raw clip
 
@@ -20,10 +20,10 @@ HEIGHT = 1280  # pieces are previews of the footage, not sources for renders: cu
 def segments(project):
     """The project's segments from every shoot, each with where it is stored (shoot, index)."""
     found = []
-    for file in sorted(data.path("annotations").glob("*.json")):
+    for file in data.records(f"{data.LABELS}/*.json"):
         if file.stem == "lessons":
             continue
-        for i, seg in enumerate(annotations.load(f"annotations/{file.name}")["segments"]):
+        for i, seg in enumerate(annotations.load(f"{data.LABELS}/{file.name}")["segments"]):
             if seg.get("project") == project:
                 found.append({**seg, "shoot": file.stem, "index": i, "piece": piece(seg)})
     return found
@@ -45,7 +45,7 @@ def cut(seg, dst):
 def slice(project):
     """Cut the project's kept segments into silver and write segments.json; drop stale pieces."""
     kept = [s for s in segments(project) if s.get("verdict") == "keep"]
-    dest = layers.drive("silver", project)
+    dest = data.path(f"silver/{project}")
     if not kept and not dest.is_dir():  # with silver already cut, no kept segment means empty it
         sys.exit(f"{project} has no kept segments yet: annotate and review its clips first")
     dest.mkdir(parents=True, exist_ok=True)
@@ -64,7 +64,7 @@ def slice(project):
 
 def segment(shoot, index, start, end, verdict="keep"):
     """Change one segment's seconds and verdict, as a user does in the app, then cut silver again."""
-    path = f"annotations/{shoot}.json"
+    path = f"{data.LABELS}/{shoot}.json"
     found = annotations.load(path)
     seg = found["segments"][int(index)]
     seg.update(start=round(float(start), 2), end=round(float(end), 2), verdict=verdict)
@@ -73,12 +73,11 @@ def segment(shoot, index, start, end, verdict="keep"):
     except ValueError as error:
         sys.exit(str(error))
     print(f"{shoot} #{index}: {seg['start']}-{seg['end']} {verdict}")
-    if seg.get("project") and layers.root():
+    if seg.get("project"):
         slice(seg["project"])
 
 
 def listing(project):
     """What silver holds for the app: the segments.json of the project, or [] before its first cut."""
-    folder = layers.root()
-    file = folder / "silver" / project / "segments.json" if folder else None
-    return json.loads(file.read_text()) if file and file.is_file() else []
+    file = data.path(f"silver/{project}/segments.json")
+    return json.loads(file.read_text()) if file.is_file() else []

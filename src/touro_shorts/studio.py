@@ -17,65 +17,79 @@ from pathlib import Path
 from subprocess import PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import clips, data, jobs, layers, projects, review
+from . import archive, clips, data, jobs, layers, review, store
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
 BRIEF = """You are the editor in the touro-shorts studio, a chat page for capoeira editors who
 don't know video tools. Touro is the player on camera. Use the capoeira-shorts skill for every edit.
-- Footage, edits and renders live in the data folder ($TOURO_DATA, else data/). touro-shorts takes
-  paths inside it (projects/<p>/x.json); ffmpeg, ls and Read need the folder in front.
-- New clips arrive in in/ (the inbox). Look at frames, say what each clip shows (movement, take quality), and
+- Footage, edits and renders live in the store, the shared Drive folder in store.local, in layers:
+  bronze/<p>/ raw clips, silver/<p>/ cut segments and silver/annotations/, gold/<p>/ renders and
+  covers, gold/<p>/edits/ edit files. touro-shorts takes paths inside it (gold/<p>/edits/x.json);
+  ffmpeg, ls and Read need the store's folder in front.
+- New clips arrive in bronze/inbox/ (the inbox). Look at frames, say what each clip shows (movement, take quality), and
   guess which video the user wants. Say your guess and ask before you annotate, cut or render.
 - Offer 2 or 3 concrete alternatives when the request is open. Point out mistakes early (shaky or
   cut-off takes, a repeated step, a step that doesn't land clean).
 - Keep replies short and plain: the user reads them on a page, not in a terminal.
-- Name every render and cover by its data path (projects/<p>/out/<file>), so the page shows it.
-- Every project also lives in the shared Drive: bronze (raw footage), silver (the kept segments,
-  cut), gold (every version and cover). After sort, push bronze; after review, slice; after a
-  render, push gold (touro-shorts push / slice). Friends see what the user shares in the app.
+- Name every render and cover by its data path (gold/<p>/<file>), so the page shows it.
+- After review, cut silver (touro-shorts slice). Friends see what the user shares in the app.
 - Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
 TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
 TOOLS += ["Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]  # nothing else runs: no git, no rm
 
 
 def shown(rel):
-    """Whether a data path is one the page may show: a clip in the inbox or a project's
-    clip, render or cover. Nothing else on disk is ever served."""
+    """Whether a data path is one the page may show: a clip in the inbox, or a project's raw clip
+    (bronze), cut piece (silver), render or cover (gold). Nothing else on disk is ever served."""
     parts = Path(rel).parts
-    inbox = len(parts) == 2 and parts[0] == "in"
-    project = len(parts) == 4 and parts[0] == str(projects.ROOT) and parts[2] in ("in", "out")
-    return (inbox or project) and ".." not in parts and Path(rel).suffix.lower() in SHOWN
+    layer = len(parts) == 3 and parts[0] in store.LAYERS and parts[1] not in store.SHARED[1:]
+    return layer and ".." not in parts and Path(rel).suffix.lower() in SHOWN
 
 
 def files(folder):
     """Newest first, so the latest version is on top; work in progress (.part, .timeline) is hidden."""
     found = [f for f in folder.glob("*") if f.suffix.lower() in SHOWN and ".part" not in f.name]
-    found = [f for f in found if ".timeline" not in f.name]
+    found = [f for f in found if ".timeline" not in f.name and not f.name.startswith(".")]
     return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
 
 
-def project(folder):
-    """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept),
-    edited (versions rendered) or ready (versions in gold). Scheduled and published are in Share."""
-    out, gold, segs = files(folder / "out"), layers.gold(folder.name), clips.segments(folder.name)
-    renders = [f for f in out if Path(f).suffix.lower() in VIDEO]
+def project(name):
+    """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept) or
+    edited (renders in gold). Ready, scheduled and published are what Share says about a version."""
+    out, segs = files(data.path(data.results(name))), clips.segments(name)
+    renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
-    stage = "ready" if gold else "edited" if renders else "clipped" if kept else "filmed"
-    found = {"name": folder.name, "stage": stage, "edits": sorted(e.name for e in folder.glob("*.json"))}
-    found |= {"clips": files(folder / "in"), "out": out, "gold": gold, "segments": segs}
-    return found | {"silver": [s["piece"] for s in clips.listing(folder.name)]}
+    stage = "edited" if renders else "clipped" if kept else "filmed"
+    found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
+    found |= {
+        "clips": files(data.path(data.raw(name))),
+        "out": out,
+        "gold": [Path(f).name for f in out],
+        "segments": segs,
+    }
+    return found | {"silver": [s["piece"] for s in clips.listing(name)]}
 
 
 def state():
+    if not data.ready():  # no store yet: the page asks for one
+        return {
+            "accepts": sorted(VIDEO),
+            "data": "",
+            "drive": "",
+            "inbox": [],
+            "shoots": [],
+            "projects": [],
+            "jobs": [],
+        }
     return {
         "accepts": sorted(VIDEO),
-        "data": str(data.root().resolve()),  # where the desktop app reads clips and writes uploads
-        "inbox": files(data.path("in")),
-        "drive": str(layers.root() or ""),  # the shared folder with the layers, once found
-        "phone": [f.name for f in layers.phone()],  # clips dropped in the Drive inbox, not yet here
-        "shoots": sorted(p.stem for p in data.path("annotations").glob("*.json") if p.stem != "lessons"),
-        "projects": [project(p) for p in sorted(data.path(projects.ROOT).glob("*")) if p.is_dir()],
+        "data": str(data.root().resolve()),  # the store: where the desktop app reads clips and writes uploads
+        "drive": str(data.root().resolve()),  # the page's name for the store (its Store card)
+        "inbox": files(data.path(data.INBOX)),
+        "shoots": [p.stem for p in data.records(f"{data.LABELS}/*.json") if p.stem != "lessons"],
+        "projects": [project(p) for p in store.projects()],
+        "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "jobs": jobs.recent(),
     }
 
@@ -123,28 +137,28 @@ def chat(message, session=None):
 STEPS = {  # what the page's buttons may run: name -> (function, how many arguments)
     "share": (layers.share, 2),
     "drop": (layers.drop, 2),
-    "push": (layers.push, 2),
     "slice": (clips.slice, 1),
     "segment": (clips.segment, 5),
-    "collect": (layers.collect, 0),
-    "drive": (layers.link, None),  # no folder: look for it; one folder: the one the user picked
+    "store": (store.init, None),  # no folder: look for it; one folder: the one the user picked
+    "archive": (archive.archive_layers, None),
 }
 
 
 def allowed(name, args):
     """The step a page's request names, if its arguments are a real project, file or shoot."""
     step, count = STEPS.get(name, (None, -1))
+    if name == "archive":  # archive_layers checks its name, layer and picks itself, before it copies anything
+        return step if isinstance(args, list) and 2 <= len(args) <= 40 else None
     if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
-    names = {p.name for p in data.path(projects.ROOT).glob("*") if p.is_dir()}
+    if name == "store":
+        return step  # a folder on this computer; init only reads it, or starts the layers in it
     if name in ("share", "drop"):
-        ok = shown(f"projects/{args[0]}/out/{args[1]}")
-    elif name == "drive":
-        ok = True  # a folder on this computer; link only reads it, or starts the three layer folders in it
+        ok = shown(f"{data.results(args[0])}/{args[1]}")
     elif name == "segment":
         ok = args[0] in state()["shoots"] and args[4] in ("keep", "reject")
     else:
-        ok = not args or (args[0] in names and args[1:] in ([], ["bronze"], ["gold"]))
+        ok = args[0] in store.projects()
     return step if ok else None
 
 
@@ -175,7 +189,7 @@ class Studio(review.Review):
             self.run(body["name"], step, *map(str, body["args"]))
         elif self.path == "/review" and body.get("shoot") in state()["shoots"]:
             # shortcut: every click starts another review server on a free port; fine for one user
-            threading.Thread(target=review.serve, args=(f"annotations/{body['shoot']}.json",), daemon=True).start()
+            threading.Thread(target=review.serve, args=(f"{data.LABELS}/{body['shoot']}.json",), daemon=True).start()
             self.reply(200, b"opening", "text/plain")
         else:
             self.reply(404, b"not found", "text/plain")
@@ -185,11 +199,11 @@ class Studio(review.Review):
         if not self.from_here():
             return
         name = Path(unquote(self.path.removeprefix("/upload/"))).name
-        dst = data.path("in") / name
+        dst = data.path(data.INBOX) / name
         if not self.path.startswith("/upload/") or name.startswith(".") or dst.suffix.lower() not in VIDEO:
             return self.reply(400, b"only .mov/.mp4/.m4v clips", "text/plain")
         if dst.exists():
-            return self.reply(409, f"in/{name} is already in the inbox".encode(), "text/plain")
+            return self.reply(409, f"{data.INBOX}/{name} is already in the inbox".encode(), "text/plain")
         dst.parent.mkdir(parents=True, exist_ok=True)
         part, left = dst.with_name(f".{name}.part"), int(self.headers["Content-Length"])
         with part.open("wb") as f:
