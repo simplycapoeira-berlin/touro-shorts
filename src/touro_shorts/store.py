@@ -12,6 +12,8 @@ This computer finds its store through $TOURO_STORE, else the first line of `stor
 repository (git-ignored, since the path names the user). `migrate` moves an older `data/` folder in.
 """
 
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -86,6 +88,28 @@ def projects():
     """Every project in the store, in any layer, newest shoot first."""
     names = {f.name for name in LAYERS for f in data.path(name).glob("*") if f.is_dir() and not f.name.startswith(".")}
     return sorted(names - set(SHARED), reverse=True)
+
+
+def stamp():
+    """What the store holds now, in one short string that changes whenever a file in a layer, or the
+    history, is added, removed or rewritten: by this computer, a chat's render, or Drive syncing in
+    another account's work. Work in progress (.part, hidden) and the previews the page makes are left out."""
+    top, seen = data.root(), hashlib.sha1()
+    for layer in LAYERS:
+        for f in sorted((top / layer).rglob("*")):
+            parts = f.relative_to(top).parts
+            if (
+                parts[1] in ("previews", "sheets")
+                or any(p.startswith(".") or ".part" in p for p in parts)
+                or f.is_dir()
+            ):
+                continue
+            with contextlib.suppress(OSError):  # gone between listing and looking: the next stamp says so
+                info = f.stat()
+                seen.update(f"{'/'.join(parts)} {info.st_size} {info.st_mtime_ns}\n".encode())
+    with contextlib.suppress(OSError):
+        seen.update(str((top / "jobs.jsonl").stat().st_mtime_ns).encode())
+    return seen.hexdigest()[:12]
 
 
 def relocate(text):

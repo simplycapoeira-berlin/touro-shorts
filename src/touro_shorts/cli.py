@@ -21,6 +21,7 @@ Usage:
     touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
     touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
+    touro-shorts stamp | watch                 # the store's stamp, once or on every change (new results)
     touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
     touro-shorts preview <clip>                # a small copy that plays in the desktop app: silver/previews/
     touro-shorts login                         # signs Claude in on this computer (the chat's Sign in button)
@@ -223,6 +224,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "thumbnail": (thumbnail.make, 1, 2),
     "studio": (studio.serve, 0, 1),
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
+    "stamp": (lambda: print(json.dumps({"stamp": store.stamp()})), 0, 0),
+    "watch": (studio.watch, 0, 0),
     "chat": (chat, 0, 1),
     "preview": (preview, 1, 1),
     "login": (lambda: print(studio.login()), 0, 0),

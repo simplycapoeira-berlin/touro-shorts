@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import threading
+import time
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -93,6 +94,20 @@ def state():
         "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "jobs": jobs.recent(),
     }
+
+
+WATCH = 2.0  # seconds between looks at the store: a new render shows within this, plus a redraw
+
+
+def watch():
+    """The store's stamp as one JSON line now and on every change, until stopped: the desktop app reads
+    it to show new results by itself, whoever made them (store.stamp)."""
+    last = None
+    while True:
+        if (now := store.stamp() if data.ready() else "") != last:
+            print(json.dumps({"stamp": now}), flush=True)
+            last = now
+        time.sleep(WATCH)
 
 
 # Claude Code's own words when it has no working login (an expired OAuth session, never logged in,
@@ -196,6 +211,8 @@ class Studio(review.Review):
             self.page("studio.html")
         elif self.path == "/state":
             self.reply(200, json.dumps(state()).encode(), "application/json")
+        elif self.path == "/stamp":  # the page asks every few seconds; the answer changes with the store
+            self.reply(200, json.dumps({"stamp": store.stamp() if data.ready() else ""}).encode(), "application/json")
         elif self.path.startswith("/file/") and shown(rel := unquote(self.path.removeprefix("/file/"))):
             kind = mimetypes.guess_type(rel)[0] or "video/mp4"
             if kind.startswith("video") or Path(rel).suffix.lower() == ".mov":

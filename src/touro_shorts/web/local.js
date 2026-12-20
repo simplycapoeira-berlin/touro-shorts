@@ -5,6 +5,20 @@ const JSON_BODY = { "Content-Type": "application/json" };  // the server refuses
 
 export const state = async () => (await fetch("/state", { cache: "no-store" })).json();
 
+// The store's stamp, looked at every few seconds; onChange runs whenever it is new (studio.py /stamp).
+export function watch(onChange, every = 3000) {
+  let last = null;
+  const look = async () => {
+    const stamp = await fetch("/stamp", { cache: "no-store" }).then((res) => res.json()).then((d) => d.stamp, () => last);
+    if (stamp === last) return;
+    const first = last === null;
+    last = stamp;
+    if (!first) onChange();  // the page already shows what the first look saw
+  };
+  look();
+  setInterval(look, every);
+}
+
 export const media = async (path) => "/file/" + encodeURIComponent(path);
 
 export async function chat(message, onEvent) {

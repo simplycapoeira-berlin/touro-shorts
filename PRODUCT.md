@@ -82,7 +82,7 @@ and change everything; friends see Share. Everyone sees the same jobs, since the
 | Fun camera moments: Claude spots them on a `sheet`, the user keeps them (`fun`), an edit may close on one | built |
 | Fully automatic cut and kick detection (no frame check by Claude) | next: peaks fire on turns too, so frames are still checked |
 | More video types (e.g. roda highlights, music-synced); named steps ("aú") via a clip's `text` | later / ready |
-| One platform (`studio`, or its link installed as a Mac app): Ingest (+ phone, into bronze/inbox), Clips, Edits, Share (`share`), Jobs (`jobs`) | built, second iteration |
+| One platform (`studio`, or its link installed as a Mac app): Ingest (+ phone, into bronze/inbox), Clips, Edits, Share (`share`), Jobs (`jobs`); new results show by themselves (`watch`) | built, second iteration |
 
 ## Not in scope (for now)
 

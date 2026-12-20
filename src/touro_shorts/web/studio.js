@@ -8,7 +8,7 @@ import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
-import { chat, mic, say } from "./chat.js";
+import { arrived, chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
 
 const app = { page: "ingest", project: "", friend: false, data: { inbox: [], shoots: [], projects: [], jobs: [] } };
@@ -42,11 +42,38 @@ async function refresh() {
   } catch (error) {
     problem("Can't read the projects", `${error.message}. Is the store folder synced, and does \`uv run touro-shorts state\` work in the touro-shorts folder?`);
   }
+  arrived(app.backend, app.data.projects.flatMap((p) => p.out));
   draw(app);
   if (app.data.old) $("#status").textContent = OLD;
   else if (!app.data.drive && !app.looked) {  // once: find the store in Drive by itself
     app.looked = true;
     step("store", [], "Looking for the store in your Drive…", { quiet: true });  // not found: the Store card says what to do
+  }
+}
+
+// New results show by themselves: whenever the store changes (a render from the chat, a step, another
+// account's work synced in by Drive), the page reads it again. It never redraws under the person: while
+// a video plays, a field is typed in or a Remove waits for its second press, a button offers the update.
+const SHOW = "New results are in: show them";
+let reading = false, again = false;
+function changed() {
+  if (app.page === "share") return;  // Share follows the database by itself
+  if (reading) return void (again = true);  // one read at a time; a change during it reads once more
+  const work = $("#work"), held = work.querySelector("[data-armed], input:focus, textarea:focus, select:focus");
+  const watching = [...work.querySelectorAll("video")].some((v) => app.backend.onDemand || !v.paused || v.currentTime > 0);
+  if (!held && !watching) return void latest();
+  const show = () => { $("#status").textContent = ""; latest(); };
+  $("#status").replaceChildren(el("button", { className: "ask", type: "button", textContent: SHOW, onclick: show }));
+}
+async function latest() {
+  const work = $("#work"), top = work.scrollTop, page = scrollY;
+  reading = true;
+  await refresh().finally(() => { reading = false; });
+  work.scrollTop = top;  // the same place on the page, now with what's new
+  scrollTo(0, page);
+  if (again) {
+    again = false;
+    changed();
   }
 }
 
@@ -133,6 +160,7 @@ function start(backend) {
   services();
   mic();
   refresh();
+  backend.watch?.(changed);
 }
 
 // A friend: no editing computer here, only the gold videos everyone was given.

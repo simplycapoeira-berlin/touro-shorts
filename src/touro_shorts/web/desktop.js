@@ -123,6 +123,10 @@ export async function connect(desktop, folder) {
     login() {  // Claude Code's own sign-in: it opens the browser and answers once the user signed in
       return run(["login"]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
     },
+    watch(onChange) {  // one `touro-shorts watch` for the window's life: a line whenever the store changes
+      let first = true;
+      run(["watch"], { onOut: jsonLines(() => (first ? (first = false) : onChange())) }).catch(() => {});  // gone: results show after each step and chat
+    },
     review(shoot) {  // runs until the app closes; it opens its page in the browser
       run(["review", `annotations/${shoot}.json`]).catch(() => {});
     },
