@@ -34,7 +34,7 @@ that ran. A project moves on only when a user says so; each stage fills one laye
    friends to download on a phone; the owner marks them *scheduled* or *published*. **Jobs** lists every step.
 
 **Who sees what.** Accounts with the shared Drive (synced, on a computer that runs the engine) see
-and change everything; friends see Share. Everyone sees the same jobs, since they live in the Drive.
+and change everything; friends see Share, on the wall's own link. Everyone sees the same jobs, since they live in the Drive.
 
 ## Core concepts
 
