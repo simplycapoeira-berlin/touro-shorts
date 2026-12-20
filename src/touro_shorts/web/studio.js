@@ -1,6 +1,6 @@
 // The app: one page for the stages, Ingest, Clips, Edits and Share, and the Jobs history (PRODUCT.md). Two backends
-// with the same six calls, state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot) ·
-// step(name, args): local.js when `touro-shorts studio` serves it, desktop.js in the installed app.
+// with the same seven calls, state() · media(path) · chat(message, onEvent) · upload(file) · review(shoot) ·
+// step(name, args) · login(): local.js when `touro-shorts studio` serves it, desktop.js in the installed app.
 // Opened from its shared link without the app, it is a friend's view: Share alone, from the database.
 import { $, el, fileName } from "./dom.js";
 import * as local from "./local.js";
