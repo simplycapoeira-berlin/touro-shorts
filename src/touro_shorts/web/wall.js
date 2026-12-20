@@ -42,8 +42,8 @@ async function heard(embed, input) {
 
 draw();
 if (window.claude) {
-  const [db, assets, embed] = await Promise.all(["db", "assets", "embed"].map((name) => window.claude.use(name).catch(() => null)));
-  Object.assign(app, { db, assets, checked: true });
+  const [db, assets, embed, downloads] = await Promise.all(["db", "assets", "embed", "downloads"].map((name) => window.claude.use(name).catch(() => null)));
+  Object.assign(app, { db, assets, downloads, checked: true });
   view = share(app);
   draw();
   if (embed) {

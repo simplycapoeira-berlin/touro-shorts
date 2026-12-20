@@ -118,6 +118,8 @@
     fit: () => {},
   };
   const embed = framed ? guest : seed.embed === false ? null : host;
-  const services = { db, assets, ...(embed ? { embed } : {}), ...(dictation ? { dictation } : {}), ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
+  // downloads: every save is said yes to and kept by name, for the test (on the top page: the wall may be framed).
+  const downloads = { save: async ({ filename }) => ((window.top.__saved ||= []).push(filename), { status: "saved" }) };
+  const services = { db, assets, downloads, ...(embed ? { embed } : {}), ...(dictation ? { dictation } : {}), ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
   window.claude = { use: async (name) => services[name] };
 })();

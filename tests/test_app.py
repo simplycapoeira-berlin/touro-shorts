@@ -636,7 +636,10 @@ def marked(page, name, kind):
 
 @then(names('the card "{title}" downloads "{file}"'))
 def downloads(page, title, file):
-    expect(card(page, title).get_by_role("link", name="Download")).to_have_attribute("download", file)
+    """Saved through claude.ai's downloads: a link can't download from claude.ai's frame (not on an iPhone)."""
+    card(page, title).get_by_role("button", name="Download").click()
+    saved = lambda: page.evaluate("() => window.top.__saved || []")  # noqa: E731
+    assert eventually(lambda: saved() == [file]), saved()
 
 
 @then(names('"{name}" shows the button "{label}"'))
