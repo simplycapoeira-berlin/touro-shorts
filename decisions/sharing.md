@@ -9,7 +9,7 @@ Why footage and finished videos are stored and reach friends the way they do.
 - **One platform.** The app: Ingest, Clips, Edits, Share (the friends' wall, its own artifact `wall.html`, framed),
   Jobs (`jobs/`, in the Drive). It watches the store (`store.stamp`) and offers new results while a video plays.
 - **Gold holds videos and covers**, each marked `kind`; a video's Download opens its own Drive link (or none), a cover
-  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Each video's poster is a frame of it. Projects are listed newest first, in sc-capoeira.de's round shapes.
+  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is on the wall (it says). Each video's poster is a frame of it. Projects are listed newest first, in sc-capoeira.de's round shapes.
 
 ## Mistakes not to repeat
 

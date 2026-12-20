@@ -178,6 +178,7 @@ export function share(app) {
       clearTimeout(timer);
       state.videos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       state.loaded = true;
+      app.listed?.(state.videos.filter((v) => FLOW[v.status] !== undefined));
       draw();
     }, (error) => { clearTimeout(timer); state.loaded = true; problem("Couldn't load the shared videos", error.message); draw(); });
   }
