@@ -14,6 +14,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **All data in one folder,** the store (decisions/store.md); stored paths are relative, so it moves whole.
 - **One project per movement,** a `<yymmdd>-<move>` folder with its edits, clips and renders (`sort`).
 - **Look at footage before cutting:** the user keeps or rejects Claude's segments; rejections teach lessons.
+  Every clip is cut into labelled segments (moves, counts, fails, wags, rest), never one note per clip.
 - **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
   Local only (127.0.0.1), JSON posts from its own origin; Claude runs only `touro-shorts`, ffmpeg and
   file edits. Two backends (local server, installed app), one step at a time, its own Back button.
@@ -21,6 +22,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 ## Mistakes not to repeat
 
 - Copies of one fact drifted (field references, README examples, cut lengths): link to one place.
+- Dec 8-18 clips got only a note each (`annotate` skipped any clip with one), so edits picked from nothing.
 - A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
 - The browser's own speech in the installed app failed without a word: the mic uses Claude's dictation, or hides.
 
@@ -28,29 +30,10 @@ Why the repo, the tools and the way people work together are set up as they are.
 
 Compacted on 2026-12-04 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-### 2026-12-04: All data in one folder (project owner)
-
-**Feedback:** "Migrate all data folders into one data folder so that users can easily share data …"
-
-**Decision:** `projects/`, `annotations/`, `in/`, `out/` moved into `data/`, resolved via `$TOURO_DATA`.
-
-### 2026-12-09: The studio app wears the Verein logo (project owner)
-
-**Feedback:** "Let's use our Verein logo … when we install this app on our desktop."
-
-**Decision:** The installed app's icon is the logo (`web/logo.png`), not under the repo's license.
-
-### 2026-12-19: Project folders start with their shoot date (project owner)
-
-**Feedback:** "Let's rename and order the projects first according to their date of shot."
-
-**Decision:** All 17 folders renamed to `<yymmdd>-<move>` (filming date, Berlin), paths and tags rewritten.
-
-### 2026-12-19: Recurring jobs become skills (project owner)
-
-**Feedback:** "Let's create skills for our regular things … so that later you can also be aware …"
-
-**Decision:** From the project's history: `projectify`, `movement-videos` and `ship-work`.
+- 2026-12-04, all data in one folder (project owner): `projects/`, `annotations/`, `in/`, `out/` together.
+- 2026-12-09, the installed app wears the Verein logo (`web/logo.png`, not under the repo's license).
+- 2026-12-19, folders start with their shoot date, `<yymmdd>-<move>` (project owner).
+- 2026-12-19, recurring jobs become skills: `projectify`, `movement-videos`, `ship-work` (project owner).
 
 ### 2026-12-19: The app's features are Gherkin scenarios for simulated users (bkavlak)
 
@@ -88,3 +71,10 @@ Sign in to Claude button (`touro-shorts login` runs `claude auth login`). The mi
 **Feedback:** "users try to click the clips to open. It does not show, there is no effect at all … be very explicit"
 
 **Decision:** Raw and big clips play from a small `preview` (whole 4K reads failed silently); errors show in red.
+
+### 2026-12-20: Every clip gets segments, not a note (bkavlak)
+
+**Feedback:** "You're not annotating videos well. In silver layer, we said that we will annotate clips"
+
+**Decision:** `annotate` adds candidates to a clip that has only a whole-clip note or a few picks, never
+over a kept segment. All 73 Dec 8-18 candidates were labelled from 5 fps frames, for review in Clips.

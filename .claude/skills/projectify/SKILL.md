@@ -10,14 +10,13 @@ How a shoot becomes projects, one per movement ([decisions/process.md](../../../
 
 ## Steps
 
-1. **List the inbox** with each clip's length and shoot date (`ffprobe -show_entries
-   format_tags=creation_time`). Clips of one shoot share a date; the shoot id is `<yymmdd>`.
+1. **List the inbox** with each clip's length and shoot date (`format_tags=creation_time`), the shoot id `<yymmdd>`.
    Read `silver/annotations/lessons.json` before you look at anything.
 2. **Look at every clip** on a 1-2 fps sheet (`touro-shorts sheet <clip>`). One line each: who
    (Touro, Nego, a student), which move, and whether it is a finger-counted steps take, a full
    take, a fail, a fun camera moment, or unusable.
 3. **Group clips by the move they show,** from each clip's own frames: usually a hook take, then
-   a counted steps take. An existing project's move joins it; one flowing clip is a `sequence`.
+   a counted steps take. An existing project's move joins it; chained moves are a `flow`.
 4. **Name each group** `<yymmdd>-<move>`: shoot date, then the move in lowercase ASCII with
    hyphens (Aú sem mão → `au-sem-mao`). Can't tell the move? `<yymmdd>-unnamed-<n>` (n continues
    the highest in use) and ask the user.
@@ -26,7 +25,7 @@ How a shoot becomes projects, one per movement ([decisions/process.md](../../../
 6. **Annotate:** `uv run touro-shorts annotate <yymmdd> bronze/inbox/<clip>.MOV ...`, then label
    every segment from frames (`count`, `move`, `fail`, `reaction`, `talk`, `rest`), write
    `estimate` 1-5, `flags` from the lessons, and tag `project`. Note fun moments for the user.
-7. **Review:** `uv run touro-shorts review silver/annotations/<yymmdd>.json` when picks are uncertain.
+7. **Review** (`touro-shorts review silver/annotations/<yymmdd>.json`) when picks are uncertain.
 8. **Sort:** `uv run touro-shorts sort silver/annotations/<yymmdd>.json` moves clips into
    `bronze/<project>/` and rewrites every path. Then `uv run touro-shorts check`, report the list.
 
@@ -44,7 +43,8 @@ Every clip is annotated in a `bronze/<project>/` the user agreed to, and `check`
 
 - Sorting before the user agreed to the groups and names.
 - Guessed move names: the user knows the capoeira, ask.
-- One project for a whole session: a session often drills 2-3 moves (Dec 8 mixed aú and compasso,
-  Dec 15 three moves). Name each clip's move from its own frames; split where the pattern differs.
+- One project per session: sessions drill 2-3 moves; name each clip's move from its own frames.
+- A note per clip instead of segments (Dec 8-18): label every candidate (counts, fails, wags, rest).
 - A clip filmed partly from behind or without counts still belongs to its move; say so, don't drop it.
+- Variants are separate moves: aú batido's steps (onto one hand) were sorted into aú. Compare each take's peak.
 - Undated folders broke the shoot order: always prefix the shoot date.
