@@ -56,10 +56,10 @@ def files(folder):
     return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
 
 
-def project(name):
+def project(name, segs):
     """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept) or
     edited (renders in gold). Ready, scheduled and published are what Share says about a version."""
-    out, segs = files(data.path(data.results(name))), clips.segments(name)
+    out = files(data.path(data.results(name)))
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
@@ -84,29 +84,36 @@ def state():
             "projects": [],
             "jobs": [],
         }
+    segs = clips.by_project()
     return {
         "accepts": sorted(VIDEO),
         "data": str(data.root().resolve()),  # the store: where the desktop app reads clips and writes uploads
         "drive": str(data.root().resolve()),  # the page's name for the store (its Store card)
         "inbox": files(data.path(data.INBOX)),
         "shoots": [p.stem for p in data.records(f"{data.LABELS}/*.json") if p.stem != "lessons"],
-        "projects": [project(p) for p in store.projects()],
+        "projects": [project(p, segs.get(p, [])) for p in store.projects()],
         "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "jobs": jobs.recent(),
     }
 
 
 WATCH = 2.0  # seconds between looks at the store: a new render shows within this, plus a redraw
+BUSY = 10.0  # while the store keeps changing (Drive syncing a shoot in), an update at most this often
 
 
 def watch():
-    """The store's stamp as one JSON line now and on every change, until stopped: the desktop app reads
-    it to show new results by itself, whoever made them (store.stamp)."""
-    last = None
+    """The store's stamp and what the app shows (state), as one JSON line now and on every change, until
+    stopped: the desktop app reads it to show new results by itself, whoever made them (store.stamp),
+    without starting a process per look. A change is sent once the store holds still for a look, so a
+    shoot that Drive syncs in file by file is one update, and at least every BUSY seconds until it does."""
+    sent = last = None
+    since = 0.0
     while True:
-        if (now := store.stamp() if data.ready() else "") != last:
-            print(json.dumps({"stamp": now}), flush=True)
-            last = now
+        now = store.stamp() if data.ready() else ""
+        if now != sent and (now == last or sent is None or time.time() - since >= BUSY):
+            print(json.dumps({"stamp": now, "state": state()}), flush=True)
+            sent, since = now, time.time()
+        last = now
         time.sleep(WATCH)
 
 

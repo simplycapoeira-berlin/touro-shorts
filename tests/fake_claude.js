@@ -24,14 +24,16 @@
   function spawn(_shell, argv) {
     const on = { stdout: [], stderr: [], close: [], error: [] };
     let given = "";
-    // `watch` never ends: like the real one, it says the store's stamp now and on every change (here by `stamp`).
+    // `watch` never ends: like the real one, it says the store's stamp and state now and on every change.
     const watch = () => {
       let last = null;
       on.stdout.forEach((f) => f("Last login: today\n<<touro-shorts>>\n"));
       const look = async () => {
         const { out } = await window.__desk_run(["stamp"], "");
-        if (out !== last) on.stdout.forEach((f) => f(out));
+        if (out === last) return;
         last = out;
+        const state = JSON.parse((await window.__desk_run(["state"], "")).out);
+        on.stdout.forEach((f) => f(JSON.stringify({ ...JSON.parse(out), state }) + "\n"));
       };
       look();
       setInterval(look, 300);
