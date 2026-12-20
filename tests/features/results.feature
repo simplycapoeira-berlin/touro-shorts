@@ -39,3 +39,15 @@ Feature: New results show by themselves
     And they open the "Edits" tab
     And "gold/261218-armada/armada-hook-v3.mp4" appears in the store
     Then the versions of "261218-armada" are "armada-hook-v3.mp4, armada-hook-v2.mp4, armada-hook-v1.mp4"
+
+  Scenario: A shoot that Drive syncs in clip by clip doesn't make the page read the store for each
+    When they open the "Ingest" tab
+    And Drive syncs 20 clips into the inbox, one every 0.25 seconds
+    Then the work area lists "IMG_9600.MOV, IMG_9619.MOV"
+    And the page read the store at most 4 times
+
+  Scenario: A big Edits page loads only the versions in view
+    Given 40 more projects with 20 versions and covers each
+    When they open the "Edits" tab
+    Then the work area lists "move-0-hook-v20.mp4, move-39-hook-v1.mp4"
+    And the page asked for at most 60 files

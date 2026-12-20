@@ -1,11 +1,15 @@
 """Jobs: the platform's history. Every processing step (ingest, cut, render, share, remove) is one
-line in jobs.jsonl: what ran, for which project, who ran it, when, and how it ended. The log sits
-in the store, so every account that syncs it sees the same history."""
+line in a log: what ran, for which project, who ran it, when, and how it ended. The logs sit in the
+store, so every account that syncs it sees the same history. Each account and computer writes only its
+own log (jobs/<who>@<computer>.jsonl): two accounts appending to one file through Drive at once would
+leave Drive's conflict copies, and lines lost. An older store's single jobs.jsonl is still read."""
 
 import contextlib
 import getpass
 import io
 import json
+import os
+import socket
 import time
 
 from . import data
@@ -13,8 +17,12 @@ from . import data
 LOGGED = {"slice", "segment", "share", "drop", "render", "thumbnail", "sort", "clean", "archive", "migrate"}
 
 
+OLD = "jobs.jsonl"  # the one shared log before each account had its own
+TAIL = 1 << 16  # bytes read from the end of each log: far more than the newest jobs the app shows
+
+
 def log():
-    return data.path("jobs.jsonl")
+    return data.path(f"jobs/{getpass.getuser()}@{socket.gethostname().split('.')[0]}.jsonl")
 
 
 def run(name, step, *args):
@@ -40,8 +48,21 @@ def run(name, step, *args):
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
+def tail(file):
+    """The last whole lines of a log, without reading a history that only grows."""
+    with file.open("rb") as f:
+        start = max(0, f.seek(0, os.SEEK_END) - TAIL)
+        f.seek(start)
+        lines = f.read().decode(errors="replace").splitlines()
+    return lines[1:] if start else lines  # read from the middle: the first line is cut
+
+
 def recent(n=60):
-    """The newest jobs first."""
-    file = log()
-    lines = file.read_text().splitlines() if file.is_file() else []
-    return [json.loads(line) for line in reversed(lines[-n:]) if line.strip()]
+    """The newest jobs first, from every account's log."""
+    logs = [data.path(OLD), *data.path("jobs").glob("*.jsonl")]
+    found = []
+    for file in logs:
+        if file.is_file():
+            found += [json.loads(line) for line in tail(file)[-n:] if line.strip()]
+    # newest first; jobs started in the same second keep their log's order, the later one first
+    return sorted(reversed(found), key=lambda job: job.get("started", ""), reverse=True)[:n]

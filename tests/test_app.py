@@ -39,7 +39,10 @@ def browser():
 def page(browser):
     context = browser.new_context(viewport={"width": 1400, "height": 900})
     context.set_default_timeout(8000)
-    yield context.new_page()
+    opened = context.new_page()
+    opened.asked = []  # every request the page made to the studio server, for the load scenarios
+    opened.on("request", lambda r: opened.asked.append(r.url.split("/", 3)[-1]))
+    yield opened
     context.close()
 
 
@@ -175,6 +178,27 @@ def appears(world, path):
     """Made by the chat's Claude, a step, or another account's work synced in by Drive: not by this page."""
     (world.data / path).parent.mkdir(parents=True, exist_ok=True)
     (world.data / path).write_bytes(clip(world.cache) + b"\0\0")
+
+
+@when(parsers.parse("Drive syncs {n:d} clips into the inbox, one every {seconds:f} seconds"))
+def drive_syncs(page, world, n, seconds):
+    page.asked.clear()
+    for i in range(n):
+        (world.data / f"bronze/inbox/IMG_96{i:02d}.MOV").write_bytes(b"clip")
+        time.sleep(seconds)
+    page.wait_for_timeout(3500)  # the last one shows too
+
+
+@then(parsers.parse("the page read the store at most {n:d} times"))
+def store_reads(page, n):
+    reads = [a for a in page.asked if a == "state"]
+    assert len(reads) <= n, len(reads)
+
+
+@then(parsers.parse("the page asked for at most {n:d} files"))
+def files_asked(page, n):
+    asked = [a for a in page.asked if a.startswith("file/")]
+    assert len(asked) <= n, len(asked)
 
 
 @when(names('they play "{name}"'))
