@@ -1,9 +1,5 @@
+data/
 .venv/
-data/in/
-data/out/
 .DS_Store
 __pycache__/
-data/projects/*/in/
-data/projects/*/out/
-data/drive.local
 store.local

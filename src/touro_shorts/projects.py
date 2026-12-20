@@ -25,7 +25,7 @@ def move_clip(src, project):
     dst = data.path(new)
     dst.parent.mkdir(parents=True, exist_ok=True)
     timeline.source(src).rename(dst)  # same disk: a rename, nothing is copied
-    for file in [*data.path(data.LABELS).glob("*.json"), *data.path("gold").glob("*/edits/*.json")]:
+    for file in [*data.records(f"{data.LABELS}/*.json"), *data.records("gold/*/edits/*.json")]:
         text = file.read_text()
         if f'"{src}"' in text:
             annotations.write(file, text.replace(f'"{src}"', f'"{new}"'))
