@@ -1,5 +1,6 @@
 // Share (gold): the Shorts manager's wall. Every promoted video as a poster with its status, a Download
-// link to its gold folder in the shared Drive, Mark published, and its caption, link and numbers.
+// link to that one file in the shared Drive (never the whole folder), Mark published, and its caption,
+// link and numbers.
 // Every entry says what it is (`kind`): a video, or a thumbnail that downloads as the picture itself.
 // The list lives in the app's database (collection `videos`), so friends who open the shared app see
 // it too; only gold statuses show here. Without a database (the local `touro-shorts studio` page)
@@ -28,8 +29,9 @@ const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
 
 // After Promote: the video joins the list as ready, or an entry already there for that project and
 // type moves to the new version. Its newest cover becomes the poster, uploaded once. A thumbnail is an
-// entry of its own per cover version, since each is an alternative to pick from.
-export async function catalog({ db, assets, backend }, p, render, cover) {
+// entry of its own per cover version, since each is an alternative to pick from. `link` is the file's
+// own Drive link; a new version without one drops the old version's, so Download never opens the wrong one.
+export async function catalog({ db, assets, backend }, p, render, cover, link = "") {
   if (!db) return;
   const base = p.name.replace(/^\d{6}-/, ""), thumbnail = kindOf(render) === "thumbnail";
   const id = thumbnail ? `${p.name}--${render.replace(/\.\w+$/, "")}` : videoId(p.name, render);
@@ -37,7 +39,7 @@ export async function catalog({ db, assets, backend }, p, render, cover) {
   const found = (await db.collection("videos").get()).docs.find(same);
   const old = found?.data() || {};
   const version = "v" + (render.match(/-v(\d+)\.\w+$/) || [0, 1])[1];
-  const doc = { project: p.name, version, file: render, layer: "gold", kind: kindOf(render), updated: new Date().toISOString() };
+  const doc = { project: p.name, version, file: render, layer: "gold", kind: kindOf(render), drive: https(link), updated: new Date().toISOString() };
   const title = base.replace(/-/g, " ") + (thumbnail ? ` ${kind(render)} thumbnail ${version}` : "");
   if (!found) Object.assign(doc, { title, move: "", type: kind(render), players: "Touro", shot: "20" + p.name.slice(0, 2) + "-" + p.name.slice(2, 4) + "-" + p.name.slice(4, 6) });
   if (!["scheduled", "published"].includes(old.status)) doc.status = "ready";
@@ -56,7 +58,7 @@ function poster(v, app, ...extra) {
 }
 
 export function share(app) {
-  const state = { videos: [], loaded: false, filter: "", kind: "", q: "", gold: "", editing: null };
+  const state = { videos: [], loaded: false, filter: "", kind: "", q: "", editing: null };
 
   function list() {
     const q = state.q.trim().toLowerCase();
@@ -70,7 +72,7 @@ export function share(app) {
     const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
     const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
     const picture = kindIs(v) === "thumbnail" && blob(v.thumb);  // a thumbnail downloads as itself
-    const link = picture || https(v.drive) || state.gold;
+    const link = picture || https(v.drive);  // that one file: the whole gold folder lost friends on phones
     const acts = [
       ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
@@ -130,7 +132,7 @@ export function share(app) {
       const type = NUMBERS.includes(k) ? "number" : k === "shot" || k === "pub" ? "date" : k === "drive" || k === "url" ? "url" : "text";
       return el("input", { name: k, type, value: v[k] ?? "" });
     };
-    const names = { drive: "Gold folder in Google Drive", url: "Instagram link", shot: "Shoot date", pub: "Publish date", caption: "Caption and hashtags" };
+    const names = { drive: "This video in Google Drive", url: "Instagram link", shot: "Shoot date", pub: "Publish date", caption: "Caption and hashtags" };
     const form = el("form", { className: "fields", method: "dialog" },
       ...FIELDS.map((k) => el("label", { className: ["title", "drive", "url", "caption", "notes"].includes(k) ? "full" : "" }, names[k] || k[0].toUpperCase() + k.slice(1), input(k))),
       el("div", { className: "fb" }, el("button", { type: "button", className: "btn ghost", textContent: "Cancel", onclick: () => dialog.close() }), el("button", { className: "btn", textContent: "Save" })));
@@ -162,7 +164,6 @@ export function share(app) {
       state.loaded = true;
       draw();
     }, (error) => { clearTimeout(timer); state.loaded = true; $("#status").textContent = "Couldn't load videos: " + error.message; draw(); });
-    app.db.doc("settings/app").get().then((snap) => { state.gold = https(snap.exists && snap.data().gold); draw(); }, () => {});
   }
   return () => { if (!app.db && !app.friend) local(); draw(); };
 }

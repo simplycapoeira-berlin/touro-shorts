@@ -45,7 +45,7 @@ async function refresh() {
   if (app.data.old) $("#status").textContent = OLD;
   else if (!app.data.drive && !app.looked) {  // once: find the store in Drive by itself
     app.looked = true;
-    step("store", [], "Looking for the store in your Drive…").then((ok) => ok || ($("#status").textContent = ""));  // the Store card says what to do
+    step("store", [], "Looking for the store in your Drive…").then(({ ok }) => ok || ($("#status").textContent = ""));  // the Store card says what to do
   }
 }
 
@@ -66,21 +66,24 @@ async function upload(files) {
 // while the first runs would cut or copy the same files at once.
 let running = false;
 async function step(name, args, doing) {
-  if (running) return false;
+  if (running) return { ok: false, text: "" };
   running = true;
   $("#status").textContent = doing;
   const { ok, text } = await app.backend.step(name, args).finally(() => { running = false; });
   $("#status").textContent = ok ? text.trim().split("\n").pop() : "Stopped: " + text;
   await refresh();
-  return ok;
+  return { ok, text };
 }
 
 // Share with friends: the render and its newest cover go to gold, and the video joins the Share list as
-// ready. A cover shared alone joins it as a thumbnail, its own picture as the poster.
+// ready. A cover shared alone joins it as a thumbnail, its own picture as the poster. Its Download is
+// the file's own Drive link, when `share` can name it (layers.drive_id).
 async function promote(p, render) {
-  if (!(await step("share", [p.name, render], `Sharing ${render}…`))) return;
+  const { ok, text } = await step("share", [p.name, render], `Sharing ${render}…`);
+  if (!ok) return;
+  const link = (text.match(/^link: (https:\/\/drive\.google\.com\/\S+)$/m) || [])[1] || "";
   const cover = p.out.find((f) => (kind(render) === "thumbnail" ? fileName(f) === render : fileName(f).startsWith(render.replace(/-v\d+\.\w+$/, "-cover-v"))));
-  await catalog(app, p, render, cover).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
+  await catalog(app, p, render, cover, link).catch((error) => { $("#status").textContent = "In gold, but not in the Share list: " + error.message; });
 }
 
 // The database and uploads of the shared app; they answer late, or never outside claude.ai.

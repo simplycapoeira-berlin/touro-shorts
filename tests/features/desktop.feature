@@ -28,6 +28,19 @@ Feature: The installed desktop app
     Then the Share list holds 2 video(s)
     And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
 
+  Scenario: Download opens the shared video's own file in Drive, never the whole gold folder
+    Given Google Drive knows "armada-hook-v1.mp4" as "1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ"
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v1.mp4"
+    Then the video "261218-armada--armada-hook" has "drive" "https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
+    When they open the "Share" tab
+    Then the card "armada" links "Download" to "https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
+    And the card "au steps" has no "Download" link
+    When they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v2.mp4"
+    Then the video "261218-armada--armada-hook" has no Drive link, so it never opens v1
+
   Scenario Outline: A shared video starts with what the project says about it
     When an editor opens the desktop app
     And they open the "Edits" tab
