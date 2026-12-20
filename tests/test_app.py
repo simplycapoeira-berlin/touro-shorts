@@ -19,7 +19,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from app_world import Claude, Desktop, clip, files, jpeg, shoot
-from touro_shorts import store, studio
+from touro_shorts import layers, store, studio
 
 scenarios("features")
 FAKE_CLAUDE = (Path(__file__).parent / "fake_claude.js").read_text()
@@ -135,6 +135,12 @@ def inbox_holds(world, n):
 def no_store(world):
     world.env.delenv("TOURO_DATA")
     world.env.setattr(store, "LOCAL", world.root / "store.local")
+
+
+@given(names('Google Drive knows "{name}" as "{found}"'))
+def drive_knows(world, name, found):
+    """Drive for desktop has uploaded that one file of gold and marked its id (layers.drive_id)."""
+    world.env.setattr(layers, "drive_id", lambda path: found if path.name == name else None)
 
 
 @given("Claude can't be started")
@@ -580,6 +586,13 @@ def share_count(page, n):
 @then(names('the video "{key}" has "{field}" "{value}"'))
 def video_has(page, key, field, value):
     assert eventually(lambda: str(video(page, key).get(field)) == value), video(page, key)
+
+
+@then(names('the video "{key}" has no Drive link, so it never opens v1'))
+def video_unlinked(page, key):
+    assert eventually(lambda: video(page, key).get("version") == "v2" and not video(page, key).get("drive")), video(
+        page, key
+    )
 
 
 @then(names('Claude was asked "{text}"'))
