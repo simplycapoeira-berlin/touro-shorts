@@ -77,6 +77,7 @@ class Claude:
 
     def __init__(self):
         self.asked, self.delay, self.missing, self.signed_out, self.logins = [], 0.0, False, False, 0
+        self.names = RENDER
 
     def __call__(self, message, session=None):
         self.asked.append(message)
@@ -87,7 +88,7 @@ class Claude:
             yield {"text": "Failed to authenticate: OAuth session expired and could not be refreshed"}
             yield {"text": "Claude isn't signed in on this computer.", "login": True}
             return
-        yield {"text": f"Here it is: {RENDER}"}
+        yield {"text": f"Here it is: {self.names}"}
         yield {"done": "ok", "session": "s1"}
 
     def login(self):  # the browser sign-in, finished at once

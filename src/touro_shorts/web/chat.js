@@ -1,12 +1,31 @@
 // The chat: what the user and Claude say, the tools Claude runs, and the mic.
-import { $, el, problem } from "./dom.js";
+import { $, el, fileName, problem } from "./dom.js";
 import { player } from "./views.js";
 
 const RENDER = /gold\/[\w.-]+\/[\w.-]+\.(mp4|jpe?g|png)/g;  // Claude names renders by store path (studio.py's brief)
 
+// Claude names a render before it is made too ("I'll render it as …-v3.mp4"): that one waits in the
+// chat, saying so, and plays there once the store has it (`arrived`), never a "can't open" error.
+let made = new Set();
+const waiting = new Map();  // path -> its box in the chat
+
+export function arrived(backend, paths) {
+  made = new Set(paths);
+  for (const [path, box] of waiting) {
+    if (!made.has(path)) continue;
+    box.replaceWith(player(backend, path));
+    waiting.delete(path);
+  }
+}
+
 export function say(backend, who, text) {
   const line = el("div", { className: "msg " + who, textContent: text });
-  for (const path of new Set(text.match(RENDER) || [])) line.append(player(backend, path));
+  for (const path of new Set(text.match(RENDER) || [])) {
+    if (made.has(path)) { line.append(player(backend, path)); continue; }
+    const box = el("div", { className: "media waiting" }, el("p", { className: "empty", textContent: `${fileName(path)} isn't made yet: it plays here once it's in gold.` }));
+    waiting.set(path, box);
+    line.append(box);
+  }
   $("#log").append(line);
   line.scrollIntoView({ block: "end" });
 }

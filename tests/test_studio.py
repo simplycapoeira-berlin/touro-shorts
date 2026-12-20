@@ -79,6 +79,7 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
         state = json.load(urllib.request.urlopen(url + "/state"))
         assert state["inbox"] == ["bronze/inbox/IMG_1.MOV"] and state["projects"][0]["out"] == ["gold/armada/a-v1.mp4"]
         assert state["projects"][0]["stage"] == "edited" and state["drive"] == str(tmp_path.resolve())
+        assert json.load(urllib.request.urlopen(url + "/stamp")) == {"stamp": studio.store.stamp()}
         render = url + "/file/gold%2Farmada%2Fa-v1.mp4"
         ranged = urllib.request.Request(render, headers={"Range": "bytes=2-4"})
         assert urllib.request.urlopen(ranged).read() == b"234"

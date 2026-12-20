@@ -165,6 +165,29 @@ def signed_in(world, n):
     assert world.claude.logins == n
 
 
+@given(names('Claude names "{path}" before making it'))
+def names_early(world, path):
+    world.claude.names = path
+
+
+@when(names('"{path}" appears in the store'))
+def appears(world, path):
+    """Made by the chat's Claude, a step, or another account's work synced in by Drive: not by this page."""
+    (world.data / path).parent.mkdir(parents=True, exist_ok=True)
+    (world.data / path).write_bytes(clip(world.cache) + b"\0\0")
+
+
+@when(names('they play "{name}"'))
+def play(page, name):
+    video = page.locator("#work figure", has=page.locator("figcaption", has_text=name)).locator("video")
+    video.evaluate("v => { v.muted = true; return v.play(); }")
+
+
+@then(names('the work area lists "{names_}"'))
+def work_lists(page, names_):
+    assert eventually(lambda: set(listed(names_)) <= set(captions(page))), captions(page)
+
+
 @given("Claude answers slowly")
 def slow_claude(world):
     world.claude.delay = 1.5

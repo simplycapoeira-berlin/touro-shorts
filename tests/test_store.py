@@ -80,3 +80,18 @@ def test_migrate_never_overwrites_a_different_file(setup):
     (setup / "shared/gold/261215-armada/armada-v1.mp4").write_text("another render")
     with pytest.raises(SystemExit, match="not overwriting"):
         store.migrate(str(setup / "data"))
+
+
+def test_the_stamp_changes_with_what_the_layers_hold(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))
+    (tmp_path / "gold/261215-armada").mkdir(parents=True)
+    before = store.stamp()
+    (tmp_path / "silver/previews").mkdir(parents=True)
+    (tmp_path / "silver/previews/IMG_1.mp4").write_text("made when a clip is played")
+    (tmp_path / "gold/261215-armada/.armada-v2.part.mp4").write_text("still rendering")
+    assert store.stamp() == before, "previews and work in progress are not new results"
+    (tmp_path / "gold/261215-armada/armada-v2.mp4").write_text("render")
+    assert store.stamp() != before, "a new render changes it"
+    after = store.stamp()
+    (tmp_path / "jobs.jsonl").write_text('{"job": "share"}\n')
+    assert store.stamp() != after, "and so does a new line in the history"
