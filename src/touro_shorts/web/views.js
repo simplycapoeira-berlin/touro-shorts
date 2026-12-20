@@ -31,8 +31,25 @@ export function player(backend, path, at = null) {
   };
   if (backend.onDemand && !isImage(path)) {
     box.append(el("button", { className: "load", type: "button", textContent: "▶ Play", onclick: () => show(true) }));
-  } else show(false);
+  } else near(box, () => show(false));
   return box;
+}
+
+// A tile loads its picture or video only once it is about to scroll into view: a big Edits page holds
+// hundreds of versions, and asking for all of them at once took seconds before anything showed.
+const NEAR = "600px";
+const waiting = new WeakMap();
+const seen = typeof IntersectionObserver === "function" && new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    seen.unobserve(e.target);
+    waiting.get(e.target)?.();
+  }
+}, { rootMargin: NEAR });
+function near(box, load) {
+  if (!seen) return load();
+  waiting.set(box, load);
+  seen.observe(box);
 }
 
 function tile(app, path, asks, note = "") {

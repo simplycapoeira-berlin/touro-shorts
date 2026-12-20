@@ -17,16 +17,22 @@ from . import annotations, data
 HEIGHT = 1280  # pieces are previews of the footage, not sources for renders: cuts read the raw clip
 
 
-def segments(project):
-    """The project's segments from every shoot, each with where it is stored (shoot, index)."""
-    found = []
+def by_project():
+    """Every shoot's segments, grouped by project, each with where it is stored (shoot, index): the
+    annotations are read once, however many projects ask (the app asks for all of them)."""
+    found = {}
     for file in data.records(f"{data.LABELS}/*.json"):
         if file.stem == "lessons":
             continue
         for i, seg in enumerate(annotations.load(f"{data.LABELS}/{file.name}")["segments"]):
-            if seg.get("project") == project:
-                found.append({**seg, "shoot": file.stem, "index": i, "piece": piece(seg)})
+            entry = {**seg, "shoot": file.stem, "index": i, "piece": piece(seg)}
+            found.setdefault(seg.get("project"), []).append(entry)
     return found
+
+
+def segments(project):
+    """The project's segments from every shoot."""
+    return by_project().get(project, [])
 
 
 def piece(seg):

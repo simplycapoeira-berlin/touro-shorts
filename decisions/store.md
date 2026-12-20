@@ -10,31 +10,28 @@ Why the app keeps its data in one store, and how data moves into it.
 - **A folder is a store because it says so** (`store.json`), so a typo can't make one by accident.
 - **Moving in is a copy** (`migrate`): verified like an archive, never overwriting a different file,
   and a local `data/` folder is left alone (git-ignored) for the user to delete after checking.
+- **On Drive every look costs**, so reads are budgeted in looks (`tests/test_load.py`) and each file has one writer.
 
 ## Mistakes not to repeat
 
 - **Two copies of the same clip or render** (`data/.../in/` and bronze, `out/` and gold): commands
   picked different copies and drifted apart.
+- **One file written by every account** (`jobs.jsonl`) and **loading every tile at once** (10 s for a big Edits page).
 
 ## Log
 
-### 2026-12-19: one medallion store, edits and annotations in it too (bkavlak)
+Compacted 2026-12-20 (`git log -- decisions/` has the originals): on 2026-12-19 bkavlak asked for one
+medallion store ("deprecate other type of data stores"), every command and tab moved into it, and `data/`
+left the repository; edit files stay in gold and annotations in silver, not in git.
 
-**Feedback:** "let's deprecate other type of data stores we have in the repository, and let's expect a
-medallion architecture data store that is pointed to this app"
+### 2026-12-20: Each account writes its own job log (bkavlak)
 
-**Decision:** first step: `store <folder>` and `migrate`. Then every command moves to the store and
-`data/` goes. The user chose to keep edit files (gold) and annotations (silver) in the store, not git.
+**Feedback:** "multiple users, for example, may need to deal with this drive, which is a shared drive. Let's figure out in those cases as well."
 
-### 2026-12-19: every command and app tab works in the store (bkavlak)
+**Decision:** jobs go to `jobs/<who>@<computer>.jsonl`, one writer per file, since two accounts appending to one `jobs.jsonl` through Drive end in conflict copies and lost lines. The history merges every log, read from its end; an older store's `jobs.jsonl` is still read.
 
-**Feedback:** "let's double check our features and they work with our new data store"
+### 2026-12-20: Load tests count looks at the disk (bkavlak)
 
-**Decision:** `push`, `collect` and `drive` are gone: clips sort into bronze, renders land in gold, the
-phone drops into `bronze/inbox/`. `check` replaces CI's check of real edits; tests use `tests/store/`.
+**Feedback:** "make some load tests with heavy activation … if users are moving from there and there, or the bronze layer are being refreshed"
 
-### 2026-12-19: data/ leaves the repository (bkavlak)
-
-**Feedback:** the Mac's 273 files were migrated and verified, and the user chose to migrate now.
-
-**Decision:** tracked `data/` is removed; every listing of shoots and edits skips the `manifest.json` that verified copies leave.
+**Decision:** `tests/test_load.py` holds budgets in looks, not seconds (on Drive each look can be a round trip): the app's state reads each annotation once (was once per project), the stamp lists folders and looks only at JSON files, `watch` sends a shoot that Drive syncs in as one update (at least every 10 s while it keeps changing) and carries the state, so the installed app starts no process per change. In the page, a tile loads its video only near the view: 40 projects of 20 versions drew in 0.2 s instead of 10 s.

@@ -6,7 +6,7 @@
     <store>/silver/<project>/          the cut segments; silver/annotations/ holds each shoot's labels
     <store>/gold/<project>/            every render (a video) and cover (a thumbnail); edits/ made them
     <store>/archive/<name>/<layer>/    archived copies, verified like every copy (archive.py)
-    <store>/jobs.jsonl                 the history
+    <store>/jobs/<who>@<computer>.jsonl  the history, one log per account (jobs.py)
 
 This computer finds its store through $TOURO_STORE, else the first line of `store.local` in the
 repository (git-ignored, since the path names the user). `migrate` moves an older `data/` folder in.
@@ -92,22 +92,26 @@ def projects():
 
 def stamp():
     """What the store holds now, in one short string that changes whenever a file in a layer, or the
-    history, is added, removed or rewritten: by this computer, a chat's render, or Drive syncing in
-    another account's work. Work in progress (.part, hidden) and the previews the page makes are left out."""
+    history, is added, removed, renamed or rewritten: by this computer, a chat's render, or Drive syncing
+    in another account's work. Work in progress (.part, hidden) and the previews the page makes are left
+    out. Renders and clips are never rewritten in place (versions), so only their names are read; the JSON
+    files that are (segments, annotations, edits, job logs) are looked at too. On a Drive folder every look
+    costs, so this is one listing per folder and one look per JSON file."""
     top, seen = data.root(), hashlib.sha1()
-    for layer in LAYERS:
-        for f in sorted((top / layer).rglob("*")):
-            parts = f.relative_to(top).parts
-            if (
-                parts[1] in ("previews", "sheets")
-                or any(p.startswith(".") or ".part" in p for p in parts)
-                or f.is_dir()
-            ):
-                continue
-            with contextlib.suppress(OSError):  # gone between listing and looking: the next stamp says so
-                info = f.stat()
-                seen.update(f"{'/'.join(parts)} {info.st_size} {info.st_mtime_ns}\n".encode())
-    with contextlib.suppress(OSError):
+    folders = [top / layer for layer in LAYERS] + [top / "jobs"]
+    while folders:
+        folder = folders.pop()
+        with contextlib.suppress(OSError):  # not there (yet), or gone while listing: the next stamp says so
+            for entry in sorted(os.scandir(folder), key=lambda e: e.name):
+                if entry.name.startswith(".") or ".part" in entry.name or entry.name in ("previews", "sheets"):
+                    continue
+                seen.update(f"{entry.path}\n".encode())
+                if entry.is_dir():
+                    folders.append(Path(entry.path))
+                elif entry.name.endswith((".json", ".jsonl")):
+                    info = entry.stat()
+                    seen.update(f"{info.st_size} {info.st_mtime_ns}\n".encode())
+    with contextlib.suppress(OSError):  # an older store's one shared log
         seen.update(str((top / "jobs.jsonl").stat().st_mtime_ns).encode())
     return seen.hexdigest()[:12]
 

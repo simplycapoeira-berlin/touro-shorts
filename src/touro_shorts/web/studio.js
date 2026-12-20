@@ -36,9 +36,10 @@ function complete(data) {
   return Object.assign(data, { old, jobs: data.jobs || [] });
 }
 
-async function refresh() {
+async function refresh(given = null) {  // given: the state the store's watcher already read
   try {
-    app.data = complete(await app.backend.state());
+    if (!given) told = null;  // read now: newer than anything the watcher sent
+    app.data = complete(given || (await app.backend.state()));
   } catch (error) {
     problem("Can't read the projects", `${error.message}. Is the store folder synced, and does \`uv run touro-shorts state\` work in the touro-shorts folder?`);
   }
@@ -56,7 +57,9 @@ async function refresh() {
 // a video plays, a field is typed in or a Remove waits for its second press, a button offers the update.
 const SHOW = "New results are in: show them";
 let reading = false, again = false;
-function changed() {
+let told = null;  // the newest state the watcher sent, until it is drawn
+function changed(given = null) {
+  told = given || told;
   if (app.page === "share") return;  // Share follows the database by itself
   if (reading) return void (again = true);  // one read at a time; a change during it reads once more
   const work = $("#work"), held = work.querySelector("[data-armed], input:focus, textarea:focus, select:focus");
@@ -66,9 +69,10 @@ function changed() {
   $("#status").replaceChildren(el("button", { className: "ask", type: "button", textContent: SHOW, onclick: show }));
 }
 async function latest() {
-  const work = $("#work"), top = work.scrollTop, page = scrollY;
+  const work = $("#work"), top = work.scrollTop, page = scrollY, given = told;
+  told = null;
   reading = true;
-  await refresh().finally(() => { reading = false; });
+  await refresh(given).finally(() => { reading = false; });
   work.scrollTop = top;  // the same place on the page, now with what's new
   scrollTo(0, page);
   if (again) {

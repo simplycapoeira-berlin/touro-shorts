@@ -49,4 +49,4 @@ def test_every_step_is_recorded_in_the_shared_history(shoot):
         jobs.run("drop", layers.drop, "armada", "nothing.mp4")
     done, failed = jobs.recent()[::-1]
     assert (done["job"], done["status"], failed["status"]) == ("slice", "done", "failed")
-    assert jobs.log() == shoot.parent.parent / "jobs.jsonl", "in the store: every account that syncs it sees it"
+    assert jobs.log().parent == shoot.parent.parent / "jobs", "in the store: every account that syncs it sees it"

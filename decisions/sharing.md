@@ -6,7 +6,7 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 - **Three layers in one shared Google Drive** ([store.md](store.md)); Drive for desktop syncs and shares its plain
   folders. The app finds the folder by its `store.json` or layers (`touro-shorts store`), and the repo too.
-- **One platform.** The Shorts manager's link is the app: Ingest, Clips, Edits, Share, Jobs (`jobs.jsonl`, in the Drive,
+- **One platform.** The Shorts manager's link is the app: Ingest, Clips, Edits, Share, Jobs (`jobs/`, in the Drive,
   so every account sees it); friends see Share. It watches the store (`store.stamp`) and shows new results by itself.
 - **Gold holds videos and covers**, each marked `kind`; Share's Download opens that one file. Projects are listed newest first, in sc-capoeira.de's round shapes (pills, 16px cards).
 
