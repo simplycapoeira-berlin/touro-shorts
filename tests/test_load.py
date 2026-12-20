@@ -34,7 +34,8 @@ def big(tmp_path, monkeypatch):
     (tmp_path / "silver/annotations").mkdir()
     for shoot, segs in labels.items():
         (tmp_path / f"silver/annotations/2612{shoot:02d}.json").write_text(json.dumps({"segments": segs}))
-    (tmp_path / "jobs.jsonl").write_text("".join(json.dumps({"job": "render", "started": "2026-12-01T10:00:00"}) + "\n" for _ in range(9000)))
+    old = json.dumps({"job": "render", "started": "2026-12-01T10:00:00"}) + "\n"
+    (tmp_path / "jobs.jsonl").write_text(old * 9000)  # an older store's one long shared log
     return tmp_path
 
 
