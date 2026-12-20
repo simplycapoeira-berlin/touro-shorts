@@ -798,9 +798,9 @@ def status_empty(page):
 
 @given(names('the review page of shoot "{shoot}" is open'))
 def review_open(page, world, request, shoot):
-    world.shoot = world.data / f"annotations/{shoot}.json"
+    world.shoot = world.data / f"silver/annotations/{shoot}.json"
     clips = {s["src"]: world.data / s["src"] for s in json.loads(world.shoot.read_text())["segments"]}
-    server = ThreadingHTTPServer(("127.0.0.1", 0), review.handler(Path(f"annotations/{shoot}.json"), clips))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), review.handler(Path(f"silver/annotations/{shoot}.json"), clips))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     request.addfinalizer(server.shutdown)
     page.goto(f"http://127.0.0.1:{server.server_port}")
@@ -816,7 +816,7 @@ def saved(world, n):
 
 
 def lessons(world):
-    file = world.data / "annotations/lessons.json"
+    file = world.data / "silver/annotations/lessons.json"
     return [x["rule"] for x in json.loads(file.read_text())] if file.exists() else []
 
 
