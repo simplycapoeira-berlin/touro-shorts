@@ -205,9 +205,8 @@ function edits(app, p) {
     el("div", { className: "strip" }, ...renders(p).map(card), ...p.out.filter(isImage).map(card)));
 }
 
-// The versions friends see on the wall (app.onWall, from the wall itself), tagged in place: a redraw
-// would stop a video that is playing.
-const WALL = { ready: "On the wall", scheduled: "On the wall · scheduled", published: "On the wall · published" };
+// The versions in the Share list (app.onWall), tagged in place: a redraw would stop a video that is playing.
+const WALL = { ready: "Shared", scheduled: "Shared · scheduled", published: "Shared · published" };
 export function marks(app) {
   for (const figure of document.querySelectorAll("#work figure[data-wall]")) {
     const status = app.onWall?.get(figure.dataset.wall), tag = figure.querySelector(".tag.wall");

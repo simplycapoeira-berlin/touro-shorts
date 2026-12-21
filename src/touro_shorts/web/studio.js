@@ -2,13 +2,13 @@
 // with the same seven calls, state() · media(path, saying) · chat(message, onEvent) · upload(file) · review(shoot) ·
 // step(name, args) · login(), plus open(path) where the computer's own player can take a file: local.js when
 // `touro-shorts studio` serves it, desktop.js in the installed app.
-// Share is the friends' wall, an artifact of its own (wall.html) shown inside the Share tab: the app hands it
-// each version to add. Opened from its link without the installed app, this page shows only that wall.
+// Share is the list friends see: managed here, mirrored to the friends' wall (wall.html), an artifact of its own.
+// Opened from its link without the installed app, this page shows only that list.
 import { $, alertBox, el, fileName, problem, solved } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, marks, STAGES } from "./views.js";
-import { share, WALL } from "./share.js";
+import { catalog, share } from "./share.js";
 import { arrived, chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
 
@@ -117,77 +117,37 @@ async function step(name, args, doing, { quiet = false } = {}) {
   return { ok, text };
 }
 
-// Share with friends: the render joins the wall as ready, its poster a frame of the video itself that
-// `share` picks (layers.poster), so friends see what it's about. A cover shared alone joins it as a
-// thumbnail, its own picture as the poster. Its Download is the file's own Drive link, when `share` can
-// name it (layers.drive_id). The wall writes it to its own list; this page only hands it over.
+// Share with friends: the render joins the Share list as ready, its poster a frame of the video itself
+// that `share` picks (layers.poster), so friends see what it's about. A cover shared alone joins it as
+// a thumbnail, its own picture as the poster. Its Download is the file's own Drive link, when `share`
+// can name it (layers.drive_id). The list is this app's; the friends' wall mirrors it (decisions/sharing.md).
 async function promote(p, render) {
   const { ok, text } = await step("share", [p.name, render], `Sharing ${render}…`);
-  if (!ok || !wall.handle) return;
+  if (!ok || !app.db) return;
   const said = (key) => (text.match(new RegExp(`^${key}: (\\S+)$`, "m")) || [])[1] || "";
   const picture = kind(render) === "thumbnail" ? p.out.find((f) => fileName(f) === render) : said("poster");
   try {
-    const poster = picture ? { name: fileName(picture), data: await dataUrl(await app.backend.media(picture)) } : null;
-    await toWall({ project: p.name, render, link: said("link"), poster });
+    const poster = picture ? new File([await (await fetch(await app.backend.media(picture))).blob()], fileName(picture), { type: "image/jpeg" }) : null;
+    await catalog(app, { project: p.name, render, link: said("link"), poster });
   } catch (error) {
-    problem(`${render} is in gold, but not on the friends' wall`, error.message);
+    problem(`${render} is in gold, but not in the Share list`, error.message);
   }
 }
 
-const dataUrl = async (url) => {
-  const picture = await (await fetch(url)).blob();
-  return new Promise((done, failed) => Object.assign(new FileReader(), { onload: (e) => done(e.target.result), onerror: failed }).readAsDataURL(picture));
-};
-
-// The wall inside the Share tab: rendered once, kept while other tabs are open (hidden), so a version
-// shared from Edits reaches it at once. Each ask waits for the wall's answer, one at a time.
-const wall = { handle: null, input: {}, waiting: new Map(), queue: Promise.resolve() };
-const call = () => ({ server: "Artifacts", tool: "render_artifact", input: { slug: WALL, input: wall.input } });
-const ANSWER = 60000;
-function toWall(ask) {
-  const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const send = () => new Promise((done, failed) => {
-    const timer = setTimeout(() => answer({ failed: nonce, why: "the friends' wall didn't answer. Open the Share tab and try again." }), ANSWER);
-    wall.waiting.set(nonce, (said) => (clearTimeout(timer), said.done ? done() : failed(new Error(String(said.why || "the wall said no")))));
-    wall.input = { editor: !app.friend, share: { ...ask, nonce } };
-    wall.handle.update(call());
-  }).finally(() => {
-    wall.input = { editor: !app.friend };  // cleared, so the wall never adds it twice
-    wall.handle.update(call());
-  });
-  return (wall.queue = wall.queue.then(send, send));
-}
-function answer(said) {
-  if (Array.isArray(said?.list)) return onWall(said.list);
-  const nonce = said && typeof said === "object" && String(said.done || said.failed || "");
-  wall.waiting.get(nonce)?.(said);
-  wall.waiting.delete(nonce);
-}
-
-// Which versions friends can see: Edits marks each one that is on the wall, with its status there.
-function onWall(list) {
-  app.onWall = new Map(list.filter((v) => v && typeof v === "object").map((v) => [`${v.project}/${v.file}`, String(v.status || "")]));
+// Which versions friends can see: Edits marks each one that is in the Share list, with its status there.
+function listed(videos) {
+  app.onWall = new Map(videos.map((v) => [`${v.project}/${v.file}`, String(v.status || "")]));
   marks(app);
 }
 
-async function showWall(embed) {
-  const host = $("#wall");
-  $("#wall-link").href = WALL;
-  wall.input = { editor: !app.friend };
-  const handle = await embed.render?.(host, call()).catch(() => null);
-  if (!handle) return;
-  wall.handle = handle;
-  handle.onMessage?.(answer);
-  document.body.classList.add("walled");
-}
-
-// The friends' wall where the page runs on claude.ai; the gold on this computer for `touro-shorts studio`.
+// The Share list in this app's database, its uploads and saving files; they answer late, or never outside claude.ai.
 function services() {
+  app.listed = listed;
   app.shareView = share(app);
   if (!window.claude) return;
-  window.claude.use("embed").catch(() => null).then((embed) => {
-    app.checked = true;
-    if (embed) showWall(embed);
+  Promise.all(["db", "assets", "downloads"].map((name) => window.claude.use(name).catch(() => null))).then(([db, assets, downloads]) => {
+    Object.assign(app, { db, assets, downloads, checked: true });
+    app.shareView = share(app);
     if (app.page === "share") draw(app);
   });
 }

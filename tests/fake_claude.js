@@ -1,20 +1,21 @@
 // claude.ai's services as the app sees them (window.claude.use), simulated for the feature scenarios:
-// the wall's database (db), uploads (assets), embedding the wall in the app (embed) and, in the desktop
-// app, the disk and shell (desktop), which call back into the test (app_world.Desktop).
-// window.__seed says what the world holds. The wall embedded in the app is a same-origin frame that runs
-// this script too: it uses the top page's database, so the test reads one list (window.__videos).
+// the Share list's database (db), uploads (assets), saving files (downloads) and, in the desktop app, the
+// disk and shell (desktop), which call back into the test (app_world.Desktop). window.__seed says what
+// the world holds.
 (() => {
   const seed = window.__seed;
-  const framed = window.top !== window;
-  const store = framed ? window.top.__store : (window.__store = { videos: new Map(seed.videos.map((v) => [v.id, v.data])), watchers: [] });
-  const { videos, watchers } = store;
+  const videos = new Map(seed.videos.map((v) => [v.id, v.data]));
+  const watchers = [];
   const docs = () => [...videos].map(([id, data]) => ({ id, data: () => structuredClone(data) }));
   const tell = () => watchers.forEach((w) => w({ docs: docs(), metadata: { fromCache: false } }));
   window.__videos = () => Object.fromEntries(videos);
   const db = {
     collection: () => ({
       get: async () => ({ docs: docs() }),
-      doc: (id) => ({ set: async (data) => { videos.set(id, structuredClone(data)); setTimeout(tell); } }),
+      doc: (id) => ({
+        set: async (data) => { videos.set(id, structuredClone(data)); setTimeout(tell); },
+        delete: async () => { videos.delete(id); setTimeout(tell); },
+      }),
       onSnapshot: (onChange) => { watchers.push(onChange); setTimeout(() => onChange({ docs: docs(), metadata: { fromCache: false } })); },
     }),
     doc: () => ({ get: async () => ({ exists: false, data: () => ({}) }) }),
@@ -91,35 +92,8 @@
     },
     stop: async () => { listening = false; say("state", { state: "idle", reason: "stopped" }); },
   };
-  // embed: the app renders the wall (wall.html) in a frame and passes it input; the wall emits answers.
-  const host = {
-    render: async (element, call) => {
-      const frame = document.createElement("iframe");
-      const heard = [];
-      Object.assign(frame, { src: "/wall.html", title: "wall", __input: call.input.input, __emit: (json) => heard.forEach((f) => f(json)) });
-      Object.assign(frame.style, { width: "100%", height: "100vh", border: "0" });
-      element.replaceChildren(frame);
-      return {
-        status: "live",
-        update: (next) => {
-          frame.__input = next.input.input;
-          (frame.contentWindow?.__inputHeard || []).forEach((f) => f(next.input.input));
-        },
-        onMessage: (f) => heard.push(f),
-        onStatus: () => {},
-        remove: () => frame.remove(),
-      };
-    },
-  };
-  const guest = {
-    input: () => window.frameElement?.__input ?? null,
-    onInput: (f) => (window.__inputHeard ||= []).push(f),
-    emit: (json) => window.frameElement?.__emit(structuredClone(json)),
-    fit: () => {},
-  };
-  const embed = framed ? guest : seed.embed === false ? null : host;
-  // downloads: every save is said yes to and kept by name, for the test (on the top page: the wall may be framed).
-  const downloads = { save: async ({ filename }) => ((window.top.__saved ||= []).push(filename), { status: "saved" }) };
-  const services = { db, assets, downloads, ...(embed ? { embed } : {}), ...(dictation ? { dictation } : {}), ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
+  // downloads: every save is said yes to and kept by name, for the test.
+  const downloads = { save: async ({ filename }) => ((window.__saved ||= []).push(filename), { status: "saved" }) };
+  const services = { db, assets, downloads, ...(dictation ? { dictation } : {}), ...(seed.desktop ? { desktop } : installer ? { desktop: { install: installer } } : {}) };
   window.claude = { use: async (name) => services[name] };
 })();

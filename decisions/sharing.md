@@ -6,10 +6,10 @@ Why footage and finished videos are stored and reach friends the way they do.
 
 - **Three layers in one shared Google Drive** ([store.md](store.md)); Drive for desktop syncs and shares its plain
   folders. The app finds the folder by its `store.json` or layers (`touro-shorts store`), and the repo too.
-- **One platform.** The app: Ingest, Clips, Edits, Share (the friends' wall, its own artifact `wall.html`, framed),
-  Jobs (`jobs/`, in the Drive). It watches the store (`store.stamp`) and offers new results while a video plays.
+- **One platform.** The app: Ingest, Clips, Edits, Share (its list: share, publish, unshare), Jobs (`jobs/`, in the
+  Drive). The friends' wall (`wall.html`, its own artifact) is a copy, synced hourly (`sync-wall` skill).
 - **Gold holds videos and covers**, each marked `kind`; a video's Download opens its own Drive link (or none), a cover
-  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is on the wall (it says). Each video's poster is a frame of it. Projects are listed newest first, in sc-capoeira.de's round shapes.
+  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Projects are listed newest first, in sc-capoeira.de's round shapes.
 
 ## Mistakes not to repeat
 
@@ -17,16 +17,16 @@ Why footage and finished videos are stored and reach friends the way they do.
 - **Download to the whole gold folder** (Share's fallback): on a phone it opened all of gold in Drive.
 - **Asking for paths** the app can find (repo, Drive folder): users didn't know which folder was meant.
 - **A video's poster only from its cover**: videos shared without a cover (or before it) showed a blank card.
-- **One artifact for editors and friends**: it needs the computer, so it couldn't be shared by invitation.
+- **One artifact for editors and friends** (needs the computer: no invitations), or an embed between two (nothing arrived).
 - **A Download link to an upload** (`/_blob/`, `download`): claude.ai's frame refuses it; covers failed on an iPhone.
 - **Reading the store only after a chat or step ends**: renders made meanwhile, or by others, stayed hidden.
 
 ## Log
 
-Compacted 2026-12-20 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
+Compacted 2026-12-21 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-### 2026-12-20: Thumbnails download through claude.ai's downloads (bkavlak)
+### 2026-12-21: The app owns the Share list; the wall is a synced copy (bkavlak)
 
-**Feedback:** "I couldn't download the thumbnail on my iphone, please debug that"
+**Feedback:** "I still have issue with sharing the Galt layer … I also would like to manage that page also from my app"
 
-**Decision:** the wall declares `downloads`; a thumbnail's Download saves its picture with `downloads.save`, else its Drive link.
+**Decision:** Share, Mark published, edit and Unshare act on the app's own `videos`; an hourly run of `sync-wall` copies it.

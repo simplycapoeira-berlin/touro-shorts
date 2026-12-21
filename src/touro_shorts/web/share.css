@@ -19,6 +19,8 @@
 .poster.blank mark { background: linear-gradient(transparent 58%, #fff 58%); color: inherit; }
 .poster.blank span { font-weight: 900; font-size: 32px; line-height: .95; overflow-wrap: anywhere; }
 .poster .sticker { position: absolute; left: 10px; top: 10px; z-index: 1; }
+.kindtag { position: absolute; left: 10px; bottom: 10px; z-index: 1; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: var(--pill); }
+.kindtag.thumbnail { background: #fff; border: 1px solid var(--ink); }
 .views { position: absolute; right: 10px; bottom: 10px; background: rgba(17,17,17,.82); color: #fff; font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: var(--pill); }
 .wall h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.15; }
 .meta { color: var(--muted); font-size: 13px; }

@@ -22,15 +22,15 @@ Feature: The installed desktop app
     And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
     And the card "armada" shows its poster
 
-  Scenario: Edits marks the versions friends see on the wall
+  Scenario: Edits marks the versions that are shared with friends
     When an editor opens the desktop app
     And they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v1.mp4"
-    Then "armada-hook-v1.mp4" is tagged "On the wall"
+    Then "armada-hook-v1.mp4" is tagged "Shared"
     When they press "Share with friends" on "armada-hook-v2.mp4"
-    Then "armada-hook-v2.mp4" is tagged "On the wall"
-    And "armada-hook-v1.mp4" is not tagged "On the wall"
-    And "armada-hook-cover-v1.jpg" is not tagged "On the wall"
+    Then "armada-hook-v2.mp4" is tagged "Shared"
+    And "armada-hook-v1.mp4" is not tagged "Shared"
+    And "armada-hook-cover-v1.jpg" is not tagged "Shared"
 
   Scenario: Sharing a newer version moves the same video to it
     When an editor opens the desktop app
@@ -92,6 +92,19 @@ Feature: The installed desktop app
       | press Mark published on     | status | published |
       | set the views to 300 on     | views  | 300       |
       | set the status to Scheduled on | status | scheduled |
+
+  Scenario: Unsharing takes a video off the Share list after a second press
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    And they press "Unshare" on the card "au steps"
+    Then the Share list holds 1 video(s)
+    When they press "Press again to unshare" on the card "au steps"
+    Then the Share list holds 0 video(s)
+
+  Scenario: The Share tab links to the friends' wall
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    Then the page links "Open the friends' wall" to the wall
 
   Scenario: A clip dropped in the desktop app lands in the inbox
     When an editor opens the desktop app
