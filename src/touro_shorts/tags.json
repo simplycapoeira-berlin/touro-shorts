@@ -1,0 +1,7 @@
+[
+  {"tag": "clean", "meaning": "the take lands clean: usable as it is"},
+  {"tag": "cut-off", "meaning": "the player leaves the frame or is cut off"},
+  {"tag": "nego", "meaning": "Nego is on camera"},
+  {"tag": "shaky", "meaning": "the camera shakes"},
+  {"tag": "touro", "meaning": "Touro is on camera"}
+]

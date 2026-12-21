@@ -18,6 +18,8 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
   Local only (127.0.0.1), JSON posts from its own origin; Claude runs only `touro-shorts`, ffmpeg and
   file edits. Two backends (local server, installed app), one step at a time, its own Back button.
+- **A save lands where the user looked or not at all:** it names the segment as seen, checks, cuts, then
+  writes; the review page sends the file's version. Every card says if it is in effect for edits.
 
 ## Mistakes not to repeat
 
@@ -25,6 +27,7 @@ Why the repo, the tools and the way people work together are set up as they are.
 - Dec 8-18 clips got only a note each (`annotate` skipped any clip with one), so edits picked from nothing.
 - A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
 - The browser's own speech in the installed app failed without a word: the mic uses Claude's dictation, or hides.
+- Saves by index and whole-file saves (review page) silently landed on, or undid, someone else's change.
 
 ## Log
 
@@ -35,17 +38,11 @@ Compacted on 2026-12-04 (`git log -- decisions/` has the originals); new ones be
 - 2026-12-19, folders start with their shoot date, `<yymmdd>-<move>` (project owner).
 - 2026-12-19, recurring jobs become skills: `projectify`, `movement-videos`, `ship-work` (project owner).
 
-### 2026-12-19: The app's features are Gherkin scenarios for simulated users (bkavlak)
+### 2026-12-19: The app's features are Gherkin scenarios, every tab and control too (bkavlak)
 
-**Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"
+**Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"; "if I go from gold to silver, I still see gold … Let's be more rigorous on testing clicks"
 
-**Decision:** 79 scenarios. Fixed: search lost focus, stale silver, a silent chat, a double press cut twice.
-
-### 2026-12-19: Every tab switch and control is a scenario; an older folder still draws (bkavlak)
-
-**Feedback:** "if I go from gold to silver, I still see gold … Let's be more rigorous on testing clicks"
-
-**Decision:** an older folder (no silver) broke Clips; the page fills gaps and asks for a git pull.
+**Decision:** 79 scenarios, then every tab switch and control. Fixed: search lost focus, stale silver, a silent chat, a double press cut twice; an older folder (no silver) broke Clips: the page fills gaps and asks for a git pull.
 
 ### 2026-12-19: The app's own Back button, and the place kept (bkavlak)
 
@@ -78,3 +75,15 @@ Sign in to Claude button (`touro-shorts login` runs `claude auth login`). The mi
 
 **Decision:** `annotate` adds candidates to a clip that has only a whole-clip note or a few picks, never
 over a kept segment. All 73 Dec 8-18 candidates were labelled from 5 fps frames, for review in Clips.
+
+### 2026-12-20: Silver edits are visible, checked and picked on the clip (bkavlak)
+
+**Feedback:** "I don't know whether the latest saves I do for clips is in effect … Currently it's just text"; "please also show annotations we assign to the clips"
+
+**Decision:** each Clips card shows its annotations, whether it is in effect, and a timeline with two handles (drag or arrow keys) over the clip's video; a change is a draft until Save, which says what it did. `segment` takes the segment as seen, refuses stale or too-long saves, cuts before it writes, and changes nothing on a repeat.
+
+### 2026-12-21: Users label and tag segments; the tag list lives in the repository (bkavlak)
+
+**Feedback:** "annotations are more like tags and dynamically grown … keeps these lists also in the repository so that we can update our collaborated code source"
+
+**Decision:** a segment has its fixed `label` (rules depend on it) plus free `tags`, set on its Clips card or by `tag`. Tags come from `src/touro_shorts/tags.json`; a new one joins it on save (`annotations.save`), so the pull request that ships the work carries the grown list, and Claude annotates from it.

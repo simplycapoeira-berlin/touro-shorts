@@ -39,8 +39,10 @@ function save() {
 async function send() {
   try {
     const r = await fetch("/data", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(state)});
-    if (r.ok) status("All changes saved · " + new Date().toLocaleTimeString());
-    else status("Not saved: " + (await r.text()).split("\n")[0], true);
+    if (r.ok) {
+      state.version = (await r.json()).version;  // the next save is checked against this one
+      status("All changes saved · " + new Date().toLocaleTimeString());
+    } else status("Not saved: " + (await r.text()).split("\n")[0], true);
   } catch {
     status("Not saved: the review server is not reachable", true);
   }

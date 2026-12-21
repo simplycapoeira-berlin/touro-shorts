@@ -19,7 +19,7 @@ from pathlib import Path
 from subprocess import DEVNULL, PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import archive, clips, data, jobs, layers, review, store
+from . import annotations, archive, clips, data, jobs, layers, review, store
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
@@ -35,6 +35,8 @@ don't know video tools. Touro is the player on camera. Use the capoeira-shorts s
   cut-off takes, a repeated step, a step that doesn't land clean).
 - Keep replies short and plain: the user reads them on a page, not in a terminal.
 - Name every render and cover by its data path (gold/<p>/<file>), so the page shows it.
+- Label and tag segments with the shared tags in src/touro_shorts/tags.json (`touro-shorts tag`);
+  give a new tag a one-line meaning there.
 - After review, cut silver (touro-shorts slice). Friends see what the user shares in the app.
 - Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
 TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
@@ -63,6 +65,9 @@ def project(name, segs):
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
+    on_disk = {f.name for f in data.path(f"silver/{name}").glob("*.mp4")}  # listed and really there (synced)
+    cut = {s["piece"] for s in clips.listing(name)} & on_disk
+    segs = [s | {"seen": clips.seen(s), "cut": s.get("verdict") == "keep" and s["piece"] in cut} for s in segs]
     found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
     found |= {
         "clips": files(data.path(data.raw(name))),
@@ -70,7 +75,7 @@ def project(name, segs):
         "gold": [Path(f).name for f in out],
         "segments": segs,
     }
-    return found | {"silver": [s["piece"] for s in clips.listing(name)]}
+    return found | {"silver": sorted(cut)}
 
 
 def state():
@@ -93,6 +98,7 @@ def state():
         "shoots": [p.stem for p in data.records(f"{data.LABELS}/*.json") if p.stem != "lessons"],
         "projects": [project(p, segs.get(p, [])) for p in store.projects()],
         "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
+        "tags": annotations.tag_list(),
         "jobs": jobs.recent(),
     }
 
@@ -187,6 +193,7 @@ STEPS = {  # what the page's buttons may run: name -> (function, how many argume
     "drop": (layers.drop, 2),
     "slice": (clips.slice, 1),
     "segment": (clips.segment, 5),
+    "tag": (clips.tag, 5),
     "store": (store.init, None),  # no folder: look for it; one folder: the one the user picked
     "archive": (archive.archive_layers, None),
 }
@@ -197,6 +204,8 @@ def allowed(name, args):
     step, count = STEPS.get(name, (None, -1))
     if name == "archive":  # archive_layers checks its name, layer and picks itself, before it copies anything
         return step if isinstance(args, list) and 2 <= len(args) <= 40 else None
+    if name == "segment" and isinstance(args, list) and len(args) == 6:  # with the segment as the page saw it
+        args = args[:5]
     if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
     if name == "store":
@@ -205,6 +214,8 @@ def allowed(name, args):
         ok = shown(f"{data.results(args[0])}/{args[1]}")
     elif name == "segment":
         ok = args[0] in state()["shoots"] and args[4] in ("keep", "reject")
+    elif name == "tag":
+        ok = args[0] in state()["shoots"]
     else:
         ok = args[0] in store.projects()
     return step if ok else None

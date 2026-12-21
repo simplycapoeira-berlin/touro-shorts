@@ -23,8 +23,8 @@ How a shoot becomes projects, one per movement ([decisions/process.md](../../../
 5. **Propose, then wait.** One short list: project, clips, what it shows, its type and the videos
    it can give. Say which clips are missing or unusable. Stop for the user's OK.
 6. **Annotate:** `uv run touro-shorts annotate <yymmdd> bronze/inbox/<clip>.MOV ...`, then label
-   every segment from frames (`count`, `move`, `fail`, `reaction`, `talk`, `rest`), write
-   `estimate` 1-5, `flags` from the lessons, and tag `project`. Note fun moments for the user.
+   every segment from frames (`annotations.LABELS`), write `estimate` 1-5, `flags` from the lessons,
+   `tags` from `src/touro_shorts/tags.json` (a new one gets its meaning there), `project`; note fun moments.
 7. **Review** (`touro-shorts review silver/annotations/<yymmdd>.json`) when picks are uncertain.
 8. **Sort:** `uv run touro-shorts sort silver/annotations/<yymmdd>.json` moves clips into
    `bronze/<project>/` and rewrites every path. Then `uv run touro-shorts check`, report the list.

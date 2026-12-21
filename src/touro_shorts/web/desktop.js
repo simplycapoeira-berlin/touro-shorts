@@ -9,6 +9,7 @@ const TYPES = { mp4: "video/mp4", mov: "video/mp4", m4v: "video/mp4", jpg: "imag
 // A video is read whole into memory to play it, and the desktop app refuses big reads (EFBIG): raw
 // footage and anything over this plays from its small preview (review.preview), made once.
 const DIRECT = 32 << 20;
+const PLAYING = 4;  // videos kept in memory at once: a few segments of one clip play side by side
 // The disk's error codes in plain words (the code stays at the end, for whoever fixes it).
 const SAYS = {
   ENOENT: "the file isn't on this computer: Google Drive may still be downloading it, or it was moved",
@@ -71,8 +72,8 @@ export async function connect(desktop, folder) {
     child.stdin.write(input).then(() => child.stdin.end());
   });
 
-  let accepts = [], session = "", playing = null, data = `${repo}/data`;  // `state` names the real data folder
-  const images = new Map();
+  let accepts = [], session = "", data = `${repo}/data`;  // `state` names the real data folder
+  const images = new Map(), playing = new Map();  // videos read into memory, oldest first
   const blob = async (path) => {
     const bytes = await desktop.fs.readFile(`${data}/${path}`);
     return URL.createObjectURL(new Blob([bytes], { type: TYPES[path.split(".").pop().toLowerCase()] }));
@@ -96,8 +97,15 @@ export async function connect(desktop, folder) {
           saying("Making a small copy to play here (once per clip, up to a minute)…");
           file = (await run(["preview", path])).trim().split("\n").pop();
         }
-        if (playing) URL.revokeObjectURL(playing);
-        return (playing = await blob(file));
+        if (!playing.has(file)) {
+          playing.set(file, await blob(file));
+          if (playing.size > PLAYING) {  // the oldest goes: a segment playing beside another keeps its video
+            const [old, url] = playing.entries().next().value;
+            playing.delete(old);
+            URL.revokeObjectURL(url);
+          }
+        }
+        return playing.get(file);
       } catch (error) {
         throw plain(error);
       }

@@ -37,9 +37,14 @@ SEGMENT_KEYS = {
     "score",
     "estimate",
     "project",
+    "tags",
 }
 SCORES = (None, 1, 2, 3, 4, 5)  # take quality: score = the user's, estimate = Claude's; best takes first
 LESSON_KEYS = {"rule", "example", "date"}
+# Free tags users and Claude give segments, beyond the label. The list lives in the repository, so it is
+# shared through git like code: a tag used for the first time joins it, and the pull request carries it.
+TAGS = Path(__file__).with_name("tags.json")
+TAG = r"[a-z0-9]+(-[a-z0-9]+)*"
 LESSONS = "silver/annotations/lessons.json"  # shared by every shoot
 CANDIDATE_LEAD, CANDIDATE_TAIL = 1.4, 1.3  # a candidate spans a motion peak like an educational move cut
 SLACK = 0.05  # a cut may touch a segment's edge (times are rounded)
@@ -61,12 +66,15 @@ def rows(items):
 
 
 def save(path, data, learned):
+    """Write a shoot's annotations and the lessons; tags used for the first time join the tag list,
+    which it returns."""
     found = problems(data) + lesson_problems(learned)
     if found:
         raise ValueError("\n".join(found))
     head = json.dumps({k: v for k, v in data.items() if k != "segments"}, ensure_ascii=False)[:-1]
     write(folder.path(path), f'{head}, "segments": {rows(data["segments"])}}}\n')
     write(folder.path(LESSONS), rows(learned) + "\n")
+    return learn_tags({t for s in data["segments"] for t in s.get("tags", [])})
 
 
 def write(path, text):
@@ -98,11 +106,35 @@ def segment_problems(s):
         ),
         (s.get("label") != "count" or isinstance(s.get("count"), int), "a count segment says which number Touro shows"),
         (
+            isinstance(s.get("tags", []), list) and all(re.fullmatch(TAG, str(t)) for t in s.get("tags", [])),
+            "tags are a list of words in lowercase with hyphens, e.g. clean-landing",
+        ),
+        (
             re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", s.get("project", "x")),
             "a project is a folder name, e.g. queixada-com-martelo",
         ),
     ]
     return [f"{message}: {s}" for ok, message in checks if not ok]
+
+
+def tag_list():
+    """Every tag in use, with what it means: the app offers them, Claude reads them before annotating."""
+    return json.loads(TAGS.read_text())
+
+
+def tag_name(text):
+    """A tag as typed ("Clean landing!") in the list's form ("clean-landing")."""
+    return re.sub(r"[^a-z0-9]+", "-", text.strip().lower()).strip("-")
+
+
+def learn_tags(tags):
+    """Add tags used for the first time to the list; returns them."""
+    known = tag_list()
+    new = sorted(set(tags) - {t["tag"] for t in known})
+    if new:
+        grown = sorted(known + [{"tag": t, "meaning": ""} for t in new], key=lambda t: t["tag"])
+        write(TAGS, rows(grown) + "\n")
+    return new
 
 
 def lesson_problems(learned):
