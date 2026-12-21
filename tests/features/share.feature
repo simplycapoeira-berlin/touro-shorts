@@ -103,3 +103,11 @@ Feature: Share, the friends' wall (gold)
     When they open the "Share" tab
     Then the wall shows "armada-hook-cover-v1.jpg, armada-hook-v1.mp4, armada-hook-v2.mp4"
     And the card "armada-hook-cover-v1.jpg" shows "Thumbnail"
+
+  Scenario: Every poster says whether it is a video or a thumbnail
+    Given the Share list holds these videos
+      | id    | title        | status | kind      | thumb  |
+      | cover | armada cover | ready  | thumbnail | abc123 |
+    When a friend opens the shared link
+    Then the poster of "armada cover" says "▣ Thumbnail"
+    And the poster of "armada hook" says "▶ Video"

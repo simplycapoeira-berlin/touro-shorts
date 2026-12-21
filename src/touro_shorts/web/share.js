@@ -70,6 +70,8 @@ export function share(app) {
 
   function card(v) {
     const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
+    const what = kindIs(v) === "thumbnail" ? "Thumbnail" : "Video";  // said on the poster itself: friends pick by it
+    const badge = el("span", { className: "kindtag " + kindIs(v), textContent: (what === "Video" ? "▶ " : "▣ ") + what });
     const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
     // A thumbnail saves as the picture itself through claude.ai's downloads (on an iPhone, the share sheet's
     // Save Image): a page in claude.ai's frame can't download by a link. Without that, its Drive link, as videos.
@@ -84,7 +86,7 @@ export function share(app) {
     const meta = [kindIs(v) === "thumbnail" ? "Thumbnail" : "Video", v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
     const open = () => app.db && !app.friend && edit(v);
     return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } } },  // the same Enter would also submit the opened form
-      poster(v, app, sticker, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
+      poster(v, app, sticker, badge, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
   }
 
   function wall() {

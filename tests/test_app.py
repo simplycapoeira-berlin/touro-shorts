@@ -857,6 +857,11 @@ def video_poster(page, key, picture):
     assert eventually(lambda: video(page, key).get("thumb") == uploaded), video(page, key)
 
 
+@then(names('the poster of "{title}" says "{text}"'))
+def poster_says(page, title, text):
+    expect(card(page, title).locator(".poster .kindtag")).to_have_text(text)
+
+
 @then(names('the card "{title}" shows its poster'))
 def card_poster(page, title):
     expect(card(page, title).locator(".poster img")).to_have_attribute("src", re.compile(r"^/_blob/"))
