@@ -62,8 +62,8 @@ Feature: Share, the friends' wall (gold)
 
   Scenario Outline: The kind chips tell videos from thumbnails
     Given the Share list holds these videos
-      | id    | title        | status | kind      | thumb  |
-      | cover | armada cover | ready  | thumbnail | abc123 |
+      | id    | title        | status | kind      | thumb  | file                  |
+      | cover | armada cover | ready  | thumbnail | abc123 | armada-cover-v1.jpg   |
     When a friend opens the shared link
     And they filter by "<chip>"
     Then the chip "<chip>" counts <n>
@@ -72,8 +72,8 @@ Feature: Share, the friends' wall (gold)
 
     Examples:
       | chip       | n | link                                 |
-      | All        | 4 | links "Download" to "/_blob/abc123"  |
-      | Thumbnails | 1 | links "Download" to "/_blob/abc123"  |
+      | All        | 4 | downloads "armada-cover-v1.jpg"      |
+      | Thumbnails | 1 | downloads "armada-cover-v1.jpg"      |
 
   Scenario Outline: Search finds videos by any word, in any case
     When a friend opens the shared link

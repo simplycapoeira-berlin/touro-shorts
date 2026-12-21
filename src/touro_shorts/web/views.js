@@ -199,10 +199,22 @@ function edits(app, p) {
     button("Feedback…", () => app.draft(`About ${f}: `)),
     twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
   ];
-  const card = (f) => el("figure", {}, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }), el("div", {}, ...acts(f))));
+  const card = (f) => el("figure", { "data-wall": `${p.name}/${fileName(f)}` }, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }), el("div", {}, ...acts(f))));
   return el("section", { className: "pick" },
     el("h2", {}, el("a", { href: "#edits-" + p.name, textContent: p.name }), el("span", { className: "sticker " + p.stage, textContent: p.stage })),
     el("div", { className: "strip" }, ...renders(p).map(card), ...p.out.filter(isImage).map(card)));
+}
+
+// The versions friends see on the wall (app.onWall, from the wall itself), tagged in place: a redraw
+// would stop a video that is playing.
+const WALL = { ready: "On the wall", scheduled: "On the wall · scheduled", published: "On the wall · published" };
+export function marks(app) {
+  for (const figure of document.querySelectorAll("#work figure[data-wall]")) {
+    const status = app.onWall?.get(figure.dataset.wall), tag = figure.querySelector(".tag.wall");
+    if (!status) tag?.remove();
+    else if (tag) tag.textContent = WALL[status] || WALL.ready;
+    else figure.querySelector(".kind").after(el("strong", { className: "tag wall", textContent: WALL[status] || WALL.ready }));
+  }
 }
 
 function gold(app, p) {
@@ -214,6 +226,7 @@ function gold(app, p) {
       el("p", { textContent: "Tell Claude what to make; each render is a new version here. Share the good ones with friends, remove the ones you don't need." })),
     ...(shown.length ? shown.map((x) => edits(app, x)) : [el("p", { className: "empty", textContent: "No versions yet: tell Claude what to make." })]),
   );
+  marks(app);
   const name = p ? p.name : "each project";
   return [
     ["Render next version", `Render the next version of ${name} and check its frames.`],

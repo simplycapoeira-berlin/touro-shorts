@@ -71,12 +71,15 @@ export function share(app) {
   function card(v) {
     const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
     const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
-    const picture = kindIs(v) === "thumbnail" && blob(v.thumb);  // a thumbnail downloads as itself
-    const link = picture || https(v.drive);  // that one file: the whole gold folder lost friends on phones
+    // A thumbnail saves as the picture itself through claude.ai's downloads (on an iPhone, the share sheet's
+    // Save Image): a page in claude.ai's frame can't download by a link. Without that, its Drive link, as videos.
+    const picture = kindIs(v) === "thumbnail" && app.downloads && blob(v.thumb);
+    const link = https(v.drive);  // that one file: the whole gold folder lost friends on phones
     const acts = [
       ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
-      ...(link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", ...(picture ? { download: fileName(v.file || "thumbnail.jpg") } : {}), onclick: (e) => e.stopPropagation() })] : []),
+      ...(picture ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Download", onclick: (e) => { e.stopPropagation(); keep(v, picture, e.target); } })]
+        : link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
     ];
     const meta = [kindIs(v) === "thumbnail" ? "Thumbnail" : "Video", v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
     const open = () => app.db && !app.friend && edit(v);
@@ -116,6 +119,19 @@ export function share(app) {
       await app.db.collection("videos").doc(id).set(data);
     } catch (error) {
       problem(`Couldn't save ${v.title || "the video"}`, error.message);
+    }
+  }
+
+  // The picture, saved where the viewer says yes; a no is theirs to give, anything else says why.
+  async function keep(v, picture, button) {
+    button.disabled = true;
+    try {
+      const data = await (await fetch(picture)).blob();
+      await app.downloads.save({ filename: fileName(v.file || "thumbnail.jpg"), data });
+    } catch (error) {
+      if (error?.code !== "declined") problem(`Couldn't save ${v.title || "the thumbnail"}`, error?.message || String(error));
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -162,6 +178,7 @@ export function share(app) {
       clearTimeout(timer);
       state.videos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       state.loaded = true;
+      app.listed?.(state.videos.filter((v) => FLOW[v.status] !== undefined));
       draw();
     }, (error) => { clearTimeout(timer); state.loaded = true; problem("Couldn't load the shared videos", error.message); draw(); });
   }

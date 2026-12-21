@@ -7,7 +7,7 @@
 import { $, alertBox, el, fileName, problem, solved } from "./dom.js";
 import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
-import { draw, kind, STAGES } from "./views.js";
+import { draw, kind, marks, STAGES } from "./views.js";
 import { share, WALL } from "./share.js";
 import { arrived, chat, mic, say } from "./chat.js";
 import * as places from "./places.js";
@@ -158,9 +158,16 @@ function toWall(ask) {
   return (wall.queue = wall.queue.then(send, send));
 }
 function answer(said) {
+  if (Array.isArray(said?.list)) return onWall(said.list);
   const nonce = said && typeof said === "object" && String(said.done || said.failed || "");
   wall.waiting.get(nonce)?.(said);
   wall.waiting.delete(nonce);
+}
+
+// Which versions friends can see: Edits marks each one that is on the wall, with its status there.
+function onWall(list) {
+  app.onWall = new Map(list.filter((v) => v && typeof v === "object").map((v) => [`${v.project}/${v.file}`, String(v.status || "")]));
+  marks(app);
 }
 
 async function showWall(embed) {

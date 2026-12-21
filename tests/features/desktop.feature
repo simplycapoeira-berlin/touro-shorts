@@ -22,6 +22,16 @@ Feature: The installed desktop app
     And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
     And the card "armada" shows its poster
 
+  Scenario: Edits marks the versions friends see on the wall
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v1.mp4"
+    Then "armada-hook-v1.mp4" is tagged "On the wall"
+    When they press "Share with friends" on "armada-hook-v2.mp4"
+    Then "armada-hook-v2.mp4" is tagged "On the wall"
+    And "armada-hook-v1.mp4" is not tagged "On the wall"
+    And "armada-hook-cover-v1.jpg" is not tagged "On the wall"
+
   Scenario: Sharing a newer version moves the same video to it
     When an editor opens the desktop app
     And they open the "Edits" tab
