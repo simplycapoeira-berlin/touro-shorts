@@ -1,11 +1,10 @@
-// Share (gold): the friends' wall. Every promoted video as a poster with its status, a Download link to
-// that one file in the shared Drive (never the whole folder), Mark published, and its caption, link and
-// numbers. Every entry says what it is (`kind`): a video, or a thumbnail that downloads as the picture itself.
-// The wall is an artifact of its own (wall.html, at WALL): the editing app needs the computer, and a page
-// that asks for the computer can't be shared by invitation (decisions/sharing.md). The list lives in the
-// wall's database (collection `videos`); the editing app shows the wall inside its Share tab and hands it
-// each version to add (catalog). Without a database (the local `touro-shorts studio` page) the wall lists
-// the gold files on this computer instead.
+// Share (gold): the list friends see. Every shared video as a poster with its status and whether it is a
+// video or a thumbnail, a Download link to that one file in the shared Drive (never the whole folder), and
+// its caption, link and numbers. The editing app manages it in its own database (collection `videos`):
+// Mark published, edit, Unshare. The friends' wall (wall.html, at WALL) is an artifact of its own, since the
+// app needs the computer and such a page can't be shared by invitation; a scheduled sync copies the list
+// there (decisions/sharing.md). Without a database (the local `touro-shorts studio` page) Share lists the
+// gold files on this computer instead.
 import { $, el, fileName, problem } from "./dom.js";
 import { kind as kindOf, player } from "./views.js";
 
@@ -79,6 +78,7 @@ export function share(app) {
     const link = https(v.drive);  // that one file: the whole gold folder lost friends on phones
     const acts = [
       ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
+      ...(app.db && !app.friend ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Unshare", onclick: (e) => { e.stopPropagation(); unshare(v, e.target); } })] : []),
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
       ...(picture ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Download", onclick: (e) => { e.stopPropagation(); keep(v, picture, e.target); } })]
         : link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
@@ -107,8 +107,9 @@ export function share(app) {
       el("section", { className: "hero" },
         el("p", { className: "kick", textContent: "4 · Share · gold" }),
         el("h2", {}, "Every short, ready to ", el("mark", { textContent: "share" })),
-        el("p", { textContent: app.friend ? "These are the group's finished videos and their thumbnails. Download one to your phone and post it anywhere." : "Promoted videos land here for friends to download. Mark one published once it's live." }),
-        el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l }))))),
+        el("p", { textContent: app.friend ? "These are the group's finished videos and their thumbnails. Download one to your phone and post it anywhere." : "What you share lands here, and on the friends' wall within the hour. Mark one published once it's live, or unshare it." }),
+        el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l })))),
+        ...(app.db && !app.friend ? [el("a", { className: "btn sm", href: WALL, rel: "noopener", target: "_blank", textContent: "Open the friends' wall" })] : [])),
       el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), ...kinds, search),
       wall(),
     );
@@ -134,6 +135,19 @@ export function share(app) {
       if (error?.code !== "declined") problem(`Couldn't save ${v.title || "the thumbnail"}`, error?.message || String(error));
     } finally {
       button.disabled = false;
+    }
+  }
+
+  // Off the list, and so off the friends' wall at the next sync; the file stays in gold. Pressed twice.
+  async function unshare(v, button) {
+    if (!button.dataset.armed) {
+      Object.assign(button, { textContent: "Press again to unshare" }).dataset.armed = "1";
+      return setTimeout(() => { delete button.dataset.armed; button.textContent = "Unshare"; }, 3000);
+    }
+    try {
+      await app.db.collection("videos").doc(v.id).delete();
+    } catch (error) {
+      problem(`Couldn't unshare ${v.title || "the video"}`, error.message);
     }
   }
 

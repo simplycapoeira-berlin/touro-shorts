@@ -33,6 +33,7 @@ BUDGETS = {
     ".claude/skills/projectify/SKILL.md": 50,
     ".claude/skills/movement-videos/SKILL.md": 50,
     ".claude/skills/ship-work/SKILL.md": 50,
+    ".claude/skills/sync-wall/SKILL.md": 30,
     ".github/pull_request_template.md": 15,
 }
 DOCS = {name: (ROOT / name).read_text() for name in BUDGETS}

@@ -5,15 +5,14 @@ An AI editing assistant for capoeira video editors; several people change it thr
 everything meets on GitHub. [PRODUCT.md](PRODUCT.md) says what it is, [STYLE.md](STYLE.md) holds
 every taste rule, and [decisions/](decisions/) says why, with the mistakes not to repeat.
 
-## Skills: one per recurring job, in `.claude/skills/`
-
-Read the skill before you start its job. Each one holds the steps; this file holds the rules.
+## Skills: one per recurring job, in `.claude/skills/`; read it first (steps there, rules here)
 
 - `projectify`: new footage in the inbox, or renaming a project or a move.
 - `movement-videos`: a move's set of videos (steps, hook, fail) and their covers.
 - `capoeira-shorts`: any single edit, new or revised, and feedback on a render.
 - `ship-work`: before saying any work is done (show, commit, pull request, finish).
 - `coding-principles`: before any code change.
+- `sync-wall`: copy the app's Share list to the friends' wall (scheduled, or when asked).
 
 ## Where things live
 
