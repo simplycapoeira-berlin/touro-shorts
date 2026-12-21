@@ -28,7 +28,6 @@ export function notes(s) {
   const chip = (text, title = "", className = "") => el("li", { className, textContent: text, title });
   const flags = [s.flags].flat().filter(Boolean);
   const items = [
-    chip(LABELS[s.label ?? ""] ?? s.label, "What it shows", "label"),
     ...(s.move ? [chip(s.move, "Move")] : []),
     ...(s.label === "count" && s.count != null ? [chip(`shows ${s.count}`, "Finger count")] : []),
     ...(s.project ? [chip(s.project, "Project")] : [chip("no project", "Project", "warn")]),
@@ -41,6 +40,33 @@ export function notes(s) {
   return el("div", { className: "notes" },
     el("ul", { className: "chips", "aria-label": "Annotations" }, ...items),
     ...said.map(([k, t]) => el("p", {}, el("b", { textContent: `${k}: ` }), t)));
+}
+
+// What the user says the segment shows: its label and free tags, from the shared list (tags.json in
+// the repository) or new, as typed. Each change is saved at once and the card says what was saved.
+function tagger(app, s, report) {
+  const save = (label, tags, doing) => async () => {
+    const { ok, text, busy } = await app.step("tag", [s.shoot, s.index, label, tags.join(","), s.seen], doing);
+    if (!busy) report(ok, text);
+  };
+  const tags = s.tags || [];
+  const known = (app.data.tags || []).filter((t) => !tags.includes(t.tag));
+  const label = el("select", { "aria-label": "What it shows" }, ...Object.entries(LABELS).map(([v, t]) => el("option", { value: v, textContent: t, selected: (s.label ?? "") === v })));
+  label.onchange = () => save(label.value, tags, `Labelling it ${LABELS[label.value]}…`)();
+  const list = `tags-${s.shoot}-${s.index}`;
+  const field = el("input", { placeholder: "Add a tag", "aria-label": "New tag", size: 14 });
+  field.setAttribute("list", list);  // a read-only property: only the attribute links the suggestions
+  const add = () => {
+    const name = field.value.trim();
+    if (name) save(label.value, [...tags, name], `Tagging it ${name}…`)();
+  };
+  field.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  const chips = tags.map((t) => el("li", { className: "tag", title: (app.data.tags || []).find((k) => k.tag === t)?.meaning || "" }, `#${t}`,
+    el("button", { type: "button", className: "untag", textContent: "×", "aria-label": `Remove the tag ${t}`, onclick: save(label.value, tags.filter((x) => x !== t), `Removing the tag ${t}…`) })));
+  return el("div", { className: "tagger" },
+    el("div", { className: "row" }, label, el("ul", { className: "chips", "aria-label": "Tags" }, ...chips)),
+    el("div", { className: "row" }, field, el("datalist", { id: list }, ...known.map((t) => el("option", { value: t.tag, label: t.meaning }))),
+      el("button", { type: "button", className: "ask", textContent: "Add tag", onclick: add })));
 }
 
 // The time range on the clip: a window of it as a track, the segment as a band between two handles,
@@ -181,6 +207,12 @@ export function segmentCard(app, s, others, player) {
   };
   new MutationObserver(watch).observe(media, { childList: true, subtree: true });
 
+  function report(ok, text) {  // what a step on this segment did, shown on the card after the redraw
+    const line = text.trim().split("\n").pop() || "it stopped without saying why";
+    const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    app.saved.set(key, { ok, text: ok ? `✓ ${when}: ${line}` : `Not saved (${when}): ${line}` });
+    app.redraw();
+  }
   save.onclick = async () => {
     const args = [s.shoot, s.index, draft.start, draft.end, draft.verdict, moved ? s.seen : draft.base];  // after a warning: theirs, knowingly
     save.disabled = true;
@@ -188,11 +220,8 @@ export function segmentCard(app, s, others, player) {
     result.className = "result", result.textContent = "Saving, then cutting silver…";
     const { ok, text, busy } = await app.step("segment", args, `Saving ${fileName(s.src)} ${draft.start}–${draft.end} s and cutting silver…`);
     if (busy) return changed();
-    const line = text.trim().split("\n").pop() || "it stopped without saying why";
-    const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     if (ok) app.drafts.delete(key);
-    app.saved.set(key, { ok, text: ok ? `✓ ${when}: ${line}` : `Not saved (${when}): ${line}` });
-    app.redraw();
+    report(ok, text);
   };
 
   const [state, title, why] = effect(s);
@@ -200,6 +229,7 @@ export function segmentCard(app, s, others, player) {
   card.append(media, el("figcaption", {},
     el("div", { className: "row top" }, el("strong", { textContent: what }), el("span", { className: `effect ${state}`, textContent: title, title: why })),
     el("small", { textContent: `${fileName(s.src)} · ${secs(s.start)}–${secs(s.end)} · shoot ${s.shoot}, segment ${s.index + 1}` }),
+    tagger(app, s, report),
     notes(s),
     pick.box,
     el("div", { className: "row secs" }, start, "→", end, long, button("Start here", here("start")), button("End here", here("end")), play),

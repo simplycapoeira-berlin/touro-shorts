@@ -142,6 +142,33 @@ def segment(shoot, index, start, end, verdict="keep", saw=""):
     print(said(new, changed=new != seg))
 
 
+def tag(shoot, index, label, tags, saw=""):
+    """Set what a segment shows, as a user does in the app: its label and its tags (comma-separated).
+    A tag used for the first time joins the shared list (annotations.TAGS)."""
+    if label not in annotations.LABELS:
+        sys.exit(f"a label is one of {', '.join(x or 'none' for x in annotations.LABELS)}, not {label!r}")
+    names = list(dict.fromkeys(n for n in map(annotations.tag_name, tags.split(",")) if n))
+    path = f"{data.LABELS}/{shoot}.json"
+    found = annotations.load(path)
+    index = find(found, int(index), shoot, saw)
+    seg = found["segments"][index]
+    new = {k: v for k, v in seg.items() if k not in ("label", "tags")}
+    new |= {"label": label, **({"tags": names} if names else {})}
+    what = f"{Path(seg['src']).name} {seg['start']:g}–{seg['end']:g} s"
+    shown = " · ".join([label or "not labelled", *names])
+    if new == seg:
+        return print(f"already saved, nothing changed: {what} is {shown}")
+    found["segments"][index] = new
+    try:
+        learned = annotations.save(path, found, annotations.lessons())
+    except ValueError as error:
+        sys.exit(str(error))
+    if seg.get("project") and seg.get("verdict") == "keep":
+        slice(seg["project"])  # its segments.json carries the label and tags
+    added = f" (new in the tag list: {', '.join(learned)})" if learned else ""
+    print(f"saved: {what} is {shown}{added}")
+
+
 def said(seg, changed=True):
     """The one line the app shows after a save: what is in effect now for the edits Claude makes."""
     what = f"{Path(seg['src']).name} {seg['start']:g}–{seg['end']:g} s"
