@@ -19,7 +19,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from app_world import Claude, Desktop, clip, files, jpeg, shoot
-from touro_shorts import layers, review, store, studio
+from touro_shorts import annotations, layers, review, store, studio
 
 scenarios("features")
 FAKE_CLAUDE = (Path(__file__).parent / "fake_claude.js").read_text()
@@ -100,6 +100,9 @@ def listed(text):
 def mock_shoot(world):
     world.data = world.drive = shoot(world.root, clip(world.cache))
     world.shoot = world.data / "silver/annotations/261218.json"
+    world.tags = world.root / "tags.json"  # the repository's tag list, copied: a test never changes the real one
+    world.tags.write_text(annotations.TAGS.read_text())
+    world.env.setattr(annotations, "TAGS", world.tags)
     world.env.setenv("TOURO_DATA", str(world.data))
     world.env.setattr(studio, "chat", world.claude)
     world.env.setattr(studio, "login", world.claude.login)
@@ -427,6 +430,49 @@ def changed_meanwhile(world, n, start, end):
     found = json.loads(world.shoot.read_text())
     found["segments"][n - 1] |= {"start": start, "end": end}
     world.shoot.write_text(json.dumps(found))
+
+
+@when(parsers.parse('they label segment {n:d} "{label}"'))
+def label_segment(page, n, label):
+    page.locator("figure.segment").nth(n - 1).get_by_label("What it shows").select_option(label=label)
+    settled(page)
+
+
+@when(parsers.parse('they tag segment {n:d} "{tag}"'))
+def tag_segment(page, n, tag):
+    seg = page.locator("figure.segment").nth(n - 1)
+    seg.get_by_label("New tag").fill(tag)
+    seg.get_by_label("New tag").press("Enter")
+    settled(page)
+
+
+@then(parsers.re(r'segment (?P<n>\d+) is tagged "(?P<tags>[^"]*)"'))
+def segment_tagged(page, n, tags):
+    expect(page.locator("figure.segment").nth(int(n) - 1).locator(".tagger .tag")).to_have_count(len(listed(tags)))
+    shown = page.locator("figure.segment").nth(int(n) - 1).locator(".tagger .tag").all_inner_texts()
+    assert [t.split("\n")[0].rstrip("×").strip() for t in shown] == [f"#{t}" for t in listed(tags)], shown
+
+
+@then(parsers.parse('segment {n:d} offers the tags "{tags}"'))
+def offered(page, n, tags):
+    found = (
+        page.locator("figure.segment")
+        .nth(n - 1)
+        .locator("datalist option")
+        .evaluate_all("os => os.map((o) => o.value)")
+    )
+    assert found == listed(tags), found
+
+
+@then(parsers.parse('the tag list holds "{tag}"'))
+def tag_listed(world, tag):
+    assert tag in [t["tag"] for t in json.loads(world.tags.read_text())]
+
+
+@then(parsers.re(r'the shoot holds segment (?P<n>\d+) labelled "(?P<label>[^"]*)" with the tags "(?P<tags>[^"]*)"'))
+def shoot_tags(world, n, label, tags):
+    seg = json.loads(world.shoot.read_text())["segments"][int(n) - 1]
+    assert (seg.get("label"), seg.get("tags", [])) == (label, listed(tags)), seg
 
 
 @then(parsers.parse('segment {n:d} is "{state}"'))

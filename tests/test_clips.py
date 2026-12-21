@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from touro_shorts import clips, jobs, layers
+from touro_shorts import annotations, clips, jobs, layers
 
 
 @pytest.fixture
@@ -94,3 +94,18 @@ def test_a_cut_that_fails_leaves_the_annotation_and_silver_as_they_were(shoot, m
         clips.segment("261201", "0", "0.8", "1.6", "keep")
     assert saved(shoot)[0]["start"] == 0.5
     assert sorted(f.name for f in shoot.iterdir()) == ["IMG_1-0.5-1.5.mp4", "segments.json"]
+
+
+def test_tagging_labels_a_segment_and_grows_the_shared_tag_list(shoot, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(annotations, "TAGS", tmp_path / "tags.json")
+    annotations.TAGS.write_text('[{"tag": "clean", "meaning": "lands clean"}]')
+    clips.tag("261201", "1", "fail", "Clean, Falls over!, clean")
+    assert (saved(shoot)[1]["label"], saved(shoot)[1]["tags"]) == ("fail", ["clean", "falls-over"])
+    assert [t["tag"] for t in annotations.tag_list()] == ["clean", "falls-over"]
+    assert capsys.readouterr().out.strip().endswith("(new in the tag list: falls-over)")
+    clips.tag("261201", "1", "fail", "clean,falls-over")
+    assert capsys.readouterr().out.startswith("already saved, nothing changed")
+    with pytest.raises(SystemExit, match="a label is one of"):
+        clips.tag("261201", "1", "dance", "")
+    clips.tag("261201", "1", "fail", "")
+    assert "tags" not in saved(shoot)[1]

@@ -27,7 +27,7 @@ Feature: Clips, keeping and trimming segments (silver)
     Given Claude flagged segment 1 "about to fall", rated it 3 and noted "lands late"
     When they reload the page
     And they open the project "261218-armada"
-    Then segment 1 shows the annotations "move, armada, 261218-armada, Claude: 3★ ok, Claude suggests reject, ⚑ about to fall"
+    Then segment 1 shows the annotations "armada, 261218-armada, Claude: 3★ ok, Claude suggests reject, ⚑ about to fall"
     And the page shows "Note: lands late"
 
   Scenario Outline: Changing a segment saves it, cuts silver again and says what is in effect
@@ -112,3 +112,22 @@ Feature: Clips, keeping and trimming segments (silver)
     And they press "Save" on segment 1
     And they press "Cut silver"
     Then no error is shown
+
+  Scenario: A user labels a segment and tags it; a new tag joins the shared list
+    When they open the project "261218-armada"
+    Then segment 1 offers the tags "clean, cut-off, nego, shaky, touro"
+    When they label segment 1 "fun to camera"
+    And they tag segment 1 "Ginga fake"
+    And they tag segment 1 "touro"
+    Then segment 1 is tagged "ginga-fake, touro"
+    And segment 1 reports "saved: IMG_9002.MOV 0.1–0.6 s is fun · ginga-fake · touro"
+    And the shoot holds segment 1 labelled "fun" with the tags "ginga-fake, touro"
+    And the tag list holds "ginga-fake"
+    And segment 1 offers the tags "clean, cut-off, nego, shaky"
+
+  Scenario: Removing a tag saves at once
+    When they open the project "261218-armada"
+    And they tag segment 1 "clean"
+    And they press "Remove the tag clean" on segment 1
+    Then segment 1 is tagged ""
+    And the shoot holds segment 1 labelled "move" with the tags ""
