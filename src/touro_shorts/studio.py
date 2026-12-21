@@ -63,6 +63,9 @@ def project(name, segs):
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
+    on_disk = {f.name for f in data.path(f"silver/{name}").glob("*.mp4")}  # listed and really there (synced)
+    cut = {s["piece"] for s in clips.listing(name)} & on_disk
+    segs = [s | {"seen": clips.seen(s), "cut": s.get("verdict") == "keep" and s["piece"] in cut} for s in segs]
     found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
     found |= {
         "clips": files(data.path(data.raw(name))),
@@ -70,7 +73,7 @@ def project(name, segs):
         "gold": [Path(f).name for f in out],
         "segments": segs,
     }
-    return found | {"silver": [s["piece"] for s in clips.listing(name)]}
+    return found | {"silver": sorted(cut)}
 
 
 def state():
@@ -197,6 +200,8 @@ def allowed(name, args):
     step, count = STEPS.get(name, (None, -1))
     if name == "archive":  # archive_layers checks its name, layer and picks itself, before it copies anything
         return step if isinstance(args, list) and 2 <= len(args) <= 40 else None
+    if name == "segment" and isinstance(args, list) and len(args) == 6:  # with the segment as the page saw it
+        args = args[:5]
     if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
     if name == "store":

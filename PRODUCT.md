@@ -26,8 +26,8 @@ that ran. A project moves on only when a user says so; each stage fills one laye
 1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app, or put them in the Drive inbox
    from a phone. Claude projectifies them into one project per movement; bronze keeps the raw
    footage as delivered, with its metadata (`delivery.json`). The project shows *filmed*.
-2. **Clips (silver).** Claude annotates the footage; users keep or reject each segment and change
-   its seconds in the app. The kept segments are cut into silver with `segments.json` (*clipped*).
+2. **Clips (silver).** Claude annotates the footage; users see every annotation, keep or reject each
+   segment and drag its range on the clip. Only kept segments count for edits; they are cut into silver (*clipped*).
 3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
 4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with

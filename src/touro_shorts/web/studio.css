@@ -101,11 +101,10 @@ body.friend #drop { display: none; }
 @media (max-width: 900px) { body { height: auto; grid-template: auto auto auto / 1fr !important; } #nav, aside { border: 0; } #log { max-height: 60vh; } }
 .row.head { align-items: center; margin-bottom: 10px; }
 .row.head h2 { margin: 0 auto 0 0 !important; }
-.segment.reject { opacity: .55; }
+.segment.reject { opacity: .8; }
 .segment figcaption small { color: var(--muted); }
 .secs { align-items: center; }
 .secs input { width: 64px; border: 1px solid #ddd; border-radius: var(--pill); background: var(--bg); color: var(--fg); padding: 4px 10px; }
-.secs select { border: 1px solid #ddd; border-radius: var(--pill); background: var(--bg); color: var(--fg); padding: 4px 8px; }
 .pick h2 .ask { margin-left: auto; text-transform: none; letter-spacing: 0; }
 .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
 table.jobs { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -129,3 +128,46 @@ body.wall-page { height: auto; display: block; }
 .archive p { margin: 0; color: var(--muted); }
 .archive label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .archive input, .archive select { border: 1px solid #ddd; border-radius: var(--pill); background: var(--bg); color: var(--fg); padding: 7px 14px; }
+/* Clips: a segment's annotations, whether it is in effect, and its range picker (trim.js) */
+.steps { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px 16px; margin: 0 0 14px; font-size: 13px; }
+.steps .summary { font-weight: 700; margin: 0 0 4px; }
+.steps ol { margin: 0; padding-left: 20px; color: var(--muted); }
+.segment .top { justify-content: space-between; align-items: center; }
+.effect { border-radius: var(--pill); padding: 2px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.effect.on { background: #e3f3e5; color: var(--green); }
+.effect.warn { background: #fff4d6; color: #8a5a00; }
+.effect.off { background: var(--soft); color: var(--muted); }
+.effect.new { background: #e3effc; color: #0d4f99; }
+.notes .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 6px 0; }
+.notes .chips li { background: var(--soft); border-radius: var(--pill); padding: 2px 9px; font-size: 12px; }
+.notes .chips li.label { background: var(--fg); color: var(--bg); }
+.notes .chips li.flag, .notes .chips li.warn { background: #fff4d6; color: #8a5a00; }
+.notes .chips li.reject { background: #fdecea; color: #7f1d16; }
+.notes p { margin: 2px 0; font-size: 12px; }
+.picker { margin: 22px 4px 0; user-select: none; }
+.picker .track { position: relative; height: 34px; background: var(--soft); border-radius: 10px; touch-action: none; cursor: pointer; }
+.picker .band { position: absolute; top: 0; bottom: 0; background: rgba(30,136,229,.28); border-top: 3px solid var(--blue); border-bottom: 3px solid var(--blue); }
+.picker .mark { position: absolute; bottom: 0; height: 6px; border-radius: 3px; background: #bbb; }
+.picker .mark.keep { background: var(--green); }
+.picker .mark.reject { background: var(--red); opacity: .5; }
+.picker .playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); pointer-events: none; }
+.picker .handle { position: absolute; top: -3px; width: 16px; height: 40px; margin-left: -8px; border: 0; border-radius: 6px; background: var(--blue); cursor: ew-resize; padding: 0; touch-action: none; }
+.picker .handle::after { content: attr(data-t); position: absolute; top: -17px; font-weight: 700; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--fg); white-space: nowrap; }
+.picker .handle:focus-visible { outline: 3px solid var(--yellow); }
+.picker .ticks { position: relative; height: 26px; font-size: 10px; color: var(--muted); }
+.picker .ticks span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; }
+.segment .verdict[aria-pressed="true"].keep { background: var(--green); color: #fff; border-color: var(--green); }
+.segment .verdict[aria-pressed="true"].reject { background: var(--red); color: #fff; border-color: var(--red); }
+.segment .verdict { border: 1px solid #ccc; border-radius: var(--pill); background: transparent; color: var(--fg); padding: 4px 14px; font-weight: 700; }
+.segment .save:disabled { opacity: .6; }
+.segment .long { color: var(--muted); font-size: 12px; }
+.segment .why { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+.segment .result { font-size: 13px; margin: 6px 0 0; min-height: 1em; }
+.segment .result.ok { color: var(--green); font-weight: 700; }
+.segment .result.failed { color: var(--red); font-weight: 700; }
+.segment[data-dirty] { outline: 2px dashed var(--blue); outline-offset: 2px; }
+.grid:has(> .segment) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
+.segment { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px; align-items: start; }
+.segment figcaption { word-break: normal; overflow-wrap: anywhere; padding-top: 0; }
+.segment .picker, .segment .picker div:not([hidden]) { display: block; }
+@media (max-width: 640px) { .segment { grid-template-columns: minmax(0, 1fr); } }

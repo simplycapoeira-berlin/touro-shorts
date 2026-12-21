@@ -3,6 +3,7 @@
 // `app` is the studio's state and actions (studio.js); these functions only draw it.
 import { $, alertBox, el, fileName, problem } from "./dom.js";
 import * as places from "./places.js";
+import { segmentCard } from "./trim.js";
 
 const isImage = (path) => /\.(jpe?g|png)$/i.test(path);
 
@@ -29,6 +30,7 @@ export function player(backend, path, at = null) {
     const retry = el("button", { type: "button", textContent: "Try again", onclick: () => show(true) });
     box.replaceChildren(alertBox(`Can't play ${fileName(path)} here`, error.message, retry, ...open));
   };
+  box.load = () => (box.querySelector("video") ? Promise.resolve() : show(false));  // for a page that drives the video
   if (backend.onDemand && !isImage(path)) {
     box.append(el("button", { className: "load", type: "button", textContent: "▶ Play", onclick: () => show(true) }));
   } else near(box, () => show(false));
@@ -161,25 +163,25 @@ function twice(label, act) {
   return b;
 }
 
-// One segment of silver: the bronze clip from its start, its label, and its seconds to change.
-function segment(app, s) {
-  const num = (v) => el("input", { type: "number", step: "0.1", min: "0", value: String(v), "aria-label": "seconds" });
-  const start = num(s.start), end = num(s.end);
-  const verdict = el("select", { "aria-label": "verdict" }, ...["keep", "reject"].map((v) => el("option", { value: v, textContent: v, selected: s.verdict === v })));
-  const save = button("Save", () => app.step("segment", [s.shoot, s.index, start.value, end.value, verdict.value], `Saving ${fileName(s.src)} ${start.value}–${end.value} s and cutting silver…`));
-  const what = [s.label, s.move, s.note].filter(Boolean).join(" · ");
-  return el("figure", { className: "segment " + (s.verdict || "new") }, player(app.backend, s.src, s.start),
-    el("figcaption", {}, el("strong", { textContent: what || fileName(s.src) }), el("small", { textContent: `${fileName(s.src)} · shoot ${s.shoot}` }),
-      el("div", { className: "secs" }, start, "→", end, "s", verdict, save)));
-}
-
-// One project's Clips: its segments (silver) to keep, reject and trim to the tenth of a second, and its raw footage (bronze).
+// One project's Clips: the steps, how many segments are in effect for edits, each segment with its
+// annotations and its time range to pick on the clip (trim.js), then its raw footage (bronze).
 function project(app, p) {
   const ask = (c) => [["Annotate this", () => app.send(`Annotate ${c} for ${p.name}: propose its segments, label them from frames, and tag them with the project.`)]];
+  const count = (test) => p.segments.filter(test).length;
+  const inEffect = count((s) => s.verdict === "keep"), rejected = count((s) => s.verdict === "reject");
+  const uncut = count((s) => s.verdict === "keep" && !s.cut), todo = p.segments.length - inEffect - rejected;
+  const summary = [`${inEffect} kept: in effect for edits`, `${rejected} rejected`, `${todo} not reviewed`, ...(uncut ? [`${uncut} kept but not cut into silver yet`] : [])];
+  const sameClip = (s) => p.segments.filter((o) => o.src === s.src && o !== s);
   $("#work").replaceChildren(
     el("div", { className: "row head" }, el("h2", { textContent: `${p.name}: ${p.segments.length} segment(s), ${p.silver.length} cut in silver` }),
       button("Cut silver", () => app.step("slice", [p.name], "Cutting the kept segments into silver…"))),
-    grid(p.segments.map((s) => segment(app, s)), "No segments yet: ask Claude to annotate the clips below."),
+    el("section", { className: "steps" },
+      el("p", { className: "summary", textContent: summary.join(" · ") }),
+      el("ol", {},
+        el("li", { textContent: "Watch: ▶ Play segment plays just its seconds; a press on the timeline moves the playhead." }),
+        el("li", { textContent: "Pick the range: drag the two handles (or focus one and use ← →, Shift for whole seconds), or press Start here / End here at the playhead." }),
+        el("li", { textContent: "Keep or reject it, then Save. Only kept segments are in effect: Claude's edits cut nothing else." }))),
+    grid(p.segments.map((s) => segmentCard(app, s, sameClip(s), player)), "No segments yet: ask Claude to annotate the clips below."),
     el("h2", { textContent: `Raw footage (bronze): ${p.clips.length}` }),
     grid(p.clips.map((c) => tile(app, c, ask(c))), "No raw clips here."),
   );
