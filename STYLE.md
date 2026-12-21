@@ -133,11 +133,11 @@ named move** (or flow) of its own project: never an index ("Move 9"), never anot
   "In <n> steps"), snapping small (§3, 4b) unless the kick knocks it away (`kick`, `kick_at`). A
   **fail hook**: "Not like this" clips, each cut before Touro's own wag, then one wag clip, one card.
 - **Structure:** each step is two cuts from its clip, in step order, with hard cuts everywhere.
-  ≤ 20 s (+7 s fail hook, +3 s `outro`: a closing kick knocks its card off). No move repeats.
+  No length cap: a closing `outro` kick knocks its card off. No move repeats.
   - **Finger count** (`intro`, ~0.8 s): from the hand rising to just after the fingers are clear.
     It matches the step (`count`) and a kept count annotation; annotate every count Touro shows.
-  - **Move:** from 1.4 s before the peak to 1.3 s after (2.7 s, at most 4.5 s, never into the next
-    count): lead-in, move, recovery. The fixed lead puts the peak at a known time, the card's beat.
+  - **Move:** Touro's whole explanation of the step, never cut in the middle and never into the
+    next count; drop only the standing and talking around it.
   - **Last step:** the take with the best landing, held ≥ 0.7 s after it lands (`landing`).
   - Everything else (standing, walking into position) is dropped. It's silent.
 - **Text:** generated, not hand-timed.
