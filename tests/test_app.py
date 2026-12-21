@@ -928,7 +928,7 @@ def set_archive(page, name, layer, project, a, b):
 
 @then(names('the project list reads "{names}"'))
 def project_list(page, names):
-    shown = page.locator("#nav a + h2 ~ a").evaluate_all("links => links.map((a) => a.firstChild.textContent)")
+    shown = page.locator("#nav .project .id").evaluate_all("ids => ids.map((e) => e.textContent)")
     assert shown == listed(names)
 
 
@@ -1075,8 +1075,80 @@ def never_sideways(page, way):
 @then(names('the project list starts with "{names}"'))
 def list_starts(page, names):
     want = listed(names)
-    shown = page.locator("#nav a").all_inner_texts()[1 : len(want) + 1]
-    assert [s.split("\n")[0] for s in shown] == want, shown
+    shown = page.locator("#nav .project .id").all_inner_texts()[: len(want)]
+    assert shown == want, shown
+
+
+def listed_project(page, name):
+    return page.locator("#nav .project", has=page.get_by_text(name, exact=True))
+
+
+@then(names('the panel shows "{name}" as "{title}"'))
+def panel_title(page, name, title):
+    expect(listed_project(page, name).locator("strong")).to_have_text(title)
+
+
+@then(names('the panel says "{text}" about "{name}"'))
+def panel_says(page, text, name):
+    expect(listed_project(page, name)).to_contain_text(text)
+
+
+@then(names('the panel says nothing about sharing "{name}"'))
+def panel_no_sharing(page, name):
+    expect(listed_project(page, name).locator(".stage")).to_have_count(1)
+    expect(page.get_by_label("Sharing")).to_be_hidden()
+
+
+@then(names('the panel has "{name}" in view'))
+def panel_in_view(page, name):
+    expect(listed_project(page, name)).to_be_in_viewport()
+
+
+@when(names('they pick "{option}" as the panel\'s "{menu}"'))
+def panel_menu(page, option, menu):
+    page.locator("#nav").get_by_label(menu, exact=True).select_option(label=option)
+
+
+@when(names('they look for "{words}" in the panel'))
+def panel_search(page, words):
+    page.get_by_label("Find a project").press_sequentially(words, delay=30)
+
+
+@when("they press Enter in the panel's search")
+def panel_enter(page):
+    page.get_by_label("Find a project").press("Enter")
+
+
+@then(names('the panel\'s search still holds "{words}" and the focus'))
+def panel_search_kept(page, words):
+    expect(page.get_by_label("Find a project")).to_have_value(words)
+    expect(page.get_by_label("Find a project")).to_be_focused()
+
+
+@when(parsers.parse("they drag the panel's edge by {px:d} pixels"))
+def panel_drag(page, px):
+    box = page.get_by_role("separator", name="Panel width").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + 50
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + px, y, steps=5)
+    page.mouse.up()
+
+
+@when(names('they press "{key}" on the panel\'s edge'))
+def panel_key(page, key):
+    page.get_by_role("separator", name="Panel width").press(key)
+
+
+@when("they double-click the panel's edge")
+def panel_reset(page):
+    page.get_by_role("separator", name="Panel width").dblclick()
+
+
+@then(parsers.parse("the panel is {px:d} pixels wide"))
+def panel_wide(page, px):
+    wide = lambda: round(page.locator("#nav").bounding_box()["width"])  # noqa: E731
+    assert eventually(lambda: abs(wide() - px) <= 1), wide()
 
 
 @then(parsers.parse("the project list holds {n:d} projects"))

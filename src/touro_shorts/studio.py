@@ -51,17 +51,24 @@ def shown(rel):
     return layer and ".." not in parts and Path(rel).suffix.lower() in SHOWN
 
 
-def files(folder):
-    """Newest first, so the latest version is on top; work in progress (.part, .timeline) is hidden."""
+def dated(folder):
+    """(When it last changed, data path) of each file shown, newest first, so the latest version is on
+    top; work in progress (.part, .timeline) is hidden."""
     found = [f for f in folder.glob("*") if f.suffix.lower() in SHOWN and ".part" not in f.name]
     found = [f for f in found if ".timeline" not in f.name and not f.name.startswith(".")]
-    return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
+    return sorted(((f.stat().st_mtime, data.rel(f)) for f in found), key=lambda f: f[0], reverse=True)
+
+
+def files(folder):
+    return [rel for _, rel in dated(folder)]
 
 
 def project(name, segs):
     """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept) or
-    edited (renders in gold). Ready, scheduled and published are what Share says about a version."""
-    out = files(data.path(data.results(name)))
+    edited (renders in gold). Ready, scheduled and published are what Share says about a version.
+    It last changed when its newest raw clip, render or cover did (seconds, None without any)."""
+    raw, results = dated(data.path(data.raw(name))), dated(data.path(data.results(name)))
+    out = [rel for _, rel in results]
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
@@ -70,7 +77,8 @@ def project(name, segs):
     segs = [s | {"seen": clips.seen(s), "cut": s.get("verdict") == "keep" and s["piece"] in cut} for s in segs]
     found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
     found |= {
-        "clips": files(data.path(data.raw(name))),
+        "clips": [rel for _, rel in raw],
+        "changed": max((when for when, _ in raw + results), default=None),
         "out": out,
         "gold": [Path(f).name for f in out],
         "segments": segs,

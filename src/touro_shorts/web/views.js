@@ -78,7 +78,7 @@ function tabs(app) {
   const tab = ([page, label, layer], i) => el("a", { href: href(page), "aria-current": String(app.page === page) }, `${i + 1} · ${label}`, el("small", { textContent: layer }));
   $("#tabs").replaceChildren(...(app.friend ? [] : STAGES.map(tab)));
   document.body.dataset.page = app.page;
-  const where = placeName("#" + app.page + (app.project ? "-" + app.project : ""));
+  const where = placeName(href(app.page));
   document.title = app.friend ? "Touro Shorts" : `${where} · Touro Shorts`;
   const behind = places.behind();
   Object.assign($("#back"), { disabled: !behind, title: behind ? "Back to " + placeName(behind) : "Nowhere to go back to yet" });
@@ -87,11 +87,6 @@ function tabs(app) {
 
 const renders = (p) => p.out.filter((f) => !isImage(f));
 export const kind = (f) => (isImage(f) ? "thumbnail" : "video");  // what a file in gold is (layers.kind)
-
-function nav(app) {
-  const item = (p) => el("a", { href: `#${app.page}-${p.name}`, "aria-current": String(app.project === p.name) }, p.name, el("small", { className: "stage " + p.stage, textContent: p.stage }));
-  $("#nav").replaceChildren(el("a", { href: "#" + app.page, "aria-current": String(!app.project) }, "All projects"), el("h2", { textContent: "Projects" }), ...app.data.projects.map(item));
-}
 
 // What the Projectify button asks: Claude groups the inbox by the video each clip serves, then waits.
 const PROJECTIFY = `Projectify the inbox. Look at frames of every clip in bronze/inbox/ and say what each shows and whether the take is usable.
@@ -145,7 +140,7 @@ function overview(app) {
     return el("a", { className: "card", href: "#clips-" + p.name },
       cover ? player(app.backend, cover) : el("div", { className: "media" }, el("p", { className: "empty", textContent: "no cover yet" })),
       el("span", { className: "sticker " + p.stage, textContent: p.stage }),
-      el("strong", { textContent: p.name }), el("small", { textContent: `${p.clips.length} clip(s) · ${p.silver.length} piece(s) · ${renders(p).length} version(s)` }));
+      el("strong", { textContent: p.title }), el("small", { textContent: p.name }), el("small", { textContent: p.facts }));
   };
   $("#work").replaceChildren(el("h2", { textContent: `${app.data.projects.length} project(s)` }), grid(app.data.projects.map(card), "No projects yet: projectify the inbox first."));
   return [["Where are we?", "Give me a one-line status of every project: what is rendered, what is missing, what is next."]];
@@ -275,7 +270,7 @@ function history(app) {
 export function draw(app) {
   tabs(app);
   if (app.page === "share") return app.shareView();
-  nav(app);
+  app.panel();  // panel.js: the projects, left of the page
   const p = app.data.projects.find((x) => x.name === app.project);
   const pages = { ingest: () => ingest(app), edits: () => gold(app, p), jobs: () => history(app), clips: () => (p ? project(app, p) : overview(app)) };
   let suggestions = [];

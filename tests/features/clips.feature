@@ -6,8 +6,8 @@ Feature: Clips, keeping and trimming segments (silver)
 
   Scenario: Every project shows its stage and its counts
     When they open the "Clips" tab
-    Then the project card "261218-armada" says "1 clip(s) · 0 piece(s) · 2 version(s)"
-    And the project card "261218-au" says "1 clip(s) · 0 piece(s) · 0 version(s)"
+    Then the project card "261218-armada" says "1 clip · 0 pieces · 2 versions · 1 cover"
+    And the project card "261218-au" says "1 clip · 0 pieces · 0 versions"
 
   Scenario: Cutting silver makes one piece per kept segment
     When they open the project "261218-armada"

@@ -18,6 +18,8 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
   Local only (127.0.0.1), JSON posts from its own origin; Claude runs only `touro-shorts`, ffmpeg and
   file edits. Two backends (local server, installed app), one step at a time, its own Back button.
+- **The project panel shows a title,** the folder name as its ID, state, sharing, dates and counts; the open
+  project stays open across every tab. Width and order are kept per computer, a filter never is.
 - **A save lands where the user looked or not at all:** it names the segment as seen, checks, cuts, then
   writes; the review page sends the file's version. Every card says if it is in effect for edits.
 
@@ -37,24 +39,14 @@ Compacted on 2026-12-04 (`git log -- decisions/` has the originals); new ones be
 - 2026-12-09, the installed app wears the Verein logo (`web/logo.png`, not under the repo's license).
 - 2026-12-19, folders start with their shoot date, `<yymmdd>-<move>` (project owner).
 - 2026-12-19, recurring jobs become skills: `projectify`, `movement-videos`, `ship-work` (project owner).
+- 2026-12-19, the app's own Back button returns to the same place and scroll (bkavlak).
+- 2026-12-19, AGENTS.md keeps rules and layout, it loads every session; skills hold the steps (bkavlak).
 
 ### 2026-12-19: The app's features are Gherkin scenarios, every tab and control too (bkavlak)
 
 **Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"; "if I go from gold to silver, I still see gold … Let's be more rigorous on testing clicks"
 
 **Decision:** 79 scenarios, then every tab switch and control. Fixed: search lost focus, stale silver, a silent chat, a double press cut twice; an older folder (no silver) broke Clips: the page fills gaps and asks for a git pull.
-
-### 2026-12-19: The app's own Back button, and the place kept (bkavlak)
-
-**Feedback:** "when we get in somewhere we want to go back, for example, previously where we were"
-
-**Decision:** Back retraces every move at the same scroll; Clips and Edits keep the open project.
-
-### 2026-12-19: AGENTS.md stays short; the skills hold the steps (bkavlak)
-
-**Feedback:** "if we squeeze skills into agents.md would it lead better results?" (no: it loads in every session)
-
-**Decision:** AGENTS.md keeps rules, layout and one line per skill; skills hold Steps, Done when, Mistakes.
 
 ### 2026-12-20: The chat says when Claude is signed out; the mic uses Claude's dictation (bkavlak)
 
@@ -87,3 +79,9 @@ over a kept segment. All 73 Dec 8-18 candidates were labelled from 5 fps frames,
 **Feedback:** "annotations are more like tags and dynamically grown … keeps these lists also in the repository so that we can update our collaborated code source"
 
 **Decision:** a segment has its fixed `label` (rules depend on it) plus free `tags`, set on its Clips card or by `tag`. Tags come from `src/touro_shorts/tags.json`; a new one joins it on save (`annotations.save`), so the pull request that ships the work carries the grown list, and Claude annotates from it.
+
+### 2026-12-21: A richer project panel, sized by its edge (bkavlak)
+
+**Feedback:** "better metadata about the project, the state … whether a video is shared already … filter them, sort them … adjust the size of that panel"
+
+**Decision:** `web/panel.js` reads the title from the folder name (`SPELLED` restores accents) and sharing from the Share list. The date is the shoot's: Drive says every project was created the day it was copied in. `state` gains `changed`, its newest file.

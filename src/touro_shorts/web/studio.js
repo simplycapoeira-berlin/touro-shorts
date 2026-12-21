@@ -10,15 +10,18 @@ import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, marks, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { arrived, chat, mic, say } from "./chat.js";
+import { describe, panel } from "./panel.js";
 import * as places from "./places.js";
 
-const app = { page: "ingest", project: "", friend: false, drafts: new Map(), saved: new Map(), data: { inbox: [], shoots: [], projects: [], jobs: [] } };
+const app = { page: "ingest", project: "", friend: false, videos: null, drafts: new Map(), saved: new Map(), data: { inbox: [], shoots: [], projects: [], jobs: [] } };
 
 // The page lives in the URL (#ingest, #clips-<project>, #edits-<project>, #share, #jobs), so back and
 // forward work. Plain names only: a claude.ai artifact passes no "/" in its hash; project folders are slugs.
+// A page without projects (Ingest, Share, Jobs) keeps the open one, so Clips and Edits come back to it.
 function route() {
   const hash = location.hash.slice(1), [stage] = hash.match(/^(clips|edits)(?=-)/) || [""];
-  const project = stage ? hash.slice(stage.length + 1) : "";
+  const every = ["clips", "edits"].includes(hash);  // the page of all projects: lets go of the open one
+  const project = stage ? hash.slice(stage.length + 1) : every ? "" : app.project;
   const page = app.friend ? "share" : stage || STAGES.find(([p]) => p === hash)?.[0] || "ingest";
   Object.assign(app, { page, project });
   document.body.classList.toggle("friend", app.friend);
@@ -44,6 +47,7 @@ async function refresh(given = null) {  // given: the state the store's watcher 
   } catch (error) {
     problem("Can't read the projects", `${error.message}. Is the store folder synced, and does \`uv run touro-shorts state\` work in the touro-shorts folder?`);
   }
+  describe(app.data.projects, app.videos);
   arrived(app.backend, app.data.projects.flatMap((p) => p.out));
   draw(app);
   if (app.data.old) $("#status").textContent = OLD;
@@ -136,7 +140,10 @@ async function promote(p, render) {
 
 // Which versions friends can see: Edits marks each one that is in the Share list, with its status there.
 function listed(videos) {
+  app.videos = videos;
   app.onWall = new Map(videos.map((v) => [`${v.project}/${v.file}`, String(v.status || "")]));
+  describe(app.data.projects, videos);
+  app.panel?.();
   marks(app);
 }
 
@@ -178,6 +185,7 @@ function start(backend) {
     $("#work").focus({ preventScroll: true });  // screen readers start at the new page, not at the tab pressed
   });
   $("#back").onclick = places.back;
+  app.panel = panel(app);
   route();
   services();
   mic();

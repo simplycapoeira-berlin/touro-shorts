@@ -20,8 +20,8 @@ This file says *what* and *why*; [STYLE.md](STYLE.md) the visual rules, [decisio
 
 ## What a user does: one platform, a layer per stage
 
-One app for every account: a board of projects, each in a stage, and the history of every job
-that ran. A project moves on only when a user says so; each stage fills one layer of the shared Drive.
+One app for every account: a panel of projects (state, shared or not, dates, counts; search, filter,
+sort), and the history of every job. A project moves on only when a user says so; each stage fills one layer of the shared Drive.
 
 1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app, or put them in the Drive inbox
    from a phone. Claude projectifies them into one project per movement; bronze keeps the raw
