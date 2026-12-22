@@ -20,6 +20,13 @@ GRID = (285, 1635)  # rows the profile grid shows (its 4:5 middle); the card mus
 GRID_PAD = 40
 LOW = 4  # the body mask is computed at 1/4 size: enough to find Touro, fast
 BODY = 40  # mean RGB difference from the empty gym that counts as Touro
+MOVING = 16  # RGB spread over a card's life where someone moves
+BUSIER = 0.15  # how much busier than the frame's usual column or row the performer's are
+PAD = 24  # px of air kept between text and the performer
+SEEN_FPS = 4  # frames a second looked at to keep cards off the performer
+SAFE_BOTTOM = int(cards.H * 0.65)  # Instagram's caption and buttons cover the bottom ~35%
+PLACE_STEP = 40  # px between the heights a card may take
+MIN_SCALE = 0.45  # smaller than a shrunk card is unreadable: overlap instead
 FAIL_CARD = "Not like this"  # the fail hook's card (STYLE.md §8)
 NAMELESS = (
     'the cover needs the move\'s name: give the hook or outro clip a "text" (after a fail hook, the last step a "move")'
@@ -52,14 +59,77 @@ def moment(edit, length):
 
 def frames(cut, brightness, scale=1):
     """Frames of a cut ({src, start, end}), cropped and graded by the render's own timeline."""
-    w, h = cards.W // scale, cards.H // scale
     with tempfile.TemporaryDirectory() as tmp:
         dst = Path(tmp) / "cut.mp4"
         timeline.assemble([cut], brightness, dst)
-        fps = [] if scale == 1 else ["-vf", f"fps=2,scale={w}:{h}"]  # the empty gym: 2 frames a second do
-        decode = ["ffmpeg", "-v", "error", "-i", str(dst), *fps, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-        raw = subprocess.run(decode, capture_output=True, check=True).stdout
+        return decoded(dst, scale)
+
+
+def decoded(video, scale=1, fps=2):
+    """A video's frames as RGB arrays; scaled down, `fps` a second (the empty gym: 2 do)."""
+    w, h = cards.W // scale, cards.H // scale
+    sample = [] if scale == 1 else ["-vf", f"fps={fps},scale={w}:{h}"]
+    decode = ["ffmpeg", "-v", "error", "-i", str(video), *sample, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    raw = subprocess.run(decode, capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+
+
+def keep_clear(cut, shown):
+    """Text never shadows the performer when it can help it (decisions/style.md): each card of `shown`
+    gets the place ("side", "top") and, only if no full-size place is clear, the "scale" that keeps it
+    off where the performer moves while it is on screen. `cut` is the joined timeline, without cards."""
+    seen = decoded(cut, LOW, SEEN_FPS)
+    for i, card in enumerate(shown):
+        on = seen[[k for k in range(len(seen)) if card["in"] <= k / SEEN_FPS <= cards.gone(card)]]
+        box = performer(on) if len(on) > 1 and "top" not in card else None
+        if box:
+            card["side"], card["top"], card["scale"] = clear_place(box, places(card, i))
+
+
+def performer(frames):
+    """The box (x0, y0, x1, y1, full-size px) where someone moves across these small frames: the columns
+    and rows that change more than the rest of the frame (camera shake moves everything a little)."""
+    moving = frames.astype(np.int16).std(axis=0).mean(axis=2) > MOVING
+    cols = np.flatnonzero(moving.mean(axis=0) > np.median(moving.mean(axis=0)) + BUSIER)
+    if not len(cols):
+        return None
+    rows = np.flatnonzero(moving[:, cols].mean(axis=1) > np.median(moving.mean(axis=1)) + BUSIER)
+    if not len(rows):
+        return None
+    return (LOW * cols[0] - PAD, LOW * rows[0] - PAD, LOW * (cols[-1] + 1) + PAD, LOW * (rows[-1] + 1) + PAD)
+
+
+def places(card, index):
+    """Where a card may stand {(side, top): its full-size box}: its own side first, then the other,
+    from the top of the safe zone down to where Instagram's caption starts."""
+    own = "left" if cards.compose(card, index)["side"] > 0 else "right"
+    found = {}
+    for side in [own, {"left": "right", "right": "left"}[own]]:
+        placed = dict(card, side=side)
+        layer = cards.overlay_card(
+            Image.new("RGBA", (cards.W, cards.H)), cards.compose(placed, index), placed, card["hit"]
+        )
+        x0, y0, x1, y1 = layer.getbbox()
+        for top in range(cards.TEXT_TOP, SAFE_BOTTOM - (y1 - y0), PLACE_STEP):
+            found[side, top] = (x0, y0 + top - cards.TEXT_TOP, x1, y1 + top - cards.TEXT_TOP)
+    return found
+
+
+def clear_place(body, boxes):
+    """(side, top, scale): the place where the card stays clear of the performer's box at the largest
+    scale (it shrinks toward its own top corner); ties keep the earliest place, the card's own."""
+
+    def fit(place):
+        (side, top), (x0, _, x1, y1) = place, boxes[place]
+        anchor = cards.MARGIN_X if side == "left" else cards.W - cards.MARGIN_X
+        if top >= body[3] or y1 <= body[1]:
+            return 1.0  # wholly above or below the performer
+        beside = (body[0] - anchor) / (x1 - anchor) if side == "left" else (anchor - body[2]) / (anchor - x0)
+        above = (body[1] - top) / (y1 - top)
+        return min(1.0, max(beside, above, MIN_SCALE))
+
+    best = max(boxes, key=fit)  # max keeps the first of equals
+    return (*best, round(fit(best), 2))
 
 
 def body(frame, empty):

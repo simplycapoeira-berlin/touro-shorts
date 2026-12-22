@@ -29,7 +29,7 @@ and yellow stay exact and pop more against the calmer background.
 - Instagram UI covers about the top 14%, the bottom 35%, and a button rail on the right
   (Meta Reels ad safe-zone guidance). Text starts at y=280 with 72 px side margins.
 - **Text never blocks the movement.** A card only appears while the body is clear of the upper
-  band (e.g. not during a jump kick), and sits above the head.
+  band, and the render moves it off the performer (beside, above, or smaller if it must).
 - **The movement may remove the text.** A kick sweeping through the band knocks the letters off
   in the leg's direction (`"kick"`): the payoff of type and body sharing a space, best as a close.
 - At most one card on screen, ≤ 6 words.

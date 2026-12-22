@@ -102,3 +102,24 @@ def test_the_picker_offers_each_edits_parts_and_says_why_one_has_no_cover(counte
     assert '"type" must be one of' in b["problem"] and b["title"] == "b"
     assert (a["name"], a["at"], a["src"]) == ("Like this: armada", 0.7, "bronze/armada/IMG_1.MOV")
     assert a["parts"] == [{"part": "Hook", "src": a["src"], "start": 0.1, "end": 0.9}] and "problem" not in a
+
+
+def still_gym_with(x0, x1, y0, y1, n=6):
+    """Small frames of a still gym where someone moves inside the given full-size box."""
+    rng = np.random.default_rng(0)
+    frames = np.full((n, cards.H // thumbnail.LOW, cards.W // thumbnail.LOW, 3), 120, np.uint8)
+    for f in frames:
+        f[y0 // 4 : y1 // 4, x0 // 4 : x1 // 4] = rng.integers(0, 255, (3,))
+    return frames
+
+
+def test_text_stays_off_the_performer():
+    # the user: "please avoid texts overlapping with Nego ... we should avoid shadowing the performer"
+    body = thumbnail.performer(still_gym_with(380, 700, 300, 1500))
+    assert body[0] <= 380 and body[2] >= 700 and body[1] <= 300, "the box holds where he moves"
+    card = {"text": "Pisão rodado", "in": 0.0, "hit": 0.5, "out": 2.0}
+    side, top, scale = thumbnail.clear_place(body, thumbnail.places(card, 0))
+    assert scale < 1, "no full-size place is clear beside a performer in the middle: it gets smaller"
+    below = thumbnail.clear_place((380, 900, 700, 1500), thumbnail.places(card, 0))
+    assert below == ("left", cards.TEXT_TOP, 1.0), "room above the performer: it stays where it was"
+    assert thumbnail.performer(still_gym_with(0, 0, 0, 0)) is None, "nobody moves: the card keeps its place"
