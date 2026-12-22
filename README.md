@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The capoeira shorts studio of <a href="https://sc-capoeira.de/">Simplesmente Capoeira</a>.</b><br>
-  Drop in a shoot, talk to Claude, get brand-perfect shorts, and share them with the whole group.
+  Drop in a shoot, tell Claude in your project what to make, get brand-perfect shorts, and share them with the whole group.
 </p>
 
 <p align="center"><img src="https://img.shields.io/badge/format-1080×1920%20·%2012–20s-111111?style=for-the-badge" alt="format"> <img src="https://img.shields.io/badge/layers-bronze%20·%20silver%20·%20gold-F7E018?style=for-the-badge&labelColor=111111" alt="layers"> <img src="https://img.shields.io/badge/edits%20with-Claude-F7E018?style=for-the-badge&labelColor=111111" alt="Claude"> <img src="https://img.shields.io/badge/python-3.13%20·%20uv-F7E018?style=for-the-badge&labelColor=111111" alt="python"></p>
@@ -27,14 +27,14 @@ footage, the same versions and the same history. The app finds that folder by it
 
 <p align="center"><img src="docs/readme/layers.jpg" alt="Bronze raw footage, silver clips, gold edits" width="100%"></p>
 
-**1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. Claude looks at every clip, groups them into one project per move, and asks before it moves anything.
+**1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. **Projectify** copies a request to paste to Claude in your own Claude project: it looks at every clip, groups them into one project per move, and asks before it moves anything.
 <img src="docs/readme/ingest.jpg" alt="Ingest tab" width="100%">
 
-**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again.
+**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again. The panel on the left finds, filters and sorts the projects by state, sharing and date.
 <img src="docs/readme/clips.jpg" alt="Clips tab in dark mode" width="100%">
 
-**3 · Edits (gold).** Ask Claude, in your Claude project, for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
-<img src="docs/readme/edits.jpg" alt="Edits tab (an earlier version, with a chat)" width="100%">
+**3 · Edits (gold).** Ask Claude, in your Claude project, for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest. The app has no chat of its own; its buttons copy ready-made requests for Claude.
+<img src="docs/readme/edits.jpg" alt="Edits tab: the project panel, every version, and requests to copy for Claude" width="100%">
 
 **4 · Share.** A wall of finished shorts and their alternative thumbnails, each marked video or thumbnail, with Download links for the whole group. Friends see only this, read-only. Mark a video published once it's live.
 <img src="docs/readme/share.jpg" alt="Share wall" width="100%">
@@ -67,7 +67,7 @@ uv run touro-shorts render gold/<p>/edits/<yymmdd>-<name>.json # a new version: 
 uv run touro-shorts thumbnail gold/<p>/edits/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
 ```
 
-`peaks`, `sheet`, `segment`, `share`, `drop`, `check`, `jobs`, `migrate`, `clean` and `archive` are listed by `uv run touro-shorts`.
+`peaks`, `sheet`, `segment`, `pictures`, `share`, `drop`, `check`, `jobs`, `migrate`, `clean` and `archive` are listed by `uv run touro-shorts`.
 
 ## The edit file
 

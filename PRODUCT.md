@@ -10,8 +10,8 @@ This file says *what* and *why*; [STYLE.md](STYLE.md) the visual rules, [decisio
 
 - **Capoeira groups and schools** (first: Simplesmente Capoeira) that post short movement videos
   and want them to look like their brand, every time.
-- **Editors** in those groups: people who know capoeira but not video tools. They talk to Claude
-  instead of learning an editor.
+- **Editors** in those groups: people who know capoeira but not video tools. They tell Claude,
+  in their own Claude project, what they want instead of learning an editor; the app itself has no chat.
 - **Players on camera** (first: Touro). Their movement is the content. The product's job is to
   frame it, never to cover it.
 - **Friends of the group**, who open the shared app on a phone to download the gold videos and

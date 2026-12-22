@@ -8,7 +8,7 @@
 .chip b { font-weight: 900; margin-left: 6px; }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .bar input { margin-left: auto; height: 38px; border: 1px solid #ddd; border-radius: var(--pill); background: var(--card); color: var(--fg); padding: 0 16px; }
-.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 26px 18px; padding: 20px 0 40px; }
+div.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 26px 18px; padding: 20px 0 40px; }
 .wall .card { display: flex; flex-direction: column; gap: 8px; cursor: pointer; outline-offset: 4px; }
 .poster { position: relative; aspect-ratio: 9 / 16; background: #111; overflow: hidden; border-radius: var(--r-media); transition: transform .25s, box-shadow .25s; }
 .wall .card:hover .poster, .wall .card:focus-visible .poster { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,.18); }
@@ -38,4 +38,4 @@ form.fields label { display: grid; gap: 4px; font-weight: 700; font-size: 13px; 
 form.fields .full { grid-column: 1 / -1; }
 form.fields input, form.fields select, form.fields textarea { border: 1px solid #ddd; border-radius: 12px; background: var(--card); color: var(--fg); padding: 8px 12px; min-height: 40px; }
 .fb { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
-@media (max-width: 600px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } form.fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { div.wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } form.fields { grid-template-columns: minmax(0, 1fr); } }
