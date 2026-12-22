@@ -30,7 +30,7 @@ footage, the same versions and the same history. The app finds that folder by it
 **1 · Ingest (bronze).** Drop clips on the page or into the Drive inbox from your phone. **Projectify** copies a request to paste to Claude in your own Claude project: it looks at every clip, groups them into one project per move, and asks before it moves anything.
 <img src="docs/readme/ingest.jpg" alt="Ingest tab" width="100%">
 
-**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again. The panel on the left finds, filters and sorts the projects by state, sharing and date.
+**2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again. **Pick a cover frame** makes the cover from the exact frame you choose. The panel on the left finds, filters and sorts the projects by state, sharing and date.
 <img src="docs/readme/clips.jpg" alt="Clips tab in dark mode" width="100%">
 
 **3 · Edits (gold).** Ask Claude, in your Claude project, for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest. The app has no chat of its own; its buttons copy ready-made requests for Claude.
@@ -64,10 +64,10 @@ uv run touro-shorts review silver/annotations/<yymmdd>.json   # keep, reject, tr
 uv run touro-shorts sort silver/annotations/<yymmdd>.json     # tagged clips move into bronze/<p>/
 uv run touro-shorts slice <p>                                 # cut the kept segments into silver
 uv run touro-shorts render gold/<p>/edits/<yymmdd>-<name>.json # a new version: gold/<p>/<name>-v<n>.mp4
-uv run touro-shorts thumbnail gold/<p>/edits/<yymmdd>-<name>.json [t]  # the Instagram cover, a real frame
+uv run touro-shorts thumbnail gold/<p>/edits/<yymmdd>-<name>.json [t] [clip]  # the Instagram cover, a real frame
 ```
 
-`peaks`, `sheet`, `segment`, `pictures`, `share`, `drop`, `check`, `jobs`, `migrate`, `clean` and `archive` are listed by `uv run touro-shorts`.
+`peaks`, `sheet`, `covers`, `segment`, `pictures`, `share`, `drop`, `check`, `jobs`, `migrate`, `clean` and `archive` are listed by `uv run touro-shorts`.
 
 ## The edit file
 

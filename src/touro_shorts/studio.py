@@ -15,7 +15,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import annotations, archive, clips, data, jobs, layers, pictures, review, store
+from . import annotations, archive, clips, data, jobs, layers, pictures, review, store, thumbnail
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
@@ -134,6 +134,8 @@ STEPS = {  # what the page's buttons may run: name -> (function, how many argume
     "segment": (clips.segment, 5),
     "tag": (clips.tag, 5),
     "pictures": (illustrate, 0),
+    "covers": (thumbnail.covers, 1),
+    "thumbnail": (thumbnail.make, 3),
     "store": (store.init, None),  # no folder: look for it; one folder: the one the user picked
     "archive": (archive.archive_layers, None),
 }
@@ -154,6 +156,9 @@ def allowed(name, args):
         ok = shown(f"{data.results(args[0])}/{args[1]}")
     elif name == "segment":
         ok = args[0] in state()["shoots"] and args[4] in ("keep", "reject")
+    elif name == "thumbnail":  # an edit in the store, and the raw clip its frame comes from
+        edits = [data.rel(f) for f in data.records(f"{data.edits('*')}/*.json")]
+        ok = args[0] in edits and args[2].startswith("bronze/") and shown(args[2])
     elif name == "tag":
         ok = args[0] in state()["shoots"]
     else:

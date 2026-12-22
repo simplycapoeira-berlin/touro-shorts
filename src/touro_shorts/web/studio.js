@@ -10,6 +10,7 @@ import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, marks, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
 import { ask, requests } from "./ask.js";
+import { pickCover } from "./cover.js";
 import { describe, panel } from "./panel.js";
 import * as places from "./places.js";
 
@@ -185,6 +186,7 @@ function start(backend) {
     backend,
     step,
     promote,
+    pickCover: (p, cover) => pickCover(app, p, cover),
     redraw: () => draw(app),
     ask,
     requests,
