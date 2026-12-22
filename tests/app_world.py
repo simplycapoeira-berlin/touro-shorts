@@ -1,5 +1,5 @@
 """The mock world the app's feature scenarios run in: a shoot in the store (the shared Drive folder),
-a simulated Claude, and the claude.ai services a friend or the desktop app would have (tests/features/)."""
+and the claude.ai services a friend or the desktop app would have (tests/features/)."""
 
 import base64
 import contextlib
@@ -15,7 +15,6 @@ from touro_shorts import cli
 
 SHOOT = "261218"
 ARMADA, AU = "261218-armada", "261218-au"
-RENDER = f"gold/{ARMADA}/armada-hook-v2.mp4"  # the render the simulated Claude names
 
 
 def clip(folder):
@@ -70,31 +69,6 @@ def jpeg():
     out = io.BytesIO()
     Image.new("RGB", (108, 192), "gold").save(out, "JPEG")
     return out.getvalue()
-
-
-class Claude:
-    """The chat's Claude, simulated: it answers every message with a line that names a render."""
-
-    def __init__(self):
-        self.asked, self.delay, self.missing, self.signed_out, self.logins = [], 0.0, False, False, 0
-        self.names = RENDER
-
-    def __call__(self, message, session=None):
-        self.asked.append(message)
-        if self.missing:  # what Popen raises when the claude command isn't installed
-            raise FileNotFoundError("claude is not installed")
-        time.sleep(self.delay)
-        if self.signed_out:  # what studio.events makes of Claude Code's answer when its login is gone
-            yield {"text": "Failed to authenticate: OAuth session expired and could not be refreshed"}
-            yield {"text": "Claude isn't signed in on this computer.", "login": True}
-            return
-        yield {"text": f"Here it is: {self.names}"}
-        yield {"done": "ok", "session": "s1"}
-
-    def login(self):  # the browser sign-in, finished at once
-        self.logins += 1
-        self.signed_out = False
-        return "Login successful"
 
 
 def files(folder):

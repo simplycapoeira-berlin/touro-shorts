@@ -12,12 +12,11 @@ Feature: Ingest, bringing a shoot into projects (bronze)
       | 1     | Projectify 1 clip(s)   |
       | 3     | Projectify 3 clip(s)   |
 
-  Scenario Outline: Dropping clips adds them to the inbox and asks Claude about them
+  Scenario Outline: Dropping clips adds them to the inbox
     Given the mock shoot is on this computer
     And an editor opens the studio
     When they drop the files "<files>" on the page
     Then the inbox shows "IMG_9001.MOV, <files>"
-    And the chat shows "I just added"
 
     Examples:
       | files                      |

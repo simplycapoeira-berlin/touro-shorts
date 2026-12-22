@@ -10,8 +10,8 @@ This file says *what* and *why*; [STYLE.md](STYLE.md) the visual rules, [decisio
 
 - **Capoeira groups and schools** (first: Simplesmente Capoeira) that post short movement videos
   and want them to look like their brand, every time.
-- **Editors** in those groups: people who know capoeira but not video tools. They talk to Claude
-  instead of learning an editor.
+- **Editors** in those groups: people who know capoeira but not video tools. They tell Claude,
+  in their own Claude project, what they want instead of learning an editor; the app itself has no chat.
 - **Players on camera** (first: Touro). Their movement is the content. The product's job is to
   frame it, never to cover it.
 - **Friends of the group**, who open the shared app on a phone to download the gold videos and
@@ -20,15 +20,15 @@ This file says *what* and *why*; [STYLE.md](STYLE.md) the visual rules, [decisio
 
 ## What a user does: one platform, a layer per stage
 
-One app for every account: a board of projects, each in a stage, and the history of every job
-that ran. A project moves on only when a user says so; each stage fills one layer of the shared Drive.
+One app for every account: a panel of projects (state, shared or not, dates, counts; search, filter,
+sort), and the history of every job. A project moves on only when a user says so; each stage fills one layer of the shared Drive.
 
 1. **Ingest (bronze).** Deliver a shoot: drop the clips on the app, or put them in the Drive inbox
    from a phone. Claude projectifies them into one project per movement; bronze keeps the raw
    footage as delivered, with its metadata (`delivery.json`). The project shows *filmed*.
 2. **Clips (silver).** Claude annotates the footage; users see every annotation, keep or reject each
    segment and drag its range on the clip. Only kept segments count for edits; they are cut into silver (*clipped*).
-3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
+3. **Edits (gold).** Tell Claude what to make, in your own Claude project. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
 4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with
    friends to download on a phone; the owner marks them *scheduled* or *published*. **Jobs** lists every step.

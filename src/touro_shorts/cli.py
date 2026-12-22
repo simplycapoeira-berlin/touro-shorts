@@ -22,12 +22,11 @@ Usage:
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
     touro-shorts sort <annotations.json>       # move tagged clips from bronze/inbox/ into bronze/<project>/
     touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
-    touro-shorts studio [port]                 # opens the studio: drop clips, chat with Claude, see versions
+    touro-shorts studio [port]                 # opens the studio: drop clips, pick segments, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
     touro-shorts stamp | watch                 # the store's stamp, once or on every change (new results)
-    touro-shorts chat [session] < message      # one studio chat turn, as JSON lines (for its desktop app)
     touro-shorts preview <clip>                # a small copy that plays in the desktop app: silver/previews/
-    touro-shorts login                         # signs Claude in on this computer (the chat's Sign in button)
+    touro-shorts pictures                      # a frame of its own footage for each project without a cover
 
 The edit file format is in the README; the design rules behind it are in STYLE.md.
 """
@@ -202,11 +201,6 @@ def preview(clip):
     print(data.rel(small))
 
 
-def chat(session=None):
-    for event in studio.chat(sys.stdin.read(), session):
-        print(json.dumps(event), flush=True)
-
-
 COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "render": (render, 1, 1),
     "peaks": (peaks, 1, 1),
@@ -230,9 +224,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
     "stamp": (lambda: print(json.dumps({"stamp": store.stamp()})), 0, 0),
     "watch": (studio.watch, 0, 0),
-    "chat": (chat, 0, 1),
     "preview": (preview, 1, 1),
-    "login": (lambda: print(studio.login()), 0, 0),
+    "pictures": (studio.illustrate, 0, 0),
 }
 
 

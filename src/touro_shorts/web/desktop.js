@@ -52,9 +52,9 @@ export async function connect(desktop, folder) {
   if (!(await desktop.fs.exists(`${repo}/src/touro_shorts/studio.py`))) throw new Error(`${repo} is not a touro-shorts folder`);
   try { localStorage.setItem(REPO_KEY, repo); } catch { /* remembered only for convenience */ }
 
-  // A login shell, so uv and claude are on PATH as in the user's terminal; arguments never pass through a shell string.
+  // A login shell, so uv is on PATH as in the user's terminal; arguments never pass through a shell string.
   // Its profile may print a banner first, so the command's own output starts after MARK.
-  const run = (args, { input = "", onOut } = {}) => new Promise((resolve, reject) => {
+  const run = (args, { onOut } = {}) => new Promise((resolve, reject) => {
     const child = desktop.childProcess.spawn("/bin/bash", ["-lc", `printf '${MARK}'; cd "$1" && shift && exec uv run touro-shorts "$@"`, "touro-shorts", repo, ...args]);
     let out = "", err = "", head = "";
     child.stdout.on("data", (piece) => {
@@ -69,10 +69,10 @@ export async function connect(desktop, folder) {
     child.stderr.on("data", (piece) => { err += piece; });
     child.on("error", reject);
     child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(err.trim().split("\n").pop() || `touro-shorts ${args[0]} failed`))));
-    child.stdin.write(input).then(() => child.stdin.end());
+    child.stdin.end();
   });
 
-  let accepts = [], session = "", data = `${repo}/data`;  // `state` names the real data folder
+  let accepts = [], data = `${repo}/data`;  // `state` names the real data folder
   const images = new Map(), playing = new Map();  // videos read into memory, oldest first
   const blob = async (path) => {
     const bytes = await desktop.fs.readFile(`${data}/${path}`);
@@ -111,10 +111,6 @@ export async function connect(desktop, folder) {
       }
     },
     open: (path) => desktop.shell.openPath(`${data}/${path}`).catch((error) => { throw plain(error); }),  // the Mac's own player
-    chat(message, onEvent) {
-      const feed = jsonLines((event) => { session = event.session || session; onEvent(event); });
-      return run(session ? ["chat", session] : ["chat"], { input: message, onOut: feed });
-    },
     async upload(file) {  // the server's rules: a clip type it accepts, and never over an existing clip
       const ext = "." + file.name.split(".").pop().toLowerCase();
       if (file.name.startsWith(".") || file.name.includes("/") || !accepts.includes(ext)) return { ok: false, text: `only ${accepts.join("/")} clips` };
@@ -128,16 +124,13 @@ export async function connect(desktop, folder) {
     step(name, args) {  // the same commands as the server's buttons, each recorded as a job
       return run([name, ...args.map(String)]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
     },
-    login() {  // Claude Code's own sign-in: it opens the browser and answers once the user signed in
-      return run(["login"]).then((text) => ({ ok: true, text }), (error) => ({ ok: false, text: error.message }));
-    },
     watch(onChange) {  // one `touro-shorts watch` for the window's life: a line, with the state, whenever the store changes
       let first = true;
       const told = ({ state }) => {
         if (first) first = false;
         else onChange(state);  // the page draws it as it is, without starting another process
       };
-      run(["watch"], { onOut: jsonLines(told) }).catch(() => {});  // gone: results show after each step and chat
+      run(["watch"], { onOut: jsonLines(told) }).catch(() => {});  // gone: results show after each step
     },
     review(shoot) {  // runs until the app closes; it opens its page in the browser
       run(["review", `annotations/${shoot}.json`]).catch(() => {});

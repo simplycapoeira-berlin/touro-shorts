@@ -24,9 +24,9 @@ Feature: Edits, every version of every edit (gold)
     Then "armada-hook-v1.mp4" shows the button "Remove"
     And the versions of "261218-armada" are "armada-hook-v2.mp4, armada-hook-v1.mp4"
 
-  Scenario: Feedback starts a message about the version
+  Scenario: Feedback copies the version's path to start a message with
     When they press "Feedback…" on "armada-hook-v2.mp4"
-    Then the message box holds "About gold/261218-armada/armada-hook-v2.mp4: "
+    Then the request copied for Claude says "About gold/261218-armada/armada-hook-v2.mp4: "
 
   Scenario: Every version says it is a video, every cover that it is a thumbnail
     Then "armada-hook-v2.mp4" is marked as a video

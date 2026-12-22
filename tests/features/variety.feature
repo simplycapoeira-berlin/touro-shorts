@@ -48,7 +48,7 @@ Feature: The same features with more varied data and screens
     And an editor opens the studio
     When they drop the files "A1.MOV, A2.MOV, A3.MOV, A4.MOV, A5.MOV, A6.MOV, A7.MOV, A8.MOV, A9.MOV, A10.MOV" on the page
     Then the inbox shows "IMG_9001.MOV, A1.MOV, A2.MOV, A3.MOV, A4.MOV, A5.MOV, A6.MOV, A7.MOV, A8.MOV, A9.MOV, A10.MOV"
-    And the status is empty
+    And the status says "10 clip(s) added to the inbox."
 
   Scenario Outline: Filters and search together
     Given the Share list holds these videos

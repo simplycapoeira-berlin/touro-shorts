@@ -31,7 +31,7 @@ package `src/touro_shorts/` (`uv sync`, command `touro-shorts`), one module per 
 | Render versions | `src/touro_shorts/versions.py` | how renders are numbered, kept or cleaned |
 | Store, layers, archives | `src/touro_shorts/store.py`, `layers.py`, `archive.py` | where data lives, moves or is archived |
 | Annotations, review page | `src/touro_shorts/annotations.py`, `review.py` | what clips show, how users pick them |
-| The app (studio) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` | how users talk to Claude and see versions |
+| The app (studio) | `src/touro_shorts/studio.py`, `src/touro_shorts/web/` | how users see, pick and share versions |
 | Commands | `src/touro_shorts/cli.py` | a new command; it only wires the modules together |
 | Brand fonts | `src/touro_shorts/fonts/` | never, unless the brand changes (a decision) |
 | Tests | `tests/` (`goldens/` frames, `features/` app scenarios) | every rule and behaviour |

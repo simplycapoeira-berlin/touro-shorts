@@ -61,14 +61,23 @@ def poster(project, name):
         length = timeline.duration(render)
     except ValueError:
         return None
-    edit = made_by(project, re.sub(r"-v\d+$", "", render.stem))  # the stem before versions.py numbered it
-    at = thumbnail.moment(edit, length) if edit else min(thumbnail.PEAK, length / 2)
+    at = shows(project, name, length)
     rel = f"{data.results(project)}/posters/{render.stem}.jpg"
     data.path(rel).parent.mkdir(exist_ok=True)
-    at = f"{min(at, length - 0.1):.3f}"
-    frame = ["-frames:v", "1", "-vf", f"scale={POSTER_W}:-2", "-q:v", "3", str(data.path(rel))]
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", at, "-i", str(render), *frame], check=True)
-    return rel
+    return rel if still(render, min(at, length - 0.1), data.path(rel), f"scale={POSTER_W}:-2") else None
+
+
+def shows(project, name, length):
+    """The second of a render that shows its move: its edit knows (thumbnail.moment), else about the hook's peak."""
+    edit = made_by(project, re.sub(r"-v\d+$", "", Path(name).stem))  # the stem before versions.py numbered it
+    return thumbnail.moment(edit, length) if edit else min(thumbnail.PEAK, length / 2)
+
+
+def still(video, at, dst, size):
+    """Write one frame of a video as a JPEG, sized by an ffmpeg filter; whether it worked."""
+    frame = ["-frames:v", "1", "-vf", size, "-q:v", "3", str(dst)]
+    done = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(at, 0):.3f}", "-i", str(video), *frame])
+    return done.returncode == 0 and dst.is_file()
 
 
 def made_by(project, stem):

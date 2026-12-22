@@ -113,7 +113,7 @@ export function share(app) {
       el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), ...kinds, search),
       wall(),
     );
-    $("#chips")?.replaceChildren();  // the wall on its own has no chat
+    $("#asks")?.replaceChildren();  // the wall on its own has no requests
   }
 
   async function save(v) {

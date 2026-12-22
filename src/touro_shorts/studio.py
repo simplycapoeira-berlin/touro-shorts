@@ -1,67 +1,55 @@
-"""The studio: one local page for the whole job. Drop clips in, talk to Claude, watch versions.
+"""The studio: one local page for the whole job. Drop clips in, pick segments, compare and share versions.
 
-The chat runs Claude Code headless in this repo, so it follows the same skills, rules and decisions
-as any other session; the page only shows what is on disk and passes messages along. It listens on
-127.0.0.1 only and refuses requests from other sites, because a chat message can run commands."""
+It shows what is on disk and runs a few steps itself; editing is asked of Claude in the user's own
+project, not here. It listens on 127.0.0.1 only and refuses requests from other sites, because a step
+changes files."""
 
 import contextlib
 import io
 import json
 import mimetypes
-import os
-import re
-import subprocess
 import threading
 import time
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from subprocess import DEVNULL, PIPE, STDOUT
 from urllib.parse import unquote
 
-from . import annotations, archive, clips, data, jobs, layers, review, store
+from . import annotations, archive, clips, data, jobs, layers, pictures, review, store
 
 VIDEO = {".mov", ".mp4", ".m4v"}
 SHOWN = VIDEO | {".jpg", ".jpeg", ".png"}
-BRIEF = """You are the editor in the touro-shorts studio, a chat page for capoeira editors who
-don't know video tools. Touro is the player on camera. Use the capoeira-shorts skill for every edit.
-- Footage, edits and renders live in the store, the shared Drive folder in store.local, in layers:
-  bronze/<p>/ raw clips, silver/<p>/ cut segments and silver/annotations/, gold/<p>/ renders and
-  covers, gold/<p>/edits/ edit files. touro-shorts takes paths inside it (gold/<p>/edits/x.json);
-  ffmpeg, ls and Read need the store's folder in front.
-- New clips arrive in bronze/inbox/ (the inbox). Look at frames, say what each clip shows (movement, take quality), and
-  guess which video the user wants. Say your guess and ask before you annotate, cut or render.
-- Offer 2 or 3 concrete alternatives when the request is open. Point out mistakes early (shaky or
-  cut-off takes, a repeated step, a step that doesn't land clean).
-- Keep replies short and plain: the user reads them on a page, not in a terminal.
-- Name every render and cover by its data path (gold/<p>/<file>), so the page shows it.
-- Label and tag segments with the shared tags in src/touro_shorts/tags.json (`touro-shorts tag`);
-  give a new tag a one-line meaning there.
-- After review, cut silver (touro-shorts slice). Friends see what the user shares in the app.
-- Never delete versions or clips, archive, or touch git unless the user asks in this chat."""
-TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(uv run touro-shorts:*)", "Bash(ffmpeg:*)"]
-TOOLS += ["Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]  # nothing else runs: no git, no rm
 
 
 def shown(rel):
     """Whether a data path is one the page may show: a clip in the inbox, or a project's raw clip
-    (bronze), cut piece (silver), render or cover (gold). Nothing else on disk is ever served."""
+    (bronze), cut piece (silver), render or cover (gold), or its picture. Nothing else on disk is ever served."""
     parts = Path(rel).parts
+    if Path(rel).parent.as_posix() == pictures.FOLDER:
+        return Path(rel).suffix == ".jpg"
     layer = len(parts) == 3 and parts[0] in store.LAYERS and parts[1] not in store.SHARED[1:]
     return layer and ".." not in parts and Path(rel).suffix.lower() in SHOWN
 
 
-def files(folder):
-    """Newest first, so the latest version is on top; work in progress (.part, .timeline) is hidden."""
+def dated(folder):
+    """(When it last changed, data path) of each file shown, newest first, so the latest version is on
+    top; work in progress (.part, .timeline) is hidden."""
     found = [f for f in folder.glob("*") if f.suffix.lower() in SHOWN and ".part" not in f.name]
     found = [f for f in found if ".timeline" not in f.name and not f.name.startswith(".")]
-    return [data.rel(f) for f in sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)]
+    return sorted(((f.stat().st_mtime, data.rel(f)) for f in found), key=lambda f: f[0], reverse=True)
 
 
-def project(name, segs):
+def files(folder):
+    return [rel for _, rel in dated(folder)]
+
+
+def project(name, segs, drawn=frozenset()):
     """A project as the app shows it, with its stage: filmed (raw footage), clipped (segments kept) or
-    edited (renders in gold). Ready, scheduled and published are what Share says about a version."""
-    out = files(data.path(data.results(name)))
+    edited (renders in gold). Ready, scheduled and published are what Share says about a version.
+    It last changed when its newest raw clip, render or cover did (seconds, None without any).
+    Its picture (pictures.py) is "" until it is made; `drawn` holds the names of those that are."""
+    raw, results = dated(data.path(data.raw(name))), dated(data.path(data.results(name)))
+    out = [rel for _, rel in results]
     renders = [f for f in out if layers.kind(f) == "video"]
     kept = any(s.get("verdict") == "keep" for s in segs)
     stage = "edited" if renders else "clipped" if kept else "filmed"
@@ -70,9 +58,11 @@ def project(name, segs):
     segs = [s | {"seen": clips.seen(s), "cut": s.get("verdict") == "keep" and s["piece"] in cut} for s in segs]
     found = {"name": name, "stage": stage, "edits": [e.name for e in data.records(f"{data.edits(name)}/*.json")]}
     found |= {
-        "clips": files(data.path(data.raw(name))),
+        "clips": [rel for _, rel in raw],
+        "changed": max((when for when, _ in raw + results), default=None),
         "out": out,
         "gold": [Path(f).name for f in out],
+        "picture": f"{pictures.FOLDER}/{picture}" if (picture := pictures.name(name, stage)) in drawn else "",
         "segments": segs,
     }
     return found | {"silver": sorted(cut)}
@@ -89,18 +79,32 @@ def state():
             "projects": [],
             "jobs": [],
         }
-    segs = clips.by_project()
+    segs, drawn = clips.by_project(), pictures.listed()
     return {
         "accepts": sorted(VIDEO),
         "data": str(data.root().resolve()),  # the store: where the desktop app reads clips and writes uploads
         "drive": str(data.root().resolve()),  # the page's name for the store (its Store card)
         "inbox": files(data.path(data.INBOX)),
         "shoots": [p.stem for p in data.records(f"{data.LABELS}/*.json") if p.stem != "lessons"],
-        "projects": [project(p, segs.get(p, [])) for p in store.projects()],
+        "projects": [project(p, segs.get(p, []), drawn) for p in store.projects()],
         "archives": sorted(f.name for f in data.path("archive").glob("*") if f.is_dir()),
         "tags": annotations.tag_list(),
         "jobs": jobs.recent(),
     }
+
+
+def illustrate():
+    """Make the missing picture of every project without a cover; print, as JSON, those made and why others
+    couldn't be, so the page shows them without reading the store again."""
+    made, failed = {}, {}
+    for p in state()["projects"]:
+        if p["picture"] or any(layers.kind(f) == "thumbnail" for f in p["out"]):
+            continue
+        try:
+            made[p["name"]] = pictures.make(p)
+        except ValueError as why:
+            failed[p["name"]] = str(why)
+    print(json.dumps({"made": made, "failed": failed}))
 
 
 WATCH = 2.0  # seconds between looks at the store: a new render shows within this, plus a redraw
@@ -123,77 +127,13 @@ def watch():
         time.sleep(WATCH)
 
 
-# Claude Code's own words when it has no working login (an expired OAuth session, never logged in,
-# a bad key); the page can't log it in, so it says how: once, in a terminal, on this computer.
-SIGNED_OUT = re.compile(r"Failed to authenticate|Not logged in|Invalid API key|Please run /login", re.I)
-LOG_IN = (
-    "Claude isn't signed in on this computer. Open Terminal, type claude, then /login, and send your message again."
-)
-
-
-def events(line):
-    """The page's view of one line of Claude's stream: its words, the tools it runs, the end."""
-    event = json.loads(line)
-    if event.get("type") == "result":
-        return [{"done": event.get("result", ""), "session": event.get("session_id")}]
-    if event.get("type") != "assistant":
-        return []
-    out = []
-    for block in event["message"].get("content", []):
-        if block.get("type") == "text":
-            out.append({"text": block["text"]})
-            if SIGNED_OUT.match(block["text"].strip()):
-                out.append({"text": LOG_IN, "login": True})
-        elif block.get("type") == "tool_use":
-            detail = block["input"].get("command") or block["input"].get("file_path") or ""
-            out.append({"tool": f"{block['name']} {detail}".strip()})
-    return out
-
-
-def chat(message, session=None):
-    """One chat turn: Claude Code headless in this repo, as chat events while it works (edits take
-    minutes). The page's server and the desktop app's `touro-shorts chat` both run it."""
-    command = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--append-system-prompt", BRIEF]
-    command += [
-        "--permission-mode",
-        "acceptEdits",
-        "--allowedTools",
-        *TOOLS,
-        *(["--resume", session] if session else []),
-    ]
-    env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}  # the studio may be started by Claude
-    with subprocess.Popen(command, stdin=PIPE, stdout=PIPE, stderr=STDOUT, text=True, env=env) as run:
-        assert run.stdin and run.stdout  # both are pipes
-        run.stdin.write(message)
-        run.stdin.close()
-        for line in run.stdout:
-            try:
-                yield from events(line)
-            except json.JSONDecodeError:
-                yield {"tool": line.strip()}  # an error message, not an event: show it as is
-
-
-def login():
-    """Claude Code's own sign-in: it opens the claude.ai page in the browser and waits there, up to
-    five minutes, until the user has signed in. The page's Sign in button runs it."""
-    env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-    try:
-        done = subprocess.run(
-            ["claude", "auth", "login"], stdin=DEVNULL, stdout=PIPE, stderr=STDOUT, text=True, env=env, timeout=300
-        )
-    except subprocess.TimeoutExpired:
-        raise SystemExit("the sign-in wasn't finished within five minutes: press Sign in to Claude again") from None
-    if done.returncode:
-        raise SystemExit(done.stdout.strip().splitlines()[-1] if done.stdout.strip() else "claude auth login failed")
-    return done.stdout
-
-
 STEPS = {  # what the page's buttons may run: name -> (function, how many arguments)
     "share": (layers.share, 2),
     "drop": (layers.drop, 2),
     "slice": (clips.slice, 1),
     "segment": (clips.segment, 5),
     "tag": (clips.tag, 5),
+    "pictures": (illustrate, 0),
     "store": (store.init, None),  # no folder: look for it; one folder: the one the user picked
     "archive": (archive.archive_layers, None),
 }
@@ -208,8 +148,8 @@ def allowed(name, args):
         args = args[:5]
     if not isinstance(args, list) or len(args) != count and not (count is None and len(args) <= 1):
         return None
-    if name == "store":
-        return step  # a folder on this computer; init only reads it, or starts the layers in it
+    if name in ("store", "pictures"):
+        return step  # nothing to check; or a folder on this computer; init only reads it, or starts the layers in it
     if name in ("share", "drop"):
         ok = shown(f"{data.results(args[0])}/{args[1]}")
     elif name == "segment":
@@ -222,8 +162,6 @@ def allowed(name, args):
 
 
 class Studio(review.Review):
-    session: dict  # the chat's Claude session id, shared by every request of this server
-
     def do_GET(self):
         if self.path == "/":
             self.page("studio.html")
@@ -244,15 +182,8 @@ class Studio(review.Review):
         if not self.from_here():
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        if self.path == "/chat":
-            self.stream(str(body["message"]))
-        elif self.path == "/step" and (step := allowed(body.get("name"), body.get("args"))):
+        if self.path == "/step" and (step := allowed(body.get("name"), body.get("args"))):
             self.run(body["name"], step, *map(str, body["args"]))
-        elif self.path == "/login":
-            try:
-                self.reply(200, login().encode(), "text/plain")
-            except (SystemExit, OSError) as stop:  # no claude to start, or the sign-in didn't finish
-                self.reply(409, str(stop).encode(), "text/plain")
         elif self.path == "/review" and body.get("shoot") in state()["shoots"]:
             # shortcut: every click starts another review server on a free port; fine for one user
             threading.Thread(target=review.serve, args=(f"{data.LABELS}/{body['shoot']}.json",), daemon=True).start()
@@ -293,23 +224,9 @@ class Studio(review.Review):
             return self.reply(409, str(stop).encode(), "text/plain")
         self.reply(200, out.getvalue().encode(), "text/plain")
 
-    def stream(self, message):
-        """The chat turn's events, one JSON object per line, as they come."""
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.end_headers()
-        try:
-            for event in chat(message, self.session.get("id")):
-                self.session["id"] = event.get("session") or self.session.get("id")
-                self.wfile.write((json.dumps(event) + "\n").encode())
-                self.wfile.flush()
-        except (FileNotFoundError, PermissionError) as error:  # no claude to start: say so, or the page shows nothing
-            self.wfile.write((json.dumps({"error": str(error)}) + "\n").encode())
-        self.close_connection = True
-
 
 def handler():
-    return type("Studio", (Studio,), {"session": {}})
+    return Studio
 
 
 def serve(port=8770):

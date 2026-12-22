@@ -122,16 +122,6 @@ Feature: The installed desktop app
       | notes.txt    | only .m4v/.mov/.mp4 clips               |
       | IMG_9001.MOV | bronze/inbox/IMG_9001.MOV is already in the inbox |
 
-  Scenario: The desktop chat answers, and says why when Claude can't be started
-    When an editor opens the desktop app
-    And they send "make the armada hook" by pressing Send
-    Then the chat shows "Here it is"
-    Given Claude can't be started
-    When they send "and the steps" by pressing Enter
-    Then the chat shows "Chat failed"
-    And the chat shows "claude is not installed"
-    And the error says "The chat with Claude failed"
-
   Scenario: A video's card opens with the keyboard, and Cancel changes nothing
     When an editor opens the desktop app
     And they open the "Share" tab
