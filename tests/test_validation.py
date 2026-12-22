@@ -283,6 +283,8 @@ def test_a_flow_opens_with_the_whole_flow_then_names_each_move():
         (lambda c: c[0].update(speed=0.5), "real speed"),
         (lambda c: c[1].update(src="bronze/261208-au/x.mov"), "another project's footage"),  # a take from a wrong split
         (lambda c: c[0].update(text="Move 9"), "not the move's name"),
+        (lambda c: c.append(dict(c[0], text="Again")), "hook clips first"),  # the flow again at the end
+        (lambda c: c.insert(1, dict(c[0], src="bronze/261218-finta/b.mov")), "one take"),
     ],
 )
 def test_flow_rules_catch_random_moves_and_unrelated_text(change, expected):
@@ -307,6 +309,14 @@ def test_a_flow_may_count_its_parts_instead_of_fingers():
         )  # the user: show them 1 2 3, from the slow take, without Touro's fingers
     assert models.problems(counted) == []
     assert [c["text"] for c in models.edit_cards(counted)[1:]] == ["Finta 1", "Finta 2"]
+
+
+def test_a_flow_may_cut_the_ginga_between_its_moves():
+    edit = copy.deepcopy(FINTA)  # the user: "they should be cut if there are ginga between", one take
+    whole = edit["clips"].pop(0)
+    rest = {k: v for k, v in whole.items() if k != "text"}  # the flow's card is on its first clip
+    edit["clips"][:0] = [dict(whole, end=5.0), dict(rest, start=7.0, end=9.5)]
+    assert models.problems(edit) == []
 
 
 def test_a_flow_may_show_its_moves_without_naming_them():

@@ -172,11 +172,12 @@ def hook_problems(kind, clips, require):
 
 
 def flow_problems(clips, require):
-    """A flow video: one hook clip holding the whole flow, then each move of it alone. A part's card,
-    if it has one, names its move or counts it ("Finta 1", "Finta 2"); without one (movimentos) the flow's
-    own card covers it."""
+    """A flow video: the whole flow first, from one take (its moves back to back, the ginga between them
+    cut), then each move of it alone. A part's card, if it has one, names its move or counts it ("Finta 1",
+    "Finta 2"); without one (movimentos) the flow's own card covers it."""
     hooks = [c for c in clips if c.get("hook")]
-    require(len(hooks) == 1, "a flow opens with exactly one hook clip: the whole flow")
+    opening = bool(hooks) and clips[: len(hooks)] == hooks and len({h.get("src") for h in hooks}) == 1
+    require(opening, "a flow opens with the whole flow: its hook clips first, all from one take")
     parts = [c for c in clips if not (c.get("hook") or c.get("fun"))]
     require(2 <= len(parts) <= 4, f"a flow breaks down 2..4 moves, got {len(parts)}")
     for n, part in enumerate(parts, 1):
