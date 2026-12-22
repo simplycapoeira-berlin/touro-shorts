@@ -12,11 +12,11 @@ Why each kind of video is built as it is. Recipes: [STYLE.md](../STYLE.md) §8; 
   wrong takes, each cut before Touro's own wag, then one wag clip, under one card.
 - **Steps are Touro's fingers, and checked.** Each opens on its finger count (`intro`), the STEP
   number (never a name) landing opposite the raised `hand`, popping on the move's peak. `count` equals
-  the step number and a kept count annotation; every annotated count has its step, no move (≤ 4.5 s)
-  holds one, a `move` appears once, the last step holds ≥ 0.7 s after `landing`.
+  the step number and a kept count annotation; every annotated count has its step, each move is Touro's
+  whole explanation and stops before his next count, a `move` appears once, the last step holds ≥ 0.7 s after `landing`.
 - **The full move closes, a fun moment may tag it.** One `"outro": true` clip, "Like this: <move>",
   knocked off by its kick (may repeat the hook take), then sometimes one card-free `"fun"` cut.
-  Length ≤ 20 s; +7 s with a fail hook, +3 s with an outro, +2.5 s with a fun tag.
+  A steps video has no length cap: show each move clearly, drop only the standing between.
 
 ## Mistakes not to repeat
 
@@ -25,8 +25,7 @@ Why each kind of video is built as it is. Recipes: [STYLE.md](../STYLE.md) §8; 
   hence the count and `move` checks. Never repeat a gesture or a move.
 - A full-size hook card covered the face and the wag: it snaps small now. Rejected: slow-motion fail
   openings, reframing (zoom-out, title band) to keep the card off the face, and named steps.
-- A loose last move: whether a landing is *good* still needs eyes; compare every take and pick the
-  best. No clean, held landing (the student's back flip), no video.
+- A loose last move: compare every take for the best held landing; none (a back flip), no video.
 - PR 40's auto edits: aú batido steps inside aú, a finta cut as one long take under filler lines,
   "Move 6/9" cards. Hence `flow`, the name and own-footage checks.
 
@@ -37,9 +36,10 @@ Compacted on 2026-12-04; `git log -- decisions/` has the originals. New entries 
 - **2026-12-19, step numbers checked** ("fix step 5 as it still shows step 4"): `count_problems`.
 - **2026-12-19, fun tags** ("fun moves … to the camera", as a "closing tag"): one card-free `fun` cut.
 
-### 2026-12-19: Flows first, names always, own footage only (bkavlak)
+- **2026-12-19, flows first, names always, own footage only** ("start with flow and then break
+  down"): the `flow` type; `check` rejects "Move N"/unnamed-N and other projects' clips.
 
-**Feedback:** "I see au batido in au … We should directly start with flow and then break down".
+### 2026-12-21: Steps show the whole explanation (bkavlak)
 
-**Decision:** A `flow` type (whole flow, then each move named). `check` rejects "Move N"/unnamed-N
-and clips from another project; aú's IMG_7371 (steps onto one hand) moved to aú batido.
+**Feedback:** "Dont get biased by the duration of videos, never cut explanations in the middle".
+**Decision:** No step or video length cap for steps; a step only stops before Touro's next count.

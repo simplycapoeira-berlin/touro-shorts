@@ -56,7 +56,7 @@ and change everything; friends see Share, on the wall's own link. Everyone sees 
 1. **The movement leads.** Text appears when the body leaves space, reacts to kicks (beats),
    and is knocked away by them. It never blocks the player.
 2. **Short attention.** Information arrives fast: readable within ~0.6 s, the first card in the
-   first second, total 12–20 s.
+   first second; hooks 12–20 s, steps as long as Touro's explanations.
 3. **One brand, every time.** Archivo, black and yellow, from sc-capoeira.de. No ad-hoc styles.
 4. **Repeatable.** Every choice is a rule, a type recipe or a decision. The same inputs render
    byte-identical outputs.
