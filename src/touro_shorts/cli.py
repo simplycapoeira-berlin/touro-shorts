@@ -68,7 +68,7 @@ def render(edit_path):
     output.parent.mkdir(parents=True, exist_ok=True)
     previous, dst = versions.latest(output), versions.next_path(output)
     cut = dst.with_suffix(".timeline.mp4")
-    timeline.assemble(models.play_clips(edit), edit.get("brightness", 0), cut)
+    timeline.assemble(models.play_clips(edit), edit.get("brightness", 0), cut, edit.get("shadows", 0))
     shown = models.edit_cards(edit)
     thumbnail.keep_clear(cut, shown)
     placed = [(cards.compose(c, i), c) for i, c in enumerate(shown)]

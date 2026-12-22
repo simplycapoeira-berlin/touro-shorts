@@ -57,11 +57,11 @@ def moment(edit, length):
     return free[0] if free else peak
 
 
-def frames(cut, brightness, scale=1):
+def frames(cut, brightness, scale=1, shadows=0):
     """Frames of a cut ({src, start, end}), cropped and graded by the render's own timeline."""
     with tempfile.TemporaryDirectory() as tmp:
         dst = Path(tmp) / "cut.mp4"
-        timeline.assemble([cut], brightness, dst)
+        timeline.assemble([cut], brightness, dst, shadows)
         return decoded(dst, scale)
 
 
@@ -208,10 +208,10 @@ def covers(project):
     print(json.dumps(found))
 
 
-def frame_at(src, at, brightness):
+def frame_at(src, at, brightness, shadows=0):
     """The one frame of a clip nearest to `at`: what the user saw, never a sharper neighbour."""
     try:
-        return frames({"src": src, "start": max(0, at - FRAME / 2), "end": at + 2 * FRAME}, brightness)[0]
+        return frames({"src": src, "start": max(0, at - FRAME / 2), "end": at + 2 * FRAME}, brightness, 1, shadows)[0]
     except (subprocess.CalledProcessError, IndexError):  # an empty cut: ffmpeg finds no picture in it
         raise SystemExit(f"{Path(src).name} has no frame at {at:g} s: pick an earlier one") from None
 
@@ -224,14 +224,14 @@ def make(edit_path, at=None, src=None):
     clip, name, peak = subject(edit)
     if not name:
         raise SystemExit(NAMELESS)
-    grade = edit.get("brightness", 0)
+    grade, lift = edit.get("brightness", 0), edit.get("shadows", 0)
     src = src or clip["src"]
     empty = np.median(frames({"src": src, "start": 0}, grade, LOW), axis=0).astype(np.int16)
     if at is None:
         span = {"start": max(clip["start"], peak - WINDOW), "end": min(clip["end"], peak + WINDOW)}
-        best = max(frames({"src": src, **span}, grade), key=sharpness)
+        best = max(frames({"src": src, **span}, grade, 1, lift), key=sharpness)
     else:
-        best = frame_at(src, float(at), grade)
+        best = frame_at(src, float(at), grade, lift)
 
     card = {"text": name, **CARD}
     layer = cards.overlay_card(Image.new("RGBA", (cards.W, cards.H)), cards.compose(card, 0), card, CARD["hit"])

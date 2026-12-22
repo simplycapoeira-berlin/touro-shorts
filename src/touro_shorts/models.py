@@ -36,7 +36,15 @@ PLACEHOLDER = re.compile(
     r"\b(move|unnamed)[ -]?\d+\b", re.IGNORECASE
 )  # an index left where a name belongs  # just a cut: real speed, no card, no step facts
 
-EDIT_KEYS = {"type", "clips", "output", "brightness", "cards", "annotations"}  # annotations: cut only kept footage
+EDIT_KEYS = {
+    "type",
+    "clips",
+    "output",
+    "brightness",
+    "shadows",
+    "cards",
+    "annotations",
+}  # annotations: cut only kept footage
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
 CLIP_KEYS |= {"move", "count", "landing", "hand", "outro"}  # what the footage shows, checked by `step_problems`
 CLIP_KEYS |= {"fun"}  # the closing fun moment, checked by `fun_problems`
@@ -184,12 +192,12 @@ def hook_problems(kind, clips, require):
 
 
 def flow_problems(clips, require):
-    """A flow video: the whole flow first, from one take (its moves back to back, the ginga between them
+    """A flow video: the whole flow first (its moves back to back, the ginga between them
     cut), then each move of it alone. A part's card, if it has one, names its move or counts it ("Finta 1",
     "Finta 2"); without one (movimentos) the flow's own card covers it."""
     hooks = [c for c in clips if c.get("hook")]
-    opening = bool(hooks) and clips[: len(hooks)] == hooks and len({h.get("src") for h in hooks}) == 1
-    require(opening, "a flow opens with the whole flow: its hook clips first, all from one take")
+    opening = bool(hooks) and clips[: len(hooks)] == hooks
+    require(opening, "a flow opens with the whole flow: its hook clips first")
     parts = [c for c in clips if not (c.get("hook") or c.get("fun"))]
     require(2 <= len(parts) <= 4, f"a flow breaks down 2..4 moves, got {len(parts)}")
     for n, part in enumerate(parts, 1):
@@ -250,6 +258,7 @@ def problems(edit):
     )
     require("clips" in edit and "output" in edit, 'an edit needs "clips" and "output"')
     require(-0.2 <= edit.get("brightness", 0) <= 0.2, "brightness is a subtle grade: keep it within -0.2..0.2")
+    require(0 <= edit.get("shadows", 0) <= 0.15, "shadows lifts the darks gently: keep it within 0..0.15")
     for clip in edit.get("clips", []):
         require(not set(clip) - CLIP_KEYS, f"unknown clip keys {sorted(set(clip) - CLIP_KEYS)} in {clip}")
         require("src" in clip, f'clip without "src": {clip}')

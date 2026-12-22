@@ -37,7 +37,7 @@ Compacted on 2026-12-04; `git log -- decisions/` has the originals. New entries 
   down"): the `flow` type; `check` rejects "Move N"/unnamed-N and other projects' clips.
 - **2026-12-21, steps show the whole explanation** ("never cut explainations in the middle").
 
-- **2026-12-22, a flow cuts its ginga** ("flow is not flow here"): hook clips of one take.
+- **2026-12-22, a flow cuts its ginga** ("flow is not flow here"): hook clips, of the moves the user picks ("C H K").
 
 ### 2026-12-22: The wrong way gets its card (bkavlak)
 

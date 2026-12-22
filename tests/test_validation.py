@@ -284,7 +284,6 @@ def test_a_flow_opens_with_the_whole_flow_then_names_each_move():
         (lambda c: c[1].update(src="bronze/261208-au/x.mov"), "another project's footage"),  # a take from a wrong split
         (lambda c: c[0].update(text="Move 9"), "not the move's name"),
         (lambda c: c.append(dict(c[0], text="Again")), "hook clips first"),  # the flow again at the end
-        (lambda c: c.insert(1, dict(c[0], src="bronze/261218-finta/b.mov")), "one take"),
     ],
 )
 def test_flow_rules_catch_random_moves_and_unrelated_text(change, expected):

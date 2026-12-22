@@ -115,7 +115,7 @@ named move** (or flow) of its own project: never an index ("Move 9"), never anot
 
 ### `flow`: moves chained in one flow (finta, movimentos)
 
-- **Structure:** the **whole flow first** (`hook` clips of one take, real speed, ginga between moves cut), then **each move of it
+- **Structure:** the **whole flow first** (`hook` clips, real speed, ginga between moves cut), then **each move of it
   alone**, from Touro's own slow take (no slow motion of ours), in flow order (2–4 parts, ≤ 4.5 s each), ≤ 30 s. Only its moves; none twice.
 - **Text:** generated. The hook card names the flow ("Three fintas") and snaps small; each part's card
   names its move or counts it ("Finta 2", never Touro's fingers) and pops on its peak. Parts may go without text
