@@ -75,15 +75,39 @@ def decoded(video, scale=1, fps=2):
 
 
 def keep_clear(cut, shown):
-    """Text never shadows the performer when it can help it (decisions/style.md): each card of `shown`
-    gets the place ("side", "top") and, only if no full-size place is clear, the "scale" that keeps it
-    off where the performer moves while it is on screen. `cut` is the joined timeline, without cards."""
+    """Text keeps off an explanation, not off the art (decisions/style.md). Step cards get the place
+    ("side", "top") and, only if no full-size place is clear, the "scale" that keeps them off where the
+    performer moves while they show. Hook and closing cards (those that shrink or are kicked) stay big
+    over the move; one that shrinks only picks the side whose small corner is clear of him.
+    `cut` is the joined timeline, without cards."""
     seen = decoded(cut, LOW, SEEN_FPS)
+
+    def body_between(start, end):
+        on = seen[[k for k in range(len(seen)) if start <= k / SEEN_FPS <= end]]
+        return performer(on) if len(on) > 1 else None
+
     for i, card in enumerate(shown):
-        on = seen[[k for k in range(len(seen)) if card["in"] <= k / SEEN_FPS <= cards.gone(card)]]
-        box = performer(on) if len(on) > 1 and "top" not in card else None
-        if box:
+        if "top" in card or "kick" in card and "shrink" not in card:
+            continue
+        if "shrink" in card:
+            box = body_between(card["shrink"] + cards.SHRINK_SNAP, cards.gone(card))
+            sides = [side for (side, top), b in places(card, i).items() if top == cards.TEXT_TOP]
+            clear = [s for s in sides if box and not overlaps(box, shrunk(places(card, i)[s, cards.TEXT_TOP], s))]
+            card["side"] = clear[0] if box and clear else sides[0]
+        elif box := body_between(card["in"], cards.gone(card)):
             card["side"], card["top"], card["scale"] = clear_place(box, places(card, i))
+
+
+def shrunk(box, side):
+    """The card's box once snapped small into its top corner."""
+    ax = cards.MARGIN_X if side == "left" else cards.W - cards.MARGIN_X
+    x0, y0, x1, y1 = box
+    k, ay = cards.SHRINK_TO, cards.TEXT_TOP
+    return (ax + (x0 - ax) * k, ay + (y0 - ay) * k, ax + (x1 - ax) * k, ay + (y1 - ay) * k)
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
 def performer(frames):

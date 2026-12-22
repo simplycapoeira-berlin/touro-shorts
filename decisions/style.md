@@ -10,8 +10,8 @@ holds the reasons and the mistakes behind them.
   highlight band that sweeps in on `hit`, as on the website. No blue, no underline, no other decoration.
 - **Fast, because viewers swipe.** Viewers decide in 1–3 s, often muted: text from the first frame,
   readable ~0.6 s after `in`, ~2 s on screen, alternating left and right like call and response.
-- **Text never blocks the move, but the move may remove the text.** Cards stand where the performer
-  isn't, and a kick can knock them away (`kick`, `kick_at`). That payoff is worth
+- **Text never blocks the move, but the move may remove the text.** Step cards stand where the
+  performer isn't; hook cards may cross him, and a kick can knock them away (`kick`, `kick_at`). That payoff is worth
   waiting for: the owner chose a kick-off over delivering a card earlier.
 - **Shrink instead of a gap.** A held card snaps small and stays, so the video is never text-free for long.
 - **Hooks at real speed, mid-action.** The move peaks ~1 s in, then ~1 s of landing. A sequence hook
@@ -40,6 +40,6 @@ below, oldest first, using the template in [README.md](README.md).
 **Feedback:** "lets add a feature to silver layer where users could select the frame from the proposed videos so that we avoid so much ping pong here"
 **Decision:** Clips has "Pick a cover frame" (Edits: "Pick another frame" on a cover): choose the video, step through its cuts or any footage of the project, and `thumbnail` makes the cover from that one frame, never a sharper neighbour. The picker plays the raw footage, not the render, whose cards would hide the body; the design stays the code's.
 
-### 2026-12-22: Text keeps off the performer (bkavlak)
-**Feedback:** "please avoid texts overlapping with Nego, it should be generic rule whenever possible we should avoid shadowing the performer"
-**Decision:** At render, `thumbnail.keep_clear` finds where the performer moves while each card shows and moves the card beside, above or below him, smaller only when no full-size place is clear.
+### 2026-12-22: Text keeps off an explanation, not off the art (bkavlak)
+**Feedback:** "avoid texts overlapping with Nego" and then "it is not the case for a hook video ... we lost the artistic touches".
+**Decision:** `thumbnail.keep_clear` moves step cards off where the performer moves (smaller only if needed); hook and closing cards stay big over the move, and a shrinking one picks the side whose corner is clear of him.
