@@ -26,10 +26,8 @@ STEP_IN, STEP_HIT, STEP_GAP = 0.1, 0.6, 0.35  # step card timing inside its step
 PEAK_LEAD = 1.4  # an educational move cut starts this long before the move's peak (STYLE.md §8)
 HOOK_HIT, HOOK_GAP = 0.5, 0.3  # educational hook card: lands by 0.5 s, gone as the hook ends
 HOOK_SHRINK = 1.3  # then snaps small into its corner, so the hook move (and the face) stay clear
-MAX_MOVE = 4.5  # a step's move is ~2.7 s; a cut much longer likely runs into Touro's next count
+MAX_MOVE = 4.5  # a flow part is one move again, ~3 s; a step instead shows Touro's whole explanation
 LANDING_HOLD = 0.7  # the last step keeps this long after its landing, so the video ends on a held stance
-MAX_SECONDS, FAIL_HOOK_EXTRA = 20, 7  # educational length; a hook of several clips (fails) may add up to 7 s
-OUTRO_EXTRA = 3  # and a closing outro move up to 3 s
 FUN_MAX = 2.5  # a closing fun moment (Touro or Nego playing to the camera): a last personal beat, not a scene
 FUN_KEYS = {"src", "start", "end", "fun"}
 FLOW_MAX = 30  # a flow video: the whole flow (~10 s) and each of its moves again (~3 s each)
@@ -135,12 +133,12 @@ def step_problems(clips, require):
         require(0.5 <= intro[1] - intro[0] <= 1.2, f"finger count (intro) should last 0.5..1.2 s: {clip}")
         apart = intro[1] <= clip.get("start", 0) or intro[0] >= clip.get("end", 0)  # the move may be a cleaner rep
         require(apart, f"finger count (intro) and the move must not overlap: {clip}")
-        require(
-            clip.get("end", 0) - clip.get("start", 0) <= MAX_MOVE,
-            f"a step's move lasts ≤ {MAX_MOVE} s; a longer cut likely holds the next count, so split it: {clip}",
-        )
         require(clip.get("count") == n, f'step {n} needs "count": {n} (the fingers Touro shows): {clip}')
         require(clip.get("hand", "left") in ("left", "right"), f'hand is "left" or "right": {clip}')
+    for clip, after in zip(steps, steps[1:], strict=False):  # a step shows the whole explanation, never the next count
+        a, b = after.get("intro", (0, 0)) if after["src"] == clip["src"] else (0, 0)
+        clear = clip.get("end", 0) <= a or clip.get("start", 0) >= b
+        require(clear, f"step {clip.get('count')} runs into the next count, so split it: {clip}")
     moves = [c["move"] for c in clips if "move" in c]
     require(len(moves) == len(set(moves)), f"a move or gesture appears twice: {moves}")
     if steps:
@@ -149,12 +147,6 @@ def step_problems(clips, require):
             last.get("end", 0) - last.get("landing", float("inf")) >= LANDING_HOLD - 1e-9,
             f'the last step ends on a held landing: "landing" (source s) ≥ {LANDING_HOLD} s before "end": {last}',
         )
-    if all("end" in c for c in clips):
-        hooks = sum(1 for c in clips if c.get("hook"))
-        limit = MAX_SECONDS + FAIL_HOOK_EXTRA * (hooks > 1) + OUTRO_EXTRA * any(c.get("outro") for c in clips)
-        limit += FUN_MAX * any(c.get("fun") for c in clips)
-        total = sum(span[1] - span[0] for span in timeline.segments(play_clips({"clips": clips})))
-        require(total <= limit, f"the video runs {total:.1f} s, over {limit:g} s")
 
 
 def hook_problems(kind, clips, require):
