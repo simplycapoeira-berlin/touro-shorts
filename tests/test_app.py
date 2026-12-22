@@ -354,7 +354,10 @@ def nudge_segment(page, edge, n, k, key):
 
 @when(parsers.parse("they drag the end of segment {n:d} to the left"))
 def drag_segment(page, n):
-    handle = page.locator("figure.segment").nth(n - 1).get_by_role("slider", name="End of the segment")
+    segment = page.locator("figure.segment").nth(n - 1)
+    # the timeline takes the clip's length once its video loads: until then the handle still moves
+    assert eventually(lambda: segment.locator("video").evaluate("v => v.readyState > 0"))
+    handle = segment.get_by_role("slider", name="End of the segment")
     box = handle.bounding_box()
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     page.mouse.down()
