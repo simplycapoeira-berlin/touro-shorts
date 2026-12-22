@@ -28,7 +28,7 @@ sort), and the history of every job. A project moves on only when a user says so
    footage as delivered, with its metadata (`delivery.json`). The project shows *filmed*.
 2. **Clips (silver).** Claude annotates the footage; users see every annotation, keep or reject each
    segment and drag its range on the clip. Only kept segments count for edits; they are cut into silver (*clipped*).
-3. **Edits (gold).** Tell Claude what to make, by typing or speaking. Every render is a new version
+3. **Edits (gold).** Tell Claude what to make, in your own Claude project. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
 4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with
    friends to download on a phone; the owner marks them *scheduled* or *published*. **Jobs** lists every step.

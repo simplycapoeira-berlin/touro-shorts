@@ -1,5 +1,5 @@
 Feature: New results show by themselves
-  Whoever makes a result (Claude in the chat, a step, another account through Drive), the open app
+  Whoever makes a result (Claude, a step, another account through Drive), the open app
   sees the store change and shows it, without a reload and without cutting off what the editor watches.
 
   Background:
@@ -16,14 +16,6 @@ Feature: New results show by themselves
     When they open the "Ingest" tab
     And "bronze/inbox/IMG_9009.MOV" appears in the store
     Then the work area lists "IMG_9001.MOV, IMG_9009.MOV"
-
-  Scenario: A render Claude names before it is made waits in the chat, then plays there
-    Given Claude names "gold/261218-armada/armada-hook-v3.mp4" before making it
-    When they send "make the next version" by pressing Send
-    Then the chat shows "armada-hook-v3.mp4 isn't made yet: it plays here once it's in gold."
-    And no error is shown
-    When "gold/261218-armada/armada-hook-v3.mp4" appears in the store
-    Then the chat plays "gold/261218-armada/armada-hook-v3.mp4"
 
   Scenario: A video being watched isn't cut off: a button offers what's new
     When they open the "Edits" tab

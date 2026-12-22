@@ -114,15 +114,15 @@ function drive(app) {
 
 function ingest(app) {
   const clips = app.data.inbox;
-  const go = el("button", { className: "big", type: "button", disabled: !clips.length, textContent: clips.length ? `Projectify ${clips.length} clip(s)` : "The inbox is empty", onclick: () => app.send(PROJECTIFY) });
-  const ask = (c) => [["What is this?", () => app.send(`What is in ${c}? Classify it and tell me which project it belongs to.`)]];
+  const go = el("button", { className: "big", type: "button", disabled: !clips.length, textContent: clips.length ? `Projectify ${clips.length} clip(s)` : "The inbox is empty", onclick: () => app.ask(PROJECTIFY) });
+  const ask = (c) => [["What is this?", () => app.ask(`What is in ${c}? Classify it and tell me which project it belongs to.`)]];
   const shoots = app.data.shoots.map((s) => el("button", { className: "ask", type: "button", onclick: () => app.review(s) }, `${s} review ↗`));
   $("#work").replaceChildren(
     ...(app.data.drive ? [] : [drive(app)]),  // first, while there is no store yet
     el("section", { className: "hero" },
       el("p", { className: "kick", textContent: "1 · Ingest · bronze" }),
       el("h2", { textContent: "Bring a shoot into projects" }),
-      el("p", { textContent: "Drop clips anywhere on this page, or put them in the store's inbox (bronze/inbox) from your phone. Claude looks at every clip, groups them into one project per move with a goal, and asks before it moves anything. Sorted clips go to the project in bronze." }),
+      el("p", { textContent: "Drop clips anywhere on this page, or put them in the store's inbox (bronze/inbox) from your phone. Then copy the request below and paste it to Claude in your project: it looks at every clip, groups them into one project per move with a goal, and asks before it moves anything. Sorted clips go to the project in bronze." }),
       el("div", { className: "row" }, go),
       ...(shoots.length ? [el("p", {}, "Check the picks of a shoot: ", ...shoots)] : []),
     ),
@@ -133,12 +133,12 @@ function ingest(app) {
   return [["Annotate only", "Annotate the new clips in bronze/inbox/ as a shoot dated today, then tell me when the review is ready."]];
 }
 
-// Every project as a card: its cover if it has one, its edits and renders.
+// Every project as a card: its cover or a frame of its footage, its edits and renders.
 function overview(app) {
   const card = (p) => {
-    const cover = p.out.find(isImage);
+    const cover = p.covers[0] || p.picture;
     return el("a", { className: "card", href: "#clips-" + p.name },
-      cover ? player(app.backend, cover) : el("div", { className: "media" }, el("p", { className: "empty", textContent: "no cover yet" })),
+      cover ? player(app.backend, cover) : el("div", { className: "media" }, el("p", { className: "empty", textContent: p.unpictured ? `No picture: ${p.unpictured}` : "no picture yet" })),
       el("span", { className: "sticker " + p.stage, textContent: p.stage }),
       el("strong", { textContent: p.title }), el("small", { textContent: p.name }), el("small", { textContent: p.facts }));
   };
@@ -161,7 +161,7 @@ function twice(label, act) {
 // One project's Clips: the steps, how many segments are in effect for edits, each segment with its
 // annotations and its time range to pick on the clip (trim.js), then its raw footage (bronze).
 function project(app, p) {
-  const ask = (c) => [["Annotate this", () => app.send(`Annotate ${c} for ${p.name}: propose its segments, label them from frames, and tag them with the project.`)]];
+  const ask = (c) => [["Annotate this", () => app.ask(`Annotate ${c} for ${p.name}: propose its segments, label them from frames, and tag them with the project.`)]];
   const count = (test) => p.segments.filter(test).length;
   const inEffect = count((s) => s.verdict === "keep"), rejected = count((s) => s.verdict === "reject");
   const uncut = count((s) => s.verdict === "keep" && !s.cut), todo = p.segments.length - inEffect - rejected;
@@ -191,7 +191,7 @@ function project(app, p) {
 function edits(app, p) {
   const acts = (f) => [
     button("Share with friends", () => app.promote(p, fileName(f))),
-    button("Feedback…", () => app.draft(`About ${f}: `)),
+    button("Feedback…", () => app.ask(`About ${f}: `)),
     twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
   ];
   const card = (f) => el("figure", { "data-wall": `${p.name}/${fileName(f)}` }, player(app.backend, f), el("figcaption", {}, fileName(f), el("small", { className: "kind", textContent: kind(f) }), el("div", {}, ...acts(f))));
@@ -217,7 +217,7 @@ function gold(app, p) {
     el("section", { className: "hero" },
       el("p", { className: "kick", textContent: "3 · Edits · gold" }),
       el("h2", { textContent: "Every version of every edit" }),
-      el("p", { textContent: "Tell Claude what to make; each render is a new version here. Share the good ones with friends, remove the ones you don't need." })),
+      el("p", { textContent: "Tell Claude in your project what to make; each render is a new version here. Share the good ones with friends, remove the ones you don't need." })),
     ...(shown.length ? shown.map((x) => edits(app, x)) : [el("p", { className: "empty", textContent: "No versions yet: tell Claude what to make." })]),
   );
   marks(app);
@@ -279,5 +279,5 @@ export function draw(app) {
   } catch (error) {  // never leave the last tab's page standing under another tab's name
     $("#work").replaceChildren(alertBox("This page couldn't be shown", `${error.message}. Try Back, or tell Claude what you opened.`));
   }
-  $("#chips").replaceChildren(...suggestions.map(([label, text]) => el("button", { type: "button", textContent: label, onclick: () => app.send(text) })));
+  app.requests(suggestions);  // ask.js, handed in: the friends' wall uses this file without it
 }

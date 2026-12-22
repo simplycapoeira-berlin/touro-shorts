@@ -1,6 +1,6 @@
 // The app: one page for the stages, Ingest, Clips, Edits and Share, and the Jobs history (PRODUCT.md). Two backends
-// with the same seven calls, state() · media(path, saying) · chat(message, onEvent) · upload(file) · review(shoot) ·
-// step(name, args) · login(), plus open(path) where the computer's own player can take a file: local.js when
+// with the same five calls, state() · media(path, saying) · upload(file) · review(shoot) ·
+// step(name, args), plus open(path) where the computer's own player can take a file: local.js when
 // `touro-shorts studio` serves it, desktop.js in the installed app.
 // Share is the list friends see: managed here, mirrored to the friends' wall (wall.html), an artifact of its own.
 // Opened from its link without the installed app, this page shows only that list.
@@ -9,7 +9,7 @@ import * as local from "./local.js";
 import { connect, findRepo, savedRepo, setIcon } from "./desktop.js";
 import { draw, kind, marks, STAGES } from "./views.js";
 import { catalog, share } from "./share.js";
-import { arrived, chat, mic, say } from "./chat.js";
+import { ask, requests } from "./ask.js";
 import { describe, panel } from "./panel.js";
 import * as places from "./places.js";
 
@@ -48,8 +48,8 @@ async function refresh(given = null) {  // given: the state the store's watcher 
     problem("Can't read the projects", `${error.message}. Is the store folder synced, and does \`uv run touro-shorts state\` work in the touro-shorts folder?`);
   }
   describe(app.data.projects, app.videos);
-  arrived(app.backend, app.data.projects.flatMap((p) => p.out));
   draw(app);
+  illustrate();
   if (app.data.old) $("#status").textContent = OLD;
   else if (!app.data.drive && !app.looked) {  // once: find the store in Drive by itself
     app.looked = true;
@@ -57,7 +57,28 @@ async function refresh(given = null) {  // given: the state the store's watcher 
   }
 }
 
-// New results show by themselves: whenever the store changes (a render from the chat, a step, another
+// A project without a cover shows a frame of its own footage (pictures.py): missing ones are made in the
+// background, once per project and stage, while the app stays usable. An older folder has no `picture`: no try.
+const tried = new Set();
+let making = false;
+async function illustrate() {
+  const missing = app.data.projects.filter((p) => p.picture === "" && !p.covers.length && p.clips.length + p.out.length && !tried.has(p.name + p.stage));
+  if (making || !missing.length) return;
+  making = true;
+  missing.forEach((p) => tried.add(p.name + p.stage));
+  const { ok, text } = await app.backend.step("pictures", []).catch((error) => ({ ok: false, text: error.message }));
+  making = false;
+  const { made, failed } = ok ? JSON.parse(text) : { made: {}, failed: Object.fromEntries(missing.map((p) => [p.name, text.trim()])) };
+  for (const p of app.data.projects) {
+    p.picture = made[p.name] || p.picture;
+    p.unpictured = failed[p.name];
+  }
+  app.panel();
+  if (app.page === "clips" && !app.data.projects.some((p) => p.name === app.project)) draw(app);  // the cards: pictures only
+  illustrate();  // projects that arrived meanwhile
+}
+
+// New results show by themselves: whenever the store changes (a render by Claude, a step, another
 // account's work synced in by Drive), the page reads it again. It never redraws under the person: while
 // a video plays, a field is typed in or a Remove waits for its second press, a button offers the update.
 const SHOW = "New results are in: show them";
@@ -97,7 +118,7 @@ async function upload(files) {
   if (refused.length) problem(`${refused.length} of ${files.length} file(s) didn't go into the inbox`, refused.join(" · "));
   location.hash = "ingest";
   await refresh();
-  if (added.length) app.send(`I just added ${added.join(", ")}. What do they show, and what should we make?`);
+  if (added.length) $("#status").textContent = `${added.length} clip(s) added to the inbox.`;
 }
 
 // A step the page runs itself, then shows what changed on disk. One at a time: a second press
@@ -165,15 +186,13 @@ function start(backend) {
     step,
     promote,
     redraw: () => draw(app),
-    send: chat(backend, refresh),
-    draft: (text) => { $("#text").value = text; $("#text").focus(); },
+    ask,
+    requests,
     review: (shoot) => {
       $("#status").textContent = "Opening the review page in your browser (previews can take a minute)…";
       backend.review(shoot);
     },
   });
-  $("#form").onsubmit = (e) => { e.preventDefault(); app.send($("#text").value); };
-  $("#text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); app.send($("#text").value); } };
   addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
   addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
   addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); upload(e.dataTransfer.files); });
@@ -188,7 +207,6 @@ function start(backend) {
   app.panel = panel(app);
   route();
   services();
-  mic();
   refresh();
   backend.watch?.(changed);
 }
@@ -262,8 +280,8 @@ $("#theme").onclick = (e) => e.target.dataset.t && theme(e.target.dataset.t);
 
 // Whatever else breaks still says so, never a click with no effect at all.
 const reason = (e) => e?.message || String(e ?? "unknown error");
-addEventListener("error", (e) => problem("Something in the app broke", `${reason(e.error ?? e)}. Tell Claude in the chat what you pressed.`));
-addEventListener("unhandledrejection", (e) => problem("Something in the app broke", `${reason(e.reason)}. Tell Claude in the chat what you pressed.`));
+addEventListener("error", (e) => problem("Something in the app broke", `${reason(e.error ?? e)}. Tell Claude in your project what you pressed.`));
+addEventListener("unhandledrejection", (e) => problem("Something in the app broke", `${reason(e.reason)}. Tell Claude in your project what you pressed.`));
 
 const desktop = await window.claude?.use("desktop");
 if (desktop?.fs) setIcon(desktop).catch(() => {});

@@ -32,26 +32,6 @@ def test_only_footage_and_renders_are_shown(rel, ok):
     assert studio.shown(rel) == ok
 
 
-def test_claude_stream_becomes_chat_events():
-    say = {"type": "assistant", "message": {"content": [{"type": "text", "text": "two armada takes"}]}}
-    ls = {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}
-    run = {"type": "assistant", "message": {"content": [ls]}}
-    end = {"type": "result", "result": "ok", "session_id": "s1"}
-    assert [e for line in (say, run, end) for e in studio.events(json.dumps(line))] == [
-        {"text": "two armada takes"},
-        {"tool": "Bash ls"},
-        {"done": "ok", "session": "s1"},
-    ]
-
-
-def test_a_lost_login_says_how_to_sign_in():
-    failed = "Failed to authenticate: OAuth session expired and could not be refreshed"
-    said = {"type": "assistant", "message": {"content": [{"type": "text", "text": failed}]}}
-    assert studio.events(json.dumps(said)) == [{"text": failed}, {"text": studio.LOG_IN, "login": True}]
-    fine = {"type": "assistant", "message": {"content": [{"type": "text", "text": "the take is not logged in yet"}]}}
-    assert studio.events(json.dumps(fine)) == [{"text": "the take is not logged in yet"}]
-
-
 def put(url, name, body, headers):
     request = urllib.request.Request(f"{url}/upload/{name}", data=body, method="PUT", headers=headers)
     try:
@@ -91,7 +71,8 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
             "local.js",
             "desktop.js",
             "views.js",
-            "chat.js",
+            "panel.js",
+            "ask.js",
             "dom.js",
             "share.js",
             "places.js",

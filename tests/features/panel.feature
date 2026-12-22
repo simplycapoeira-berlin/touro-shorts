@@ -38,6 +38,25 @@ Feature: The project panel
     When they press "Clear"
     Then the project list holds 5 projects
 
+  Scenario Outline: A project without a cover gets a picture of its own footage
+    When an editor opens the <app>
+    And they open the "Clips" tab
+    Then the panel shows the picture "gold/261218-armada/armada-hook-cover-v1.jpg" for "261218-armada"
+    And the panel shows the picture "silver/previews/261218-au--filmed.jpg" for "261218-au"
+    And the store holds the picture "silver/previews/261218-au--filmed.jpg"
+    And no error is shown
+
+    Examples:
+      | app         |
+      | studio      |
+      | desktop app |
+
+  Scenario: A project whose footage can't be read keeps its letter and says why
+    Given the clip "bronze/261218-au/IMG_9003.MOV" is damaged
+    And an editor opens the studio
+    When they open the "Clips" tab
+    Then the page shows "No picture: IMG_9003.MOV can't be read as a video"
+
   Scenario Outline: The panel sorts the projects
     Given 2 more projects with 3 versions and covers each
     And an editor opens the studio

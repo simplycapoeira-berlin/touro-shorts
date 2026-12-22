@@ -12,13 +12,12 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import Page, expect, sync_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from app_world import Claude, Desktop, clip, files, jpeg, shoot
+from app_world import Desktop, clip, files, jpeg, shoot
 from touro_shorts import annotations, layers, review, store, studio
 
 scenarios("features")
@@ -38,6 +37,7 @@ def browser():
 @pytest.fixture
 def page(browser):
     context = browser.new_context(viewport={"width": 1400, "height": 900})
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
     context.set_default_timeout(8000)
     opened = context.new_page()
     opened.asked = []  # every request the page made to the studio server, for the load scenarios
@@ -54,10 +54,8 @@ def world(browser, tmp_path, monkeypatch, tmp_path_factory):
     return SimpleNamespace(
         root=tmp_path,
         env=monkeypatch,
-        claude=Claude(),
         videos=[],
         install=None,
-        dictation=None,
         cache=tmp_path_factory.getbasetemp(),
     )
 
@@ -104,8 +102,6 @@ def mock_shoot(world):
     world.tags.write_text(annotations.TAGS.read_text())
     world.env.setattr(annotations, "TAGS", world.tags)
     world.env.setenv("TOURO_DATA", str(world.data))
-    world.env.setattr(studio, "chat", world.claude)
-    world.env.setattr(studio, "login", world.claude.login)
     world.reviews = []
     world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
 
@@ -157,29 +153,9 @@ def drive_knows(world, name, found):
     world.env.setattr(layers, "drive_id", lambda path: found if path.name == name else None)
 
 
-@given("Claude can't be started")
-def no_claude(world):
-    world.claude.missing = True
-
-
-@given("Claude is signed out on this computer")
-def signed_out(world):
-    world.claude.signed_out = True
-
-
-@then(names("Claude was signed in {n:d} time(s)"))
-def signed_in(world, n):
-    assert world.claude.logins == n
-
-
-@given(names('Claude names "{path}" before making it'))
-def names_early(world, path):
-    world.claude.names = path
-
-
 @when(names('"{path}" appears in the store'))
 def appears(world, path):
-    """Made by the chat's Claude, a step, or another account's work synced in by Drive: not by this page."""
+    """Made by Claude, a step, or another account's work synced in by Drive: not by this page."""
     (world.data / path).parent.mkdir(parents=True, exist_ok=True)
     (world.data / path).write_bytes(clip(world.cache) + b"\0\0")
 
@@ -216,21 +192,6 @@ def work_lists(page, names_):
     assert eventually(lambda: set(listed(names_)) <= set(captions(page))), captions(page)
 
 
-@given("Claude answers slowly")
-def slow_claude(world):
-    world.claude.delay = 1.5
-
-
-@given(names('Claude can take dictation and hears "{words}"'))
-def dictation_hears(world, words):
-    world.dictation = {"heard": words}
-
-
-@given("Claude can take dictation, but the editor says no")
-def dictation_refused(world):
-    world.dictation = {"heard": "", "refused": True}
-
-
 @given("the Share list holds these videos")
 def share_list(world, datatable):
     head, *rows = datatable
@@ -244,18 +205,18 @@ def share_list(world, datatable):
 
 
 def open_app(page: Page, url, world, desktop=None, path=""):
-    if desktop is not None or world.videos or world.install or world.dictation:
+    if desktop is not None or world.videos or world.install:
         seed = {
             "videos": world.videos,
             "desktop": desktop is not None,
             "install": world.install,
-            "dictation": world.dictation,
         }
         page.add_init_script(f"window.__seed = {json.dumps(seed)};\n{FAKE_CLAUDE}")
     page.goto(url + path)
 
 
 @given("an editor opens the studio")
+@when("an editor opens the studio")
 def editor_opens(page, url, world):
     page.goto(url)
     expect(page.locator("#tabs a")).to_have_count(5)
@@ -277,6 +238,7 @@ def browser_opens(page, url, world):
     world.page = page
 
 
+@given("an editor opens the desktop app")
 @when("an editor opens the desktop app")
 def desktop_opens(page, url, world):
     repo = world.root / "home/Documents/touro-shorts"
@@ -340,18 +302,12 @@ def drop(page, files):
         listed(files),
     )
     page.wait_for_function("() => !document.querySelector('#status').textContent.startsWith('Uploading')")
-    expect(page.locator("#send")).to_be_enabled()
 
 
 @when(names('they press "{label}"'))
 def press(page, label):
     page.get_by_role("button", name=label, exact=True).first.click()
     settled(page)
-
-
-@when("they press the mic")
-def press_mic(page):
-    page.locator("#mic").click()
 
 
 @when(names('they double-click "{label}"'))
@@ -511,18 +467,9 @@ def wait(page, seconds):
     page.wait_for_timeout(seconds * 1000)
 
 
-@when(names('they send "{message}" by pressing {key}'))
-def send(page, message, key):
-    page.locator("#text").fill(message)
-    if key == "Send":
-        page.locator("#send").click()
-    else:
-        page.locator("#text").press(key)
-
-
 @when(names('they press the suggestion "{chip}"'))
 def suggestion(page, chip):
-    page.locator("#chips button", has_text=chip).click()
+    page.locator("#asks button", has_text=chip).click()
 
 
 @when(names('they filter by "{chip}"'))
@@ -632,28 +579,6 @@ def projectify_button(page, text):
 def inbox_shows(page, files):
     page.locator("#tabs a", has_text="Ingest").click()
     assert eventually(lambda: sorted(captions(page)) == sorted(listed(files))), captions(page)
-
-
-@then(names('the mic is "{shown}"'))
-def mic_shown(page, shown):
-    expect(page.locator("#mic")).to_be_visible() if shown == "shown" else expect(page.locator("#mic")).to_be_hidden()
-
-
-@then(names('the chat shows "{text}"'))
-def chat_shows(page, text):
-    expect(page.locator("#log")).to_contain_text(text)
-
-
-@then(names('the chat plays "{path}"'))
-def chat_plays(page, path):
-    expect(page.locator(f'#log video[src="/file/{quote(path, safe="")}"]')).to_have_count(1)
-
-
-@then(names("Claude was asked {n:d} time(s)"))
-def claude_asked(page, world, n):
-    page.wait_for_timeout(300)
-    expect(page.locator("#send")).to_be_enabled()
-    assert len(world.claude.asked) == n, world.claude.asked
 
 
 @given(names('the Claude desktop app says the editor is "{state}", and installing answers "{answer}"'))
@@ -776,11 +701,6 @@ def shows_button(page, name, label):
     expect(page.locator("#work figure", has_text=name).get_by_role("button", name=label, exact=True)).to_be_visible()
 
 
-@then(names('the message box holds "{text}"'))
-def message_box(page, text):
-    expect(page.locator("#text")).to_have_value(text)
-
-
 @then(names('the page shows "{text}"'))
 def page_shows(page, text):
     expect(page.locator("#work")).to_contain_text(text)
@@ -885,9 +805,21 @@ def video_unlinked(page, key):
     )
 
 
-@then(names('Claude was asked "{text}"'))
-def claude_asked_about(world, text):
-    assert eventually(lambda: any(text in m for m in world.claude.asked)), world.claude.asked
+@then(names('the request copied for Claude says "{text}"'))
+def request_copied(page, text):
+    copied = lambda: page.evaluate("navigator.clipboard.readText()")  # noqa: E731
+    assert eventually(lambda: text in copied()), copied()
+
+
+@given("the page may not write to the clipboard")
+def no_clipboard(page):
+    page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed')); }")
+
+
+@then(names('the request to copy by hand says "{text}"'))
+def request_shown(page, text):
+    expect(page.get_by_label("Request for Claude")).to_have_value(re.compile(re.escape(text)))
+    assert text in page.evaluate("getSelection().toString()")
 
 
 @then(names('the review page opened for "{path}"'))
@@ -950,18 +882,6 @@ def page_hides(page, text):
 @then(names('"{name}" plays in place'))
 def plays(page, name):
     expect(page.locator("#work figure", has_text=name).locator("video[src^='blob:']")).to_have_count(1)
-
-
-@when(names('they type "{first}", Shift+Enter and "{second}" in the message box'))
-def two_lines(page, first, second):
-    page.locator("#text").press_sequentially(first)
-    page.locator("#text").press("Shift+Enter")
-    page.locator("#text").press_sequentially(second)
-
-
-@then(names('the message box holds the lines "{first}" and "{second}"'))
-def message_lines(page, first, second):
-    expect(page.locator("#text")).to_have_value(f"{first}\n{second}")
 
 
 @when(names('they open the card "{title}" with the keyboard'))
@@ -1099,6 +1019,26 @@ def panel_no_sharing(page, name):
     expect(page.get_by_label("Sharing")).to_be_hidden()
 
 
+@then(names('the panel shows the picture "{path}" for "{name}"'))
+def panel_picture(page, path, name):
+    """Loaded, not only asked for; the desktop app shows a file as a blob, named by its alt text."""
+    picture = listed_project(page, name).locator(f'img[alt="{path.split("/")[-1]}"]')
+    expect(picture).to_have_count(1)
+    assert eventually(lambda: picture.evaluate("i => i.complete && i.naturalWidth > 0"))
+
+
+@then(names('the store holds the picture "{path}"'))
+def picture_made(world, path):
+    from PIL import Image
+
+    assert Image.open(world.data / path).size == (360, 640)
+
+
+@given(names('the clip "{path}" is damaged'))
+def clip_damaged(world, path):
+    (world.data / path).write_bytes(b"not a video")
+
+
 @then(names('the panel has "{name}" in view'))
 def panel_in_view(page, name):
     expect(listed_project(page, name)).to_be_in_viewport()
@@ -1161,11 +1101,6 @@ def edits_count(page, n, k):
     expect(page.locator("section.pick")).to_have_count(n)
     shown = [c for c in captions(page, "section.pick") if VIDEO.search(c)]
     assert len(shown) == k, len(shown)
-
-
-@then("the status is empty")
-def status_empty(page):
-    expect(page.locator("#status")).to_have_text("")
 
 
 # The review page

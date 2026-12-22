@@ -15,9 +15,9 @@ Why the repo, the tools and the way people work together are set up as they are.
 - **One project per movement,** a `<yymmdd>-<move>` folder with its edits, clips and renders (`sort`).
 - **Look at footage before cutting:** the user keeps or rejects Claude's segments; rejections teach lessons.
   Every clip is cut into labelled segments (moves, counts, fails, wags, rest), never one note per clip.
-- **The studio is Claude Code itself,** headless in this repo, so it follows the same skills and rules.
-  Local only (127.0.0.1), JSON posts from its own origin; Claude runs only `touro-shorts`, ffmpeg and
-  file edits. Two backends (local server, installed app), one step at a time, its own Back button.
+- **Claude is asked in the user's own project, not in the app:** the app's buttons copy the request to paste there.
+  The studio is local only (127.0.0.1), takes JSON posts from its own origin and runs only its few steps.
+  Two backends (local server, installed app), one step at a time, its own Back button.
 - **The project panel shows a title,** the folder name as its ID, state, sharing, dates and counts; the open
   project stays open across every tab. Width and order are kept per computer, a filter never is.
 - **A save lands where the user looked or not at all:** it names the segment as seen, checks, cuts, then
@@ -28,7 +28,8 @@ Why the repo, the tools and the way people work together are set up as they are.
 - Copies of one fact drifted (field references, README examples, cut lengths): link to one place.
 - Dec 8-18 clips got only a note each (`annotate` skipped any clip with one), so edits picked from nothing.
 - A fixed port failed when another app held it: pages take any free port. No machine paths in the repo.
-- The browser's own speech in the installed app failed without a word: the mic uses Claude's dictation, or hides.
+- **A chat inside the app** (headless `claude -p`: fixed tools, no project memory or threads, its own sign-in, a mic)
+  answered worse than Claude itself.
 - Saves by index and whole-file saves (review page) silently landed on, or undid, someone else's change.
 
 ## Log
@@ -39,21 +40,9 @@ Compacted on 2026-12-04 (`git log -- decisions/` has the originals); new ones be
 - 2026-12-09, the installed app wears the Verein logo (`web/logo.png`, not under the repo's license).
 - 2026-12-19, folders start with their shoot date, `<yymmdd>-<move>` (project owner).
 - 2026-12-19, recurring jobs become skills: `projectify`, `movement-videos`, `ship-work` (project owner).
+- 2026-12-19, every tab, switch and control has a Gherkin scenario; an older folder still draws (bkavlak).
 - 2026-12-19, the app's own Back button returns to the same place and scroll (bkavlak).
 - 2026-12-19, AGENTS.md keeps rules and layout, it loads every session; skills hold the steps (bkavlak).
-
-### 2026-12-19: The app's features are Gherkin scenarios, every tab and control too (bkavlak)
-
-**Feedback:** "test actions with simulated users with playwright with mock data and detect bugs then fix"; "if I go from gold to silver, I still see gold … Let's be more rigorous on testing clicks"
-
-**Decision:** 79 scenarios, then every tab switch and control. Fixed: search lost focus, stale silver, a silent chat, a double press cut twice; an older folder (no silver) broke Clips: the page fills gaps and asks for a git pull.
-
-### 2026-12-20: The chat says when Claude is signed out; the mic uses Claude's dictation (bkavlak)
-
-**Feedback:** "fix our Claude app inside the app. It does not work at all neither the chat nor the buttons like microphone"
-
-**Decision:** The Mac's `claude` had lost its login, so every answer was an OAuth error: the chat now offers a
-Sign in to Claude button (`touro-shorts login` runs `claude auth login`). The mic uses the `dictation` capability, else browser speech outside Claude, else hides and says why. Budget 82→90.
 
 ### 2026-12-20: Every failure says why, in a red box (bkavlak)
 
@@ -85,3 +74,15 @@ over a kept segment. All 73 Dec 8-18 candidates were labelled from 5 fps frames,
 **Feedback:** "better metadata about the project, the state … whether a video is shared already … filter them, sort them … adjust the size of that panel"
 
 **Decision:** `web/panel.js` reads the title from the folder name (`SPELLED` restores accents) and sharing from the Share list. The date is the shoot's: Drive says every project was created the day it was copied in. `state` gains `changed`, its newest file.
+
+### 2026-12-22: No chat in the app (bkavlak)
+
+**Feedback:** "I dont get the same performance from this chat as I do in Claude … let's close here and users will make feedback through Claude project directly"
+
+**Decision:** the chat, its mic and sign-in, and the commands behind them are gone; the work area gets the space. `web/ask.js` copies.
+
+### 2026-12-22: Every project has a picture (bkavlak)
+
+**Feedback:** "let's generate a thumbnail for each project if not exist and then display them here"
+
+**Decision:** without a cover, `pictures.py` takes a frame of the newest render, else a kept segment, else a raw clip, into `silver/previews/`. It is no cover, so it stays out of gold and Share.

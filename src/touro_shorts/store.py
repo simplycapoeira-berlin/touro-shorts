@@ -92,7 +92,7 @@ def projects():
 
 def stamp():
     """What the store holds now, in one short string that changes whenever a file in a layer, or the
-    history, is added, removed, renamed or rewritten: by this computer, a chat's render, or Drive syncing
+    history, is added, removed, renamed or rewritten: by this computer, a render by Claude, or Drive syncing
     in another account's work. Work in progress (.part, hidden) and the previews the page makes are left
     out. Renders and clips are never rewritten in place (versions), so only their names are read; the JSON
     files that are (segments, annotations, edits, job logs) are looked at too. On a Drive folder every look

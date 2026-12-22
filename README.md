@@ -33,8 +33,8 @@ footage, the same versions and the same history. The app finds that folder by it
 **2 · Clips (silver).** Every kept segment, cut and playable. Change its start and end to the second, keep or reject it, and silver is cut again.
 <img src="docs/readme/clips.jpg" alt="Clips tab in dark mode" width="100%">
 
-**3 · Edits (gold).** Ask Claude for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
-<img src="docs/readme/edits.jpg" alt="Edits tab with the chat" width="100%">
+**3 · Edits (gold).** Ask Claude, in your Claude project, for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest.
+<img src="docs/readme/edits.jpg" alt="Edits tab (an earlier version, with a chat)" width="100%">
 
 **4 · Share.** A wall of finished shorts and their alternative thumbnails, each marked video or thumbnail, with Download links for the whole group. Friends see only this, read-only. Mark a video published once it's live.
 <img src="docs/readme/share.jpg" alt="Share wall" width="100%">
@@ -49,7 +49,7 @@ Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install uv ffmpeg`).
 ```bash
 uv sync
 uv run touro-shorts store           # find the shared store in Drive (or `store <folder>` to start one)
-uv run touro-shorts studio          # open the app: Ingest, Clips, Edits, Share, Jobs, and the chat
+uv run touro-shorts studio          # open the app: Ingest, Clips, Edits, Share, Jobs
 ```
 
 The same app installs as a Mac app from its claude.ai link: it finds this folder and the Drive by itself.

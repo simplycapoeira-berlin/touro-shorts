@@ -117,8 +117,8 @@ export function panel(app) {
     list, grip(nav));
 
   function picture(p) {
-    const cover = p.covers[0];
-    if (!cover) return el("span", { className: "pic none", "aria-hidden": "true", textContent: p.title.charAt(0) });
+    const cover = p.covers[0] || p.picture;  // else a frame of its own footage (studio.js, illustrate)
+    if (!cover) return el("span", { className: "pic none", "aria-hidden": "true", title: p.unpictured ? `No picture: ${p.unpictured}` : "", textContent: p.title.charAt(0) });
     if (!pictures.has(cover)) pictures.set(cover, el("span", { className: "pic", "aria-hidden": "true" }, player(app.backend, cover)));
     return pictures.get(cover);
   }
