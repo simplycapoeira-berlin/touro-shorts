@@ -169,6 +169,7 @@ function project(app, p) {
   const sameClip = (s) => p.segments.filter((o) => o.src === s.src && o !== s);
   $("#work").replaceChildren(
     el("div", { className: "row head" }, el("h2", { textContent: `${p.name}: ${p.segments.length} segment(s), ${p.silver.length} cut in silver` }),
+      button("Pick a cover frame", () => app.pickCover(p)),
       button("Cut silver", () => app.step("slice", [p.name], "Cutting the kept segments into silver…"))),
     el("section", { className: "steps" },
       el("p", { className: "summary", textContent: summary.join(" · ") }),
@@ -191,6 +192,7 @@ function project(app, p) {
 function edits(app, p) {
   const acts = (f) => [
     button("Share with friends", () => app.promote(p, fileName(f))),
+    ...(isImage(f) ? [button("Pick another frame", () => app.pickCover(p, fileName(f)))] : []),
     button("Feedback…", () => app.ask(`About ${f}: `)),
     twice("Remove", () => app.step("drop", [p.name, fileName(f)], `Removing ${fileName(f)}…`)),
   ];

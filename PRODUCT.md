@@ -27,7 +27,7 @@ sort), and the history of every job. A project moves on only when a user says so
    from a phone. Claude projectifies them into one project per movement; bronze keeps the raw
    footage as delivered, with its metadata (`delivery.json`). The project shows *filmed*.
 2. **Clips (silver).** Claude annotates the footage; users see every annotation, keep or reject each
-   segment and drag its range on the clip. Only kept segments count for edits; they are cut into silver (*clipped*).
+   segment and drag its range on the clip. Only kept segments count for edits; they are cut into silver (*clipped*). Covers' frames are picked here too.
 3. **Edits (gold).** Tell Claude what to make, in your own Claude project. Every render is a new version
    in gold (*edited*, then *ready*), never overwritten; users compare and remove versions.
 4. **Share.** Users share chosen versions and alternative covers, each marked video or thumbnail, with
@@ -73,7 +73,7 @@ and change everything; friends see Share, on the wall's own link. Everyone sees 
 | Feature | Status |
 |---|---|
 | Brand text cards (kicker + key word, marker, arc swing); snap shrink, beats, kick exits; numbered steps | built |
-| Instagram covers from a real frame + the name card, never generated (`thumbnail`) | built |
+| Instagram covers from a real frame + the name card, never generated (`thumbnail`); users pick the frame in Clips (`covers`) | built |
 | Video types `sequence` and `educational`; cutting, joining, slow-motion hooks, grading, any iPhone source | built |
 | Annotation + review page: user keeps/rejects/trims shots; rejections become lessons (`annotate`, `review`) | built |
 | Versioned renders, cleanup and cold archive on request (`clean`, `archive`) | built |

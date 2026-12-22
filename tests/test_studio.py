@@ -73,6 +73,7 @@ def test_studio_lists_serves_and_uploads(tmp_path, monkeypatch):
             "views.js",
             "panel.js",
             "ask.js",
+            "cover.js",
             "dom.js",
             "share.js",
             "places.js",
@@ -115,6 +116,9 @@ def test_the_page_shares_and_removes_versions_and_logs_each_step(tmp_path, monke
         assert post(url, "/step", {"name": "share", "args": ["armada", "../bronze/x.mp4"]})[0] == 404
         assert post(url, "/step", {"name": "rm", "args": ["armada"]})[0] == 404, "only the app's own steps run"
         assert post(url, "/step", {"name": "slice", "args": ["nothing"]})[0] == 404, "only real projects"
+        outside = [["../x.json", "1", "bronze/armada/a.MOV"], ["gold/armada/a-v1.mp4", "1", "bronze/armada/a.MOV"]]
+        for args in outside:
+            assert post(url, "/step", {"name": "thumbnail", "args": args})[0] == 404, "only an edit gets a cover"
         assert post(url, "/step", {"name": "share", "args": ["armada", "a-v1.mp4"]})[0] == 200
         assert studio.state()["jobs"][0]["job"] == "share", "every step is in the platform's history"
         assert post(url, "/step", {"name": "drop", "args": ["armada", "a-v1.mp4"]})[0] == 200

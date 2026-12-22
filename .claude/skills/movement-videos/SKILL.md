@@ -29,7 +29,7 @@ each edit follows `capoeira-shorts` steps 6-9. Moves chained in one flow (finta,
    gold/<p>/edits/<file>.json` for each, then frames (`capoeira-shorts` step 9): each STEP number
    matches the fingers; no step runs into the next count.
 6. **Covers:** `uv run touro-shorts thumbnail gold/<p>/edits/<file>.json` for each video; look at
-   them (the move at its peak, the card off Touro).
+   them (the move at its peak, the card off Touro). Never put a newer one over a cover the user made in the app (`jobs`).
 7. **Report** each video with its version, length and one line per choice; then `ship-work`.
 
 ## Variants the user has asked for

@@ -106,6 +106,16 @@ def mock_shoot(world):
     world.env.setattr(studio.review, "serve", world.reviews.append)  # no browser opens from a test
 
 
+@given(names('"{project}" has the edit of its hook'))
+def hook_edit(world, project):
+    hook = {"src": f"bronze/{project}/IMG_9002.MOV", "start": 0.1, "end": 0.9, "text": "Like this: armada"}
+    hook |= {"hook": True, "kick": "left", "kick_at": 0.6}
+    edit = {"type": "educational", "clips": [hook], "output": f"gold/{project}/armada-hook.mp4"}
+    path = world.data / f"gold/{project}/edits/261218-armada-hook.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps(edit))
+
+
 @given(parsers.parse("{n:d} more projects with {k:d} versions and covers each"))
 def big_shoot(world, n, k):
     video = clip(world.cache)
@@ -528,7 +538,38 @@ def pick_store(page, world):
     settled(page)
 
 
+@when(names('they press the "{key}" key on the frame slider'))
+def slide(page, key):
+    page.get_by_label("Frame", exact=True).press(key)
+
+
+@when(names('they pick the other footage "{clip_}"'))
+def other_footage(page, clip_):
+    page.get_by_label("Other footage").select_option(label=clip_)
+
+
 # Then: what they see
+
+
+@then(names('the frame picker shows "{text}"'))
+def picker_shows(page, text):
+    expect(page.locator("dialog.cover .time")).to_have_text(text)
+    at = float(text.split(" · ")[1].removesuffix(" s"))  # and the video is really there, inside that frame
+    on_screen = lambda: page.locator("dialog.cover video").evaluate("v => v.currentTime")  # noqa: E731
+    assert eventually(lambda: abs(on_screen() - at - 0.5 / 30) < 0.01), on_screen()
+
+
+@then(names('the frame picker says "{text}"'))
+def picker_says(page, text):
+    expect(page.locator("dialog.cover")).to_contain_text(text, timeout=30000)
+
+
+@then(names('the newest cover of "{project}" was made from "{src}" at "{at}"'))
+def cover_made(world, project, src, at):
+    job = studio.state()["jobs"][0]
+    edit = f"gold/{project}/edits/261218-armada-hook.json"
+    assert (job["job"], job["args"], job["status"]) == ("thumbnail", [edit, at, src], "done")
+    assert (world.data / f"gold/{project}/armada-hook-cover-v2.jpg").is_file()
 
 
 @then(names('the page is "{name}"'))

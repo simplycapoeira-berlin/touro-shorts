@@ -21,7 +21,9 @@ Usage:
     touro-shorts sheet <clip>                  # one frame per second with times, to spot fun moments: silver/sheets/
     touro-shorts review <annotations.json>     # opens a local page to keep, reject, trim, tag, teach
     touro-shorts sort <annotations.json>       # move tagged clips from bronze/inbox/ into bronze/<project>/
-    touro-shorts thumbnail <edit.json> [t]     # Instagram cover: a real frame + the move's name card
+    touro-shorts thumbnail <edit.json> [t] [<clip>]
+                                               # Instagram cover: a real frame + the move's name card
+    touro-shorts covers <project>              # the videos and cuts to pick a cover's frame from, as JSON
     touro-shorts studio [port]                 # opens the studio: drop clips, pick segments, see versions
     touro-shorts state                         # what the studio shows, as JSON (for its desktop app)
     touro-shorts stamp | watch                 # the store's stamp, once or on every change (new results)
@@ -219,7 +221,8 @@ COMMANDS = {  # name: (function, fewest arguments, most arguments)
     "sheet": (lambda clip: print(annotations.sheet(clip)), 1, 1),
     "review": (review.serve, 1, 2),
     "sort": (projects.sort, 1, 1),
-    "thumbnail": (thumbnail.make, 1, 2),
+    "thumbnail": (thumbnail.make, 1, 3),
+    "covers": (thumbnail.covers, 1, 1),
     "studio": (studio.serve, 0, 1),
     "state": (lambda: print(json.dumps(studio.state())), 0, 0),
     "stamp": (lambda: print(json.dumps({"stamp": store.stamp()})), 0, 0),

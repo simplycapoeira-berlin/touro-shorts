@@ -1,6 +1,10 @@
 """Covers: a real frame, the name card where it hides Touro least, always inside the profile grid."""
 
+import json
+import subprocess
+
 import numpy as np
+import pytest
 
 from touro_shorts import cards, models, thumbnail
 
@@ -59,3 +63,42 @@ def test_the_poster_shows_the_hook_move_once_its_card_is_gone():
     (card,) = models.edit_cards(edit)
     assert cards.gone(card) < at < cards.gone(card) + 0.1, "the first frame after the kick knocked the card away"
     assert thumbnail.moment({"type": "educational", "clips": [hook], "cards": []}, 2.8) == 1.1, "no card: the peak"
+
+
+@pytest.fixture
+def counted(tmp_path, monkeypatch):
+    """A project whose clip gets brighter by 8 every frame, so a frame says which one it is."""
+    monkeypatch.setenv("TOURO_DATA", str(tmp_path))
+    clip = tmp_path / "bronze/armada/IMG_1.MOV"
+    edits = tmp_path / "gold/armada/edits"
+    clip.parent.mkdir(parents=True)
+    edits.mkdir(parents=True)
+    frames = ["-f", "lavfi", "-i", "color=black:s=108x192:r=30,format=gray,geq=lum='8*N'", "-f", "lavfi", "-i", "sine"]
+    codecs = ["-t", "1", "-c:v", "libx264", "-crf", "1", "-pix_fmt", "yuv420p", "-c:a", "aac"]
+    subprocess.run(["ffmpeg", "-v", "error", *frames, *codecs, str(clip)], check=True)
+    hook = {"src": "bronze/armada/IMG_1.MOV", "start": 0.1, "end": 0.9, "hook": True, "text": "Like this: armada"}
+    edit = {"type": "educational", "clips": [hook | {"kick": "left", "kick_at": 0.6}], "output": "gold/armada/a.mp4"}
+    (edits / "a.json").write_text(json.dumps(edit))
+    return edit
+
+
+@pytest.mark.parametrize("frame", [0, 1, 2, 10, 20, 29])
+def test_the_picked_frame_is_the_one_in_the_cover(counted, frame):
+    level = lambda n: thumbnail.frame_at("bronze/armada/IMG_1.MOV", n / 30, 0).mean()  # noqa: E731
+    first = level(0)
+    assert round((level(round(frame, 3)) - first) / (level(10) - first) * 10) == frame
+
+
+def test_past_the_end_says_so(counted):
+    with pytest.raises(SystemExit):
+        thumbnail.frame_at("bronze/armada/IMG_1.MOV", 5.0, 0)
+
+
+def test_the_picker_offers_each_edits_parts_and_says_why_one_has_no_cover(counted, tmp_path, capsys):
+    broken = counted | {"type": "nothing", "output": "gold/armada/b.mp4"}
+    (tmp_path / "gold/armada/edits/b.json").write_text(json.dumps(broken))
+    thumbnail.covers("armada")
+    b, a = json.loads(capsys.readouterr().out)
+    assert '"type" must be one of' in b["problem"] and b["title"] == "b"
+    assert (a["name"], a["at"], a["src"]) == ("Like this: armada", 0.7, "bronze/armada/IMG_1.MOV")
+    assert a["parts"] == [{"part": "Hook", "src": a["src"], "start": 0.1, "end": 0.9}] and "problem" not in a
