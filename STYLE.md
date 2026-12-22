@@ -16,7 +16,8 @@ constant there and update the reason here.
 Fonts are the site's own woff2 files, converted once to TTF (`src/touro_shorts/fonts/`).
 
 **Footage grade:** the bright gym footage is darkened slightly per edit (`"brightness"`,
-e.g. −0.05 ≈ 10% less average brightness). Only the footage is graded, never the type, so black
+e.g. −0.05 ≈ 10% less average brightness); `"shadows"` (0..0.15) lifts dark skin beside white clothes
+without blowing the whites (Pisão rodado: 0.11). Only the footage is graded, never the type, so black
 and yellow stay exact and pop more against the calmer background.
 
 ## 2. Composition (1080×1920)

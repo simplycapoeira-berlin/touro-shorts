@@ -23,12 +23,12 @@ holds the reasons and the mistakes behind them.
 ## Mistakes not to repeat
 
 - A slow fade-down shrink felt detached from the video; it snaps now.
+- Nego "way too dark" beside his white clothes: brightness only darkens or washes out; lift `shadows`.
 - Kick-drawn underlines ("unterschreiben") were tried and removed; a test fails on any yellow below
   the band. Re-sweeping the highlight on a beat was too subtle to read.
 - Long text-free stretches (14 s, then 4.4 s) and a slow lead-in before the hook lose viewers.
 - An automatic "most attractive" frame search picked a bent-over landing; stay at the peak and look.
-- A one-word card text (e.g. "queixada") can't be drawn; write "Like this: queixada".
-- A kick timed by eye knocked the card ~7 frames late; check the impact frame by frame (±2 frames).
+- One-word cards can't be drawn ("Like this: queixada"). A kick timed by eye knocked the card ~7 frames late; check the impact frame by frame (±2 frames).
 
 ## Log
 
