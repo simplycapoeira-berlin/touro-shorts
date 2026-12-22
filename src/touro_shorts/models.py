@@ -79,6 +79,16 @@ def outro_card(clip, start, end):
     return card
 
 
+def later_hook_cards(clips, spans):
+    """A hook clip after the first with its own "text" ("Not like this" over the wrong way) gets its own
+    card that snaps small off the face like the first, and the first card leaves before it."""
+    return [
+        {"text": c["text"], "in": start, "hit": start + HOOK_HIT, "shrink": start + HOOK_SHRINK, "out": end - HOOK_GAP}
+        for c, (start, end) in zip(clips, spans, strict=True)
+        if "text" in c
+    ]
+
+
 def edit_cards(edit):
     """The edit's text cards: explicit "cards", or for educational edits one step card per step
     (a step = its intro + its move), opened by a hook card ("In <n> steps", or the hook clip's
@@ -91,14 +101,16 @@ def edit_cards(edit):
     hooks = hook_count(edit)
     steps = []
     if hooks:  # text from the very first frame: muted scrollers decide in ~1-3 s; one card spans all hook clips
-        hook, hook_end = edit["clips"][0], [next(spans) for _ in range(hooks)][-1][1]
+        hook_spans = [next(spans) for _ in range(hooks)]
+        later = later_hook_cards(edit["clips"][1:hooks], hook_spans[1:])
+        hook, hook_end = edit["clips"][0], later[0]["in"] + HOOK_GAP if later else hook_spans[-1][1]
         card = {"text": hook.get("text", f"In {len(edit['clips']) - hooks} steps"), "in": 0.0, "hit": HOOK_HIT}
         card["out"] = hook_end - HOOK_GAP
         if "kick" in hook:  # the hook move knocks its card away at the impact (seconds into the clip)
             card.update(kick=hook["kick"], out=hook["kick_at"])
         if card["out"] > HOOK_SHRINK:  # a very short hook has no time to sit small
             card["shrink"] = HOOK_SHRINK
-        steps.append(card)
+        steps += [card, *later]
     for n, clip in enumerate(body(edit["clips"])[hooks:], 1):  # the closing fun moment has no card
         start, end = next(spans)
         if clip.get("outro"):

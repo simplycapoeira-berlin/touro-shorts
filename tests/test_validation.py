@@ -327,3 +327,13 @@ def test_a_flow_may_show_its_moves_without_naming_them():
     (card,) = models.edit_cards(edit)
     assert card["text"] == "This is movimentos" and card["out"] == pytest.approx(10.6 + 3.5 + 2.7 - models.HOOK_GAP)
     assert models.problems(edit) == []
+
+
+def test_a_later_hook_clip_may_carry_its_own_card():
+    edit = copy.deepcopy(FINTA)  # the user: "when nego shows a bad move at the first ... a not like this text"
+    edit["clips"].insert(
+        1, {"src": "bronze/261218-finta/a.mov", "start": 14.0, "end": 16.0, "hook": True, "text": "Not like this"}
+    )
+    first, wrong = models.edit_cards(edit)[:2]
+    assert wrong["text"] == "Not like this" and wrong["in"] == pytest.approx(10.6)
+    assert first["out"] <= wrong["in"], "the title leaves before the wrong way is named"
