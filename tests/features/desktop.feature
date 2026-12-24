@@ -41,6 +41,24 @@ Feature: The installed desktop app
     And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
     And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
 
+  Scenario Outline: Another edit of a project is a video of its own, beside the published one
+    Given the Share list holds these videos
+      | id   | title      | status    | type | shot       | project       | file   | views |
+      | five | Five steps | published | hook | 2026-12-18 | 261218-armada | <file> | 0     |
+    When an editor opens the desktop app
+    And they open the "Edits" tab
+    And they press "Share with friends" on "armada-hook-v2.mp4"
+    Then the Share list holds <n> video(s)
+    And the video "five" has "file" "<five>"
+    And the video "five" has "status" "published"
+    And the video "<shared>" has "title" "<title>"
+    And the video "<shared>" has "status" "<status>"
+
+    Examples:
+      | file               | n | five               | shared                     | title      | status    |
+      | 261218-hook-v1.mp4 | 3 | 261218-hook-v1.mp4 | 261218-armada--armada-hook | armada     | ready     |
+      | armada-hook-v1.mp4 | 2 | armada-hook-v2.mp4 | five                       | Five steps | published |
+
   Scenario: Download opens the shared video's own file in Drive, never the whole gold folder
     Given Google Drive knows "armada-hook-v1.mp4" as "1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ"
     When an editor opens the desktop app
