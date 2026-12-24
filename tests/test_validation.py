@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from touro_shorts import models
+from touro_shorts import cards, models
 
 GOOD = {
     "type": "sequence",
@@ -336,3 +336,11 @@ def test_a_later_hook_clip_may_carry_its_own_card():
     first, wrong = models.edit_cards(edit)[:2]
     assert wrong["text"] == "Not like this" and wrong["in"] == pytest.approx(10.6)
     assert first["out"] <= wrong["in"], "the title leaves before the wrong way is named"
+
+
+def test_a_long_kicker_shrinks_to_fit():
+    # bkavlak's name "descida basica troca negativa role": the kicker shrinks, short ones stay as they were
+    long = cards.compose({"text": "Descida básica troca negativa rolê"}, 0)
+    assert cards.KICKER_MIN <= long["kicker_size"] < cards.KICKER_SIZE
+    assert cards.kicker_width(long) <= cards.SAFE_W
+    assert cards.compose({"text": "Like this: queixada"}, 0)["kicker_size"] == cards.KICKER_SIZE

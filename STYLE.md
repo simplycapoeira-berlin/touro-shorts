@@ -22,8 +22,8 @@ and yellow stay exact and pop more against the calmer background.
 
 ## 2. Composition (1080×1920)
 
-- Every card has two levels: a **kicker** (all words but the last) above a **key word** (the
-  last word). The key word is scaled to fill the safe width (max 330 px), so it reads like a
+- Every card has two levels: a **kicker** (all words but the last; too long, it shrinks to fit, never below
+  36 px) above a **key word** (the last word). The key word is scaled to fill the safe width (max 330 px), so it reads like a
   poster rather than a caption.
 - **Call and response:** cards alternate alignment, left then right, like two players answering
   each other in the roda. The right-aligned card mirrors every motion.

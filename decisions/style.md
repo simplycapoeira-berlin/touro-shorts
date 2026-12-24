@@ -22,12 +22,8 @@ holds the reasons and the mistakes behind them.
 
 ## Mistakes not to repeat
 
-- A slow fade-down shrink felt detached from the video; it snaps now.
-- Nego "way too dark" beside his white clothes: brightness only darkens or washes out; lift `shadows`.
-- Kick-drawn underlines ("unterschreiben") were tried and removed; a test fails on any yellow below
-  the band. Re-sweeping the highlight on a beat was too subtle to read.
-- Long text-free stretches (14 s, then 4.4 s) and a slow lead-in before the hook lose viewers.
-- An automatic "most attractive" frame search picked a bent-over landing; stay at the peak and look.
+- A slow fade-down shrink felt detached from the video; it snaps now. Nego "way too dark" beside his white clothes: brightness only darkens or washes out; lift `shadows`.
+- Kick-drawn underlines ("unterschreiben") were removed; a test fails on any yellow below the band. Re-sweeping the highlight on a beat was too subtle to read. Long text-free stretches (14 s, then 4.4 s) and a slow lead-in before the hook lose viewers. An automatic "most attractive" frame search picked a bent-over landing; stay at the peak and look.
 - One-word cards can't be drawn ("Like this: queixada"). A kick timed by eye knocked the card ~7 frames late; check the impact frame by frame (±2 frames).
 
 ## Log
@@ -43,3 +39,7 @@ below, oldest first, using the template in [README.md](README.md).
 ### 2026-12-22: Text keeps off an explanation, not off the art (bkavlak)
 **Feedback:** "avoid texts overlapping with Nego" and then "it is not the case for a hook video ... we lost the artistic touches".
 **Decision:** `thumbnail.keep_clear` moves step cards off where the performer moves (smaller only if needed); hook and closing cards stay big over the move, and a shrinking one picks the side whose corner is clear of him.
+
+### 2026-12-24: A long kicker shrinks to fit (bkavlak)
+**Feedback:** rename to "descida basica troca negativa role": with rolê as the key word the kicker was 40% too wide, so rolê was dropped.
+**Decision:** `cards.kicker_fit` shrinks only a kicker wider than the safe width, never below 36 px; shorter ones are unchanged (goldens pass).

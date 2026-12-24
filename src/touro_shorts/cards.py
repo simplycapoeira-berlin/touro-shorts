@@ -30,6 +30,7 @@ TEXT_TOP = 280
 
 # Typography: small tracked kicker over a key word fitted to the safe width.
 KICKER_SIZE = 56
+KICKER_MIN = 36  # px: a too-long kicker shrinks to fit the safe width, never below this
 KICKER_TRACK = 0.18  # em, .sc-kicker letter-spacing
 KEY_MAX = 330  # px cap so short key words don't become absurd
 GAP = 10  # px between kicker baseline and key word cap height
@@ -82,6 +83,13 @@ def clamp01(x):
     return min(max(x, 0.0), 1.0)
 
 
+def kicker_fit(lead):
+    """Kicker size: KICKER_SIZE when the line fits the safe width, else shrunk to fit (not below KICKER_MIN)."""
+    font = ImageFont.truetype(str(KICKER_FONT), KICKER_SIZE)
+    width = sum(font.getlength(c) for c in lead) + KICKER_SIZE * KICKER_TRACK * (len(lead) - 1)
+    return KICKER_SIZE if width <= SAFE_W else max(KICKER_MIN, int(KICKER_SIZE * SAFE_W / width))
+
+
 def compose(card, index):
     """Rest geometry of one card. side=+1: left-aligned, leaves to the right; -1 mirrors it."""
     side = {"left": 1, "right": -1}.get(card.get("side"), 1 if index % 2 == 0 else -1)
@@ -92,6 +100,7 @@ def compose(card, index):
     key_x = MARGIN_X if side > 0 else W - MARGIN_X - key_w
     top = card.get("top", TEXT_TOP)  # the render may lower a card off the performer (thumbnail.keep_clear)
     kicker_base = top + KICKER_SIZE
+    kicker_size = kicker_fit(lead.upper())
     key_base = kicker_base + GAP - key_font.getbbox(key, anchor="ls")[1]
     letters = [(ch, key_x + key_font.getlength(key[:i])) for i, ch in enumerate(key)]
     if side < 0:
@@ -107,7 +116,8 @@ def compose(card, index):
         kicker_base=kicker_base,
         key_base=key_base,
         letters=letters,
-        kicker_font=ImageFont.truetype(str(KICKER_FONT), KICKER_SIZE),
+        kicker_size=kicker_size,
+        kicker_font=ImageFont.truetype(str(KICKER_FONT), kicker_size),
     )
 
 
@@ -117,7 +127,7 @@ def entering_glyphs(g, card, t):
     p = clamp01((t - card["in"]) / KICKER_IN)
     if p > 0:
         font = g["kicker_font"]
-        track = KICKER_SIZE * (KICKER_TRACK_FROM + (KICKER_TRACK - KICKER_TRACK_FROM) * ease_out_cubic(p))
+        track = g["kicker_size"] * (KICKER_TRACK_FROM + (KICKER_TRACK - KICKER_TRACK_FROM) * ease_out_cubic(p))
         widths = [font.getlength(ch) for ch in g["lead"]]
         x = MARGIN_X if g["side"] > 0 else W - MARGIN_X - (sum(widths) + track * (len(widths) - 1))
         for ch, w in zip(g["lead"], widths, strict=True):
@@ -273,4 +283,6 @@ def shifted(layer, dx, opacity):
 
 def kicker_width(g):
     """Width of the kicker line at rest, to check it fits the safe width."""
-    return sum(g["kicker_font"].getlength(c) for c in g["lead"]) + KICKER_SIZE * KICKER_TRACK * (len(g["lead"]) - 1)
+    return sum(g["kicker_font"].getlength(c) for c in g["lead"]) + g["kicker_size"] * KICKER_TRACK * (
+        len(g["lead"]) - 1
+    )
