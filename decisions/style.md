@@ -38,7 +38,7 @@ below, oldest first, using the template in [README.md](README.md).
 
 ### 2026-12-22: Text keeps off an explanation, not off the art (bkavlak)
 **Feedback:** "avoid texts overlapping with Nego" and then "it is not the case for a hook video ... we lost the artistic touches".
-**Decision:** `thumbnail.keep_clear` moves step cards off where the performer moves (smaller only if needed); hook and closing cards stay big over the move, and a shrinking one picks the side whose corner is clear of him.
+**Decision:** `thumbnail.keep_clear` moves step cards off where the performer moves, always full size (2026-12-24: smaller "looks bad"); hook and closing cards stay big over the move, and a shrinking one picks the side whose corner is clear of him.
 
 ### 2026-12-24: A long kicker shrinks to fit (bkavlak)
 **Feedback:** rename to "descida basica troca negativa role": with rolê as the key word the kicker was 40% too wide, so rolê was dropped.

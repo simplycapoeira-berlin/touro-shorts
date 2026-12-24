@@ -118,8 +118,8 @@ def test_text_stays_off_the_performer():
     body = thumbnail.performer(still_gym_with(380, 700, 300, 1500))
     assert body[0] <= 380 and body[2] >= 700 and body[1] <= 300, "the box holds where he moves"
     card = {"text": "Pisão rodado", "in": 0.0, "hit": 0.5, "out": 2.0}
-    side, top, scale = thumbnail.clear_place(body, thumbnail.places(card, 0))
-    assert scale < 1, "no full-size place is clear beside a performer in the middle: it gets smaller"
-    below = thumbnail.clear_place((380, 900, 700, 1500), thumbnail.places(card, 0))
-    assert below == ("left", cards.TEXT_TOP, 1.0), "room above the performer: it stays where it was"
+    places = thumbnail.places(card, 0)
+    assert thumbnail.clear_place(body, places) in places, "a full-size place, never smaller (bkavlak)"
+    below = thumbnail.clear_place((380, 900, 700, 1500), places)
+    assert below == ("left", cards.TEXT_TOP), "room above the performer: it stays where it was"
     assert thumbnail.performer(still_gym_with(0, 0, 0, 0)) is None, "nobody moves: the card keeps its place"

@@ -26,7 +26,6 @@ PAD = 24  # px of air kept between text and the performer
 SEEN_FPS = 4  # frames a second looked at to keep cards off the performer
 SAFE_BOTTOM = int(cards.H * 0.65)  # Instagram's caption and buttons cover the bottom ~35%
 PLACE_STEP = 40  # px between the heights a card may take
-MIN_SCALE = 0.45  # smaller than a shrunk card is unreadable: overlap instead
 FAIL_CARD = "Not like this"  # the fail hook's card (STYLE.md §8)
 NAMELESS = (
     'the cover needs the move\'s name: give the hook or outro clip a "text" (after a fail hook, the last step a "move")'
@@ -76,8 +75,8 @@ def decoded(video, scale=1, fps=2):
 
 def keep_clear(cut, shown):
     """Text keeps off an explanation, not off the art (decisions/style.md). Step cards get the place
-    ("side", "top") and, only if no full-size place is clear, the "scale" that keeps them off where the
-    performer moves while they show. Hook and closing cards (those that shrink or are kicked) stay big
+    ("side", "top") that overlaps least where the performer moves while they show, always at full
+    size (bkavlak: smaller steps "look bad"). Hook and closing cards (those that shrink or are kicked) stay big
     over the move; one that shrinks only picks the side whose small corner is clear of him.
     `cut` is the joined timeline, without cards."""
     seen = decoded(cut, LOW, SEEN_FPS)
@@ -95,7 +94,7 @@ def keep_clear(cut, shown):
             clear = [s for s in sides if box and not overlaps(box, shrunk(places(card, i)[s, cards.TEXT_TOP], s))]
             card["side"] = clear[0] if box and clear else sides[0]
         elif box := body_between(card["in"], cards.gone(card)):
-            card["side"], card["top"], card["scale"] = clear_place(box, places(card, i))
+            card["side"], card["top"] = clear_place(box, places(card, i))
 
 
 def shrunk(box, side):
@@ -140,20 +139,14 @@ def places(card, index):
 
 
 def clear_place(body, boxes):
-    """(side, top, scale): the place where the card stays clear of the performer's box at the largest
-    scale (it shrinks toward its own top corner); ties keep the earliest place, the card's own."""
+    """(side, top): the full-size place that covers least of the performer's box; ties keep the
+    earliest place, the card's own."""
 
-    def fit(place):
-        (side, top), (x0, _, x1, y1) = place, boxes[place]
-        anchor = cards.MARGIN_X if side == "left" else cards.W - cards.MARGIN_X
-        if top >= body[3] or y1 <= body[1]:
-            return 1.0  # wholly above or below the performer
-        beside = (body[0] - anchor) / (x1 - anchor) if side == "left" else (anchor - body[2]) / (anchor - x0)
-        above = (body[1] - top) / (y1 - top)
-        return min(1.0, max(beside, above, MIN_SCALE))
+    def covered(place):
+        x0, y0, x1, y1 = boxes[place]
+        return max(0, min(x1, body[2]) - max(x0, body[0])) * max(0, min(y1, body[3]) - max(y0, body[1]))
 
-    best = max(boxes, key=fit)  # max keeps the first of equals
-    return (*best, round(fit(best), 2))
+    return min(boxes, key=covered)  # min keeps the first of equals
 
 
 def body(frame, empty):

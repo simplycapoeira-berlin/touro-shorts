@@ -240,9 +240,9 @@ def overlay_card(frame, g, card, t):
 
 def card_scale(card, t):
     """Scale of the whole card at t: a springy snap down at `shrink`, times a pop on every beat."""
-    s = card.get("scale", 1.0)  # below 1 when that keeps it off the performer (thumbnail.keep_clear)
-    if "shrink" in card and t > card["shrink"] and s > SHRINK_TO:  # before it, stay exactly 1: no resampling blur
-        s -= (s - SHRINK_TO) * ease_out_back(clamp01((t - card["shrink"]) / SHRINK_SNAP))
+    s = 1.0
+    if "shrink" in card and t > card["shrink"]:  # before it, stay exactly 1: no resampling blur
+        s -= (1 - SHRINK_TO) * ease_out_back(clamp01((t - card["shrink"]) / SHRINK_SNAP))
     for beat in card.get("beats", []):
         if 0 <= t - beat <= BEAT_DUR:
             s *= 1 + BEAT_POP * math.sin(math.pi * (t - beat) / BEAT_DUR)
