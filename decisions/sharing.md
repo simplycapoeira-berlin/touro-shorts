@@ -1,7 +1,5 @@
 # Sharing decisions
 
-Why footage and finished videos are stored and reach friends the way they do.
-
 ## Why it works this way
 
 - **Three layers in one shared Google Drive** ([store.md](store.md)); Drive for desktop syncs and shares its plain
@@ -9,7 +7,7 @@ Why footage and finished videos are stored and reach friends the way they do.
 - **One platform.** The app: Ingest, Clips, Edits, Share (its list: share, publish, unshare), Jobs (`jobs/`, in the
   Drive). The friends' wall (`wall.html`, its own artifact) is a copy, synced hourly (`sync-wall` skill).
 - **Gold holds videos and covers**, each marked `kind`; a video's Download opens its own Drive link (or none), a cover
-  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Projects are listed newest first, in sc-capoeira.de's round shapes.
+  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Each edit is its own entry. Projects are listed newest first, in sc-capoeira.de's round shapes.
 
 ## Mistakes not to repeat
 
@@ -19,14 +17,16 @@ Why footage and finished videos are stored and reach friends the way they do.
 - **A video's poster only from its cover**: videos shared without a cover (or before it) showed a blank card.
 - **One artifact for editors and friends** (needs the computer: no invitations), or an embed between two (nothing arrived).
 - **A Download link to an upload** (`/_blob/`, `download`): claude.ai's frame refuses it; covers failed on an iPhone.
+- **One Share entry per project and type**: a second edit took over the first one's title and published status.
 - **Reading the store only after a chat or step ends**: renders made meanwhile, or by others, stayed hidden.
 
 ## Log
 
-Compacted 2026-12-21 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
+Compacted 2026-12-24 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-### 2026-12-21: The app owns the Share list; the wall is a synced copy (bkavlak)
+### 2026-12-24: Every edit is its own Share entry (bkavlak)
 
-**Feedback:** "I still have issue with sharing the Galt layer … I also would like to manage that page also from my app"
+**Feedback:** "we have two videos in this project, we should be able to share multiple videos and thumbnails"
 
-**Decision:** Share, Mark published, edit and Unshare act on the app's own `videos`; an hourly run of `sync-wall` copies it.
+**Decision:** Sharing updates an entry only when it holds a version of that same edit; any other edit joins as ready, titled
+by its own name. A remade edit's old entry stays until unshared.

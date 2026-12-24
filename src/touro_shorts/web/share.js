@@ -25,24 +25,29 @@ const today = () => new Date().toLocaleDateString("sv");  // yyyy-mm-dd in local
 const short = (iso) => (iso ? new Date(iso + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
 const big = (n) => (n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k" : Number(n).toLocaleString());
 
-// The video's id in the list: one per project and edit, so a newer version of the same edit replaces it.
-export const videoId = (project, render) => `${project}--${render.replace(/-v\d+\.\w+$/, "")}`;
+// The edit a render is a version of: its name without the version.
+const editOf = (render) => render.replace(/-v\d+\.\w+$/, "");
 const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
+// What a card is called until someone edits it: the edit's own name, since a project can share several
+// edits; the project's when the edit names only its date and type ("261120-steps").
+const named = (project, render) => (editOf(render).replace(/-cover$/, "").replace(/^\d{6}-?/, "").replace(new RegExp(`(^|-)(${TYPES.join("|")})$`), "")
+  || project.replace(/^\d{6}-/, "")).replace(/-/g, " ");
 
-// After Share with friends: the video joins the list as ready, or an entry already there for that
-// project and type moves to the new version. `poster` (a File) becomes its picture: a frame of that
+// After Share with friends: the video joins the list as ready, or the entry of that same edit moves to the
+// new version (found by its file: older entries have ids of their own). Another edit of the project is
+// another entry, whatever its type, so it never takes over a title or a published status. `poster` (a File) becomes its picture: a frame of that
 // version, so the wall never shows a blank card or an older cut. A thumbnail is an entry of its own per
 // cover version, since each is an alternative to pick from. `link` is the file's own Drive link; a new
 // version without one drops the old version's, so Download never opens the wrong one.
 export async function catalog({ db, assets }, { project, render, poster = null, link = "" }) {
-  const base = project.replace(/^\d{6}-/, ""), thumbnail = kindOf(render) === "thumbnail";
-  const id = thumbnail ? `${project}--${render.replace(/\.\w+$/, "")}` : videoId(project, render);
-  const same = (d) => (thumbnail ? d.id === id : [project, base].includes(d.data().project) && d.data().type === kind(render) && kindIs(d.data()) === "video");
+  const thumbnail = kindOf(render) === "thumbnail";
+  const id = `${project}--${thumbnail ? render.replace(/\.\w+$/, "") : editOf(render)}`;
+  const same = (d) => d.id === id || (!thumbnail && d.data().project === project && editOf(d.data().file || "") === editOf(render));
   const found = (await db.collection("videos").get()).docs.find(same);
   const old = found?.data() || {};
   const version = "v" + (render.match(/-v(\d+)\.\w+$/) || [0, 1])[1];
   const doc = { project, version, file: render, layer: "gold", kind: kindOf(render), drive: https(link), updated: new Date().toISOString() };
-  const title = base.replace(/-/g, " ") + (thumbnail ? ` ${kind(render)} thumbnail ${version}` : "");
+  const title = named(project, render) + (thumbnail ? ` ${kind(render)} thumbnail ${version}` : "");
   if (!found) Object.assign(doc, { title, move: "", type: kind(render), players: "Touro", shot: "20" + project.slice(0, 2) + "-" + project.slice(2, 4) + "-" + project.slice(4, 6) });
   if (!["scheduled", "published"].includes(old.status)) doc.status = "ready";
   if (poster && assets) doc.thumb = (await assets.upload(poster)).id;
