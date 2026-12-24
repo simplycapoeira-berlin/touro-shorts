@@ -35,10 +35,11 @@ const named = (project, render) => (editOf(render).replace(/-cover$/, "").replac
 
 // After Share with friends: the video joins the list as ready, or the entry of that same edit moves to the
 // new version (found by its file: older entries have ids of their own). Another edit of the project is
-// another entry, whatever its type, so it never takes over a title or a published status. `poster` (a File) becomes its picture: a frame of that
-// version, so the wall never shows a blank card or an older cut. A thumbnail is an entry of its own per
-// cover version, since each is an alternative to pick from. `link` is the file's own Drive link; a new
-// version without one drops the old version's, so Download never opens the wrong one.
+// another entry, whatever its type, so it never takes over a title or a published status. `poster` (a File)
+// becomes its picture: a frame of that version, so the wall never shows a blank card or an older cut. A
+// thumbnail is an entry of its own per cover version, since each is an alternative to pick from. `link` is
+// the file's own Drive link; a new version without one drops the old version's, so Download never opens
+// the wrong one.
 export async function catalog({ db, assets }, { project, render, poster = null, link = "" }) {
   const thumbnail = kindOf(render) === "thumbnail";
   const id = `${project}--${thumbnail ? render.replace(/\.\w+$/, "") : editOf(render)}`;
