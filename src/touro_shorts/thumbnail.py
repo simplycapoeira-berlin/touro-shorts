@@ -20,6 +20,12 @@ GRID = (285, 1635)  # rows the profile grid shows (its 4:5 middle); the card mus
 GRID_PAD = 40
 LOW = 4  # the body mask is computed at 1/4 size: enough to find Touro, fast
 BODY = 40  # mean RGB difference from the empty gym that counts as Touro
+MOVING = 16  # RGB spread over a card's life where someone moves
+BUSIER = 0.15  # how much busier than the frame's usual column or row the performer's are
+PAD = 24  # px of air kept between text and the performer
+SEEN_FPS = 4  # frames a second looked at to keep cards off the performer
+SAFE_BOTTOM = int(cards.H * 0.65)  # Instagram's caption and buttons cover the bottom ~35%
+PLACE_STEP = 40  # px between the heights a card may take
 FAIL_CARD = "Not like this"  # the fail hook's card (STYLE.md §8)
 NAMELESS = (
     'the cover needs the move\'s name: give the hook or outro clip a "text" (after a fail hook, the last step a "move")'
@@ -50,16 +56,97 @@ def moment(edit, length):
     return free[0] if free else peak
 
 
-def frames(cut, brightness, scale=1):
+def frames(cut, brightness, scale=1, shadows=0):
     """Frames of a cut ({src, start, end}), cropped and graded by the render's own timeline."""
-    w, h = cards.W // scale, cards.H // scale
     with tempfile.TemporaryDirectory() as tmp:
         dst = Path(tmp) / "cut.mp4"
-        timeline.assemble([cut], brightness, dst)
-        fps = [] if scale == 1 else ["-vf", f"fps=2,scale={w}:{h}"]  # the empty gym: 2 frames a second do
-        decode = ["ffmpeg", "-v", "error", "-i", str(dst), *fps, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-        raw = subprocess.run(decode, capture_output=True, check=True).stdout
+        timeline.assemble([cut], brightness, dst, shadows)
+        return decoded(dst, scale)
+
+
+def decoded(video, scale=1, fps=2):
+    """A video's frames as RGB arrays; scaled down, `fps` a second (the empty gym: 2 do)."""
+    w, h = cards.W // scale, cards.H // scale
+    sample = [] if scale == 1 else ["-vf", f"fps={fps},scale={w}:{h}"]
+    decode = ["ffmpeg", "-v", "error", "-i", str(video), *sample, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    raw = subprocess.run(decode, capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+
+
+def keep_clear(cut, shown):
+    """Text keeps off an explanation, not off the art (decisions/style.md). Step cards get the place
+    ("side", "top") that overlaps least where the performer moves while they show, always at full
+    size (bkavlak: smaller steps "look bad"). Hook and closing cards (those that shrink or are kicked) stay big
+    over the move; one that shrinks only picks the side whose small corner is clear of him.
+    `cut` is the joined timeline, without cards."""
+    seen = decoded(cut, LOW, SEEN_FPS)
+
+    def body_between(start, end):
+        on = seen[[k for k in range(len(seen)) if start <= k / SEEN_FPS <= end]]
+        return performer(on) if len(on) > 1 else None
+
+    for i, card in enumerate(shown):
+        if "top" in card or "kick" in card and "shrink" not in card:
+            continue
+        if "shrink" in card:
+            box = body_between(card["shrink"] + cards.SHRINK_SNAP, cards.gone(card))
+            sides = [side for (side, top), b in places(card, i).items() if top == cards.TEXT_TOP]
+            clear = [s for s in sides if box and not overlaps(box, shrunk(places(card, i)[s, cards.TEXT_TOP], s))]
+            card["side"] = clear[0] if box and clear else sides[0]
+        elif box := body_between(card["in"], cards.gone(card)):
+            card["side"], card["top"] = clear_place(box, places(card, i))
+
+
+def shrunk(box, side):
+    """The card's box once snapped small into its top corner."""
+    ax = cards.MARGIN_X if side == "left" else cards.W - cards.MARGIN_X
+    x0, y0, x1, y1 = box
+    k, ay = cards.SHRINK_TO, cards.TEXT_TOP
+    return (ax + (x0 - ax) * k, ay + (y0 - ay) * k, ax + (x1 - ax) * k, ay + (y1 - ay) * k)
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def performer(frames):
+    """The box (x0, y0, x1, y1, full-size px) where someone moves across these small frames: the columns
+    and rows that change more than the rest of the frame (camera shake moves everything a little)."""
+    moving = frames.astype(np.int16).std(axis=0).mean(axis=2) > MOVING
+    cols = np.flatnonzero(moving.mean(axis=0) > np.median(moving.mean(axis=0)) + BUSIER)
+    if not len(cols):
+        return None
+    rows = np.flatnonzero(moving[:, cols].mean(axis=1) > np.median(moving.mean(axis=1)) + BUSIER)
+    if not len(rows):
+        return None
+    return (LOW * cols[0] - PAD, LOW * rows[0] - PAD, LOW * (cols[-1] + 1) + PAD, LOW * (rows[-1] + 1) + PAD)
+
+
+def places(card, index):
+    """Where a card may stand {(side, top): its full-size box}: its own side first, then the other,
+    from the top of the safe zone down to where Instagram's caption starts."""
+    own = "left" if cards.compose(card, index)["side"] > 0 else "right"
+    found = {}
+    for side in [own, {"left": "right", "right": "left"}[own]]:
+        placed = dict(card, side=side)
+        layer = cards.overlay_card(
+            Image.new("RGBA", (cards.W, cards.H)), cards.compose(placed, index), placed, card["hit"]
+        )
+        x0, y0, x1, y1 = layer.getbbox()
+        for top in range(cards.TEXT_TOP, SAFE_BOTTOM - (y1 - y0), PLACE_STEP):
+            found[side, top] = (x0, y0 + top - cards.TEXT_TOP, x1, y1 + top - cards.TEXT_TOP)
+    return found
+
+
+def clear_place(body, boxes):
+    """(side, top): the full-size place that covers least of the performer's box; ties keep the
+    earliest place, the card's own."""
+
+    def covered(place):
+        x0, y0, x1, y1 = boxes[place]
+        return max(0, min(x1, body[2]) - max(x0, body[0])) * max(0, min(y1, body[3]) - max(y0, body[1]))
+
+    return min(boxes, key=covered)  # min keeps the first of equals
 
 
 def body(frame, empty):
@@ -114,10 +201,10 @@ def covers(project):
     print(json.dumps(found))
 
 
-def frame_at(src, at, brightness):
+def frame_at(src, at, brightness, shadows=0):
     """The one frame of a clip nearest to `at`: what the user saw, never a sharper neighbour."""
     try:
-        return frames({"src": src, "start": max(0, at - FRAME / 2), "end": at + 2 * FRAME}, brightness)[0]
+        return frames({"src": src, "start": max(0, at - FRAME / 2), "end": at + 2 * FRAME}, brightness, 1, shadows)[0]
     except (subprocess.CalledProcessError, IndexError):  # an empty cut: ffmpeg finds no picture in it
         raise SystemExit(f"{Path(src).name} has no frame at {at:g} s: pick an earlier one") from None
 
@@ -130,14 +217,14 @@ def make(edit_path, at=None, src=None):
     clip, name, peak = subject(edit)
     if not name:
         raise SystemExit(NAMELESS)
-    grade = edit.get("brightness", 0)
+    grade, lift = edit.get("brightness", 0), edit.get("shadows", 0)
     src = src or clip["src"]
     empty = np.median(frames({"src": src, "start": 0}, grade, LOW), axis=0).astype(np.int16)
     if at is None:
         span = {"start": max(clip["start"], peak - WINDOW), "end": min(clip["end"], peak + WINDOW)}
-        best = max(frames({"src": src, **span}, grade), key=sharpness)
+        best = max(frames({"src": src, **span}, grade, 1, lift), key=sharpness)
     else:
-        best = frame_at(src, float(at), grade)
+        best = frame_at(src, float(at), grade, lift)
 
     card = {"text": name, **CARD}
     layer = cards.overlay_card(Image.new("RGBA", (cards.W, cards.H)), cards.compose(card, 0), card, CARD["hit"])

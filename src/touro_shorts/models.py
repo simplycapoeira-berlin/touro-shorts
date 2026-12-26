@@ -36,7 +36,15 @@ PLACEHOLDER = re.compile(
     r"\b(move|unnamed)[ -]?\d+\b", re.IGNORECASE
 )  # an index left where a name belongs  # just a cut: real speed, no card, no step facts
 
-EDIT_KEYS = {"type", "clips", "output", "brightness", "cards", "annotations"}  # annotations: cut only kept footage
+EDIT_KEYS = {
+    "type",
+    "clips",
+    "output",
+    "brightness",
+    "shadows",
+    "cards",
+    "annotations",
+}  # annotations: cut only kept footage
 CLIP_KEYS = {"src", "start", "end", "speed", "intro", "text", "hook", "kick", "kick_at"}
 CLIP_KEYS |= {"move", "count", "landing", "hand", "outro"}  # what the footage shows, checked by `step_problems`
 CLIP_KEYS |= {"fun"}  # the closing fun moment, checked by `fun_problems`
@@ -79,6 +87,16 @@ def outro_card(clip, start, end):
     return card
 
 
+def later_hook_cards(clips, spans):
+    """A hook clip after the first with its own "text" ("Not like this" over the wrong way) gets its own
+    card that snaps small off the face like the first, and the first card leaves before it."""
+    return [
+        {"text": c["text"], "in": start, "hit": start + HOOK_HIT, "shrink": start + HOOK_SHRINK, "out": end - HOOK_GAP}
+        for c, (start, end) in zip(clips, spans, strict=True)
+        if "text" in c
+    ]
+
+
 def edit_cards(edit):
     """The edit's text cards: explicit "cards", or for educational edits one step card per step
     (a step = its intro + its move), opened by a hook card ("In <n> steps", or the hook clip's
@@ -91,14 +109,16 @@ def edit_cards(edit):
     hooks = hook_count(edit)
     steps = []
     if hooks:  # text from the very first frame: muted scrollers decide in ~1-3 s; one card spans all hook clips
-        hook, hook_end = edit["clips"][0], [next(spans) for _ in range(hooks)][-1][1]
+        hook_spans = [next(spans) for _ in range(hooks)]
+        later = later_hook_cards(edit["clips"][1:hooks], hook_spans[1:])
+        hook, hook_end = edit["clips"][0], later[0]["in"] + HOOK_GAP if later else hook_spans[-1][1]
         card = {"text": hook.get("text", f"In {len(edit['clips']) - hooks} steps"), "in": 0.0, "hit": HOOK_HIT}
         card["out"] = hook_end - HOOK_GAP
         if "kick" in hook:  # the hook move knocks its card away at the impact (seconds into the clip)
             card.update(kick=hook["kick"], out=hook["kick_at"])
         if card["out"] > HOOK_SHRINK:  # a very short hook has no time to sit small
             card["shrink"] = HOOK_SHRINK
-        steps.append(card)
+        steps += [card, *later]
     for n, clip in enumerate(body(edit["clips"])[hooks:], 1):  # the closing fun moment has no card
         start, end = next(spans)
         if clip.get("outro"):
@@ -172,12 +192,12 @@ def hook_problems(kind, clips, require):
 
 
 def flow_problems(clips, require):
-    """A flow video: the whole flow first, from one take (its moves back to back, the ginga between them
+    """A flow video: the whole flow first (its moves back to back, the ginga between them
     cut), then each move of it alone. A part's card, if it has one, names its move or counts it ("Finta 1",
     "Finta 2"); without one (movimentos) the flow's own card covers it."""
     hooks = [c for c in clips if c.get("hook")]
-    opening = bool(hooks) and clips[: len(hooks)] == hooks and len({h.get("src") for h in hooks}) == 1
-    require(opening, "a flow opens with the whole flow: its hook clips first, all from one take")
+    opening = bool(hooks) and clips[: len(hooks)] == hooks
+    require(opening, "a flow opens with the whole flow: its hook clips first")
     parts = [c for c in clips if not (c.get("hook") or c.get("fun"))]
     require(2 <= len(parts) <= 4, f"a flow breaks down 2..4 moves, got {len(parts)}")
     for n, part in enumerate(parts, 1):
@@ -238,6 +258,7 @@ def problems(edit):
     )
     require("clips" in edit and "output" in edit, 'an edit needs "clips" and "output"')
     require(-0.2 <= edit.get("brightness", 0) <= 0.2, "brightness is a subtle grade: keep it within -0.2..0.2")
+    require(0 <= edit.get("shadows", 0) <= 0.15, "shadows lifts the darks gently: keep it within 0..0.15")
     for clip in edit.get("clips", []):
         require(not set(clip) - CLIP_KEYS, f"unknown clip keys {sorted(set(clip) - CLIP_KEYS)} in {clip}")
         require("src" in clip, f'clip without "src": {clip}')

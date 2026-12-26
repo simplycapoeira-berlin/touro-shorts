@@ -16,20 +16,21 @@ constant there and update the reason here.
 Fonts are the site's own woff2 files, converted once to TTF (`src/touro_shorts/fonts/`).
 
 **Footage grade:** the bright gym footage is darkened slightly per edit (`"brightness"`,
-e.g. −0.05 ≈ 10% less average brightness). Only the footage is graded, never the type, so black
+e.g. −0.05 ≈ 10% less average brightness); `"shadows"` (0..0.15) lifts dark skin beside white clothes
+without blowing the whites (Pisão rodado: 0.11). Only the footage is graded, never the type, so black
 and yellow stay exact and pop more against the calmer background.
 
 ## 2. Composition (1080×1920)
 
-- Every card has two levels: a **kicker** (all words but the last) above a **key word** (the
-  last word). The key word is scaled to fill the safe width (max 330 px), so it reads like a
+- Every card has two levels: a **kicker** (all words but the last; too long, it shrinks to fit, never below
+  36 px) above a **key word** (the last word). The key word is scaled to fill the safe width (max 330 px), so it reads like a
   poster rather than a caption.
 - **Call and response:** cards alternate alignment, left then right, like two players answering
   each other in the roda. The right-aligned card mirrors every motion.
 - Instagram UI covers about the top 14%, the bottom 35%, and a button rail on the right
   (Meta Reels ad safe-zone guidance). Text starts at y=280 with 72 px side margins.
 - **Text never blocks the movement.** A card only appears while the body is clear of the upper
-  band (e.g. not during a jump kick), and sits above the head.
+  band. A step card stands off the performer (render: beside or above, always full size); a hook card may cross him, then shrinks to a clear corner.
 - **The movement may remove the text.** A kick sweeping through the band knocks the letters off
   in the leg's direction (`"kick"`): the payoff of type and body sharing a space, best as a close.
 - At most one card on screen, ≤ 6 words.
@@ -115,7 +116,7 @@ named move** (or flow) of its own project: never an index ("Move 9"), never anot
 
 ### `flow`: moves chained in one flow (finta, movimentos)
 
-- **Structure:** the **whole flow first** (`hook` clips of one take, real speed, ginga between moves cut), then **each move of it
+- **Structure:** the **whole flow first** (`hook` clips, real speed, ginga between moves cut), then **each move of it
   alone**, from Touro's own slow take (no slow motion of ours), in flow order (2–4 parts, ≤ 4.5 s each), ≤ 30 s. Only its moves; none twice.
 - **Text:** generated. The hook card names the flow ("Three fintas") and snaps small; each part's card
   names its move or counts it ("Finta 2", never Touro's fingers) and pops on its peak. Parts may go without text

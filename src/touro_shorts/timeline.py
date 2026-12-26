@@ -38,8 +38,10 @@ def segments(clips):
     return spans
 
 
-def assemble(clips, brightness, dst):
-    """Write the joined timeline to dst. Portrait/rotation is handled by ffmpeg's autorotate."""
+def assemble(clips, brightness, dst, shadows=0):
+    """Write the joined timeline to dst. Portrait/rotation is handled by ffmpeg's autorotate. `shadows`
+    lifts the darks and mids only (dark skin beside white clothes), leaving the whites where they are."""
+    lift = f",curves=all='0/0 0.25/{0.25 + shadows:.3f} 0.5/{0.5 + 0.7 * shadows:.3f} 1/1'" if shadows else ""
     args, graph = ["ffmpeg", "-v", "error", "-y"], []
     for i, clip in enumerate(clips):
         src = source(clip["src"])
@@ -51,7 +53,7 @@ def assemble(clips, brightness, dst):
         graph.append(
             f"[{i}:v:0]trim={cut},setpts=(PTS-STARTPTS)/{speed},fps={FPS},"
             f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,"
-            f"eq=brightness={brightness}[v{i}];"
+            f"eq=brightness={brightness}{lift}[v{i}];"
             f"[{i}:a:0]atrim={cut},asetpts=PTS-STARTPTS,atempo={speed},"
             f"aformat=sample_rates=48000:channel_layouts=stereo[a{i}];"
         )
