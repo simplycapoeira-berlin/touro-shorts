@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from touro_shorts import models
+from touro_shorts import cards, models
 
 GOOD = {
     "type": "sequence",
@@ -284,7 +284,6 @@ def test_a_flow_opens_with_the_whole_flow_then_names_each_move():
         (lambda c: c[1].update(src="bronze/261208-au/x.mov"), "another project's footage"),  # a take from a wrong split
         (lambda c: c[0].update(text="Move 9"), "not the move's name"),
         (lambda c: c.append(dict(c[0], text="Again")), "hook clips first"),  # the flow again at the end
-        (lambda c: c.insert(1, dict(c[0], src="bronze/261218-finta/b.mov")), "one take"),
     ],
 )
 def test_flow_rules_catch_random_moves_and_unrelated_text(change, expected):
@@ -327,3 +326,21 @@ def test_a_flow_may_show_its_moves_without_naming_them():
     (card,) = models.edit_cards(edit)
     assert card["text"] == "This is movimentos" and card["out"] == pytest.approx(10.6 + 3.5 + 2.7 - models.HOOK_GAP)
     assert models.problems(edit) == []
+
+
+def test_a_later_hook_clip_may_carry_its_own_card():
+    edit = copy.deepcopy(FINTA)  # the user: "when nego shows a bad move at the first ... a not like this text"
+    edit["clips"].insert(
+        1, {"src": "bronze/261218-finta/a.mov", "start": 14.0, "end": 16.0, "hook": True, "text": "Not like this"}
+    )
+    first, wrong = models.edit_cards(edit)[:2]
+    assert wrong["text"] == "Not like this" and wrong["in"] == pytest.approx(10.6)
+    assert first["out"] <= wrong["in"], "the title leaves before the wrong way is named"
+
+
+def test_a_long_kicker_shrinks_to_fit():
+    # bkavlak's name "descida basica troca negativa role": the kicker shrinks, short ones stay as they were
+    long = cards.compose({"text": "Descida básica troca negativa rolê"}, 0)
+    assert cards.KICKER_MIN <= long["kicker_size"] < cards.KICKER_SIZE
+    assert cards.kicker_width(long) <= cards.SAFE_W
+    assert cards.compose({"text": "Like this: queixada"}, 0)["kicker_size"] == cards.KICKER_SIZE
