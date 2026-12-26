@@ -880,6 +880,11 @@ def poster_says(page, title, text):
     expect(card(page, title).locator(".poster .kindtag")).to_have_text(text)
 
 
+@then(names('the card "{title}" shows the picture "{thumb}"'))
+def card_picture(page, title, thumb):
+    expect(card(page, title).locator(".poster img")).to_have_attribute("src", f"/_blob/{thumb}")
+
+
 @then(names('the card "{title}" shows its poster'))
 def card_poster(page, title):
     expect(card(page, title).locator(".poster img")).to_have_attribute("src", re.compile(r"^/_blob/"))

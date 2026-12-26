@@ -26,7 +26,7 @@ Compacted 2026-12-26 (`git log -- decisions/` has the originals); new ones below
 
 ### 2026-12-26: The friends' wall shows projects (bkavlak)
 
-**Feedback:** "let's merge thumbnail and video under one entity on the page"; a click opens a pop-up to download both.
+**Feedback:** "let's merge thumbnail and video under one entity on the page"; a click opens a pop-up to download both. Then: "make the entity visible with its thumbnail".
 
-**Decision:** One card per project for friends, no Videos/Thumbnails chips; its status is its first video's. The Share tab
-keeps one card per entry, since each is edited, published and unshared alone.
+**Decision:** One card per project for friends, with its thumbnail (a video's frame while it has none), no Videos/Thumbnails
+chips; its status is its first video's. The Share tab keeps one card per entry, since each is edited, published and unshared alone.

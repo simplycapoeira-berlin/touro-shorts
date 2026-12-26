@@ -69,6 +69,7 @@ Feature: Share, the friends' wall (gold)
     When a friend opens the shared link
     Then the wall shows "Queixada fail, Armada hook, Au steps, Aú batido"
     And the card "Aú batido" shows "2 videos · 1 thumbnail"
+    And the card "Aú batido" shows the picture "abc125"
     And the chip "Published" counts 2
     When they open the card "Aú batido"
     Then the pop-up shows 2 videos and 1 thumbnail(s)
@@ -96,12 +97,13 @@ Feature: Share, the friends' wall (gold)
 
   Scenario Outline: A project is found by any of its entries, and named as they write it
     Given the Share list holds these videos
-      | id    | title              | move         | status | kind      | project             |
-      | steps | Pisão rodado, steps | Pisão rodado | ready  | video     | 261215-pisao-rodado |
-      | cover | winter cover       |              | ready  | thumbnail | 261215-pisao-rodado |
+      | id    | title               | move         | status | kind      | project             | thumb |
+      | steps | Pisão rodado, steps | Pisão rodado | ready  | video     | 261215-pisao-rodado | vid1  |
+      | cover | winter cover        |              | ready  | thumbnail | 261215-pisao-rodado |       |
     When a friend opens the shared link
     And they search for "<q>"
     Then the wall shows "Pisão rodado"
+    And the card "Pisão rodado" shows the picture "vid1"
 
     Examples:
       | q      |
