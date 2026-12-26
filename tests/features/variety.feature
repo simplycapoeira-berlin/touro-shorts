@@ -24,7 +24,7 @@ Feature: The same features with more varied data and screens
       | queixada | queixada fail | published | fail  | 2026-12-01 |                            |     | 125000 |
     And the screen is <width> pixels wide
     When a friend opens the shared link
-    Then the wall shows "armada hook, queixada fail"
+    Then the wall shows "Armada hook, Queixada fail"
     And the page never scrolls sideways on "Share"
 
     Examples:

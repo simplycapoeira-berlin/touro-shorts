@@ -1,11 +1,12 @@
-// Share (gold): the list friends see. Every shared video as a poster with its status and whether it is a
-// video or a thumbnail, a Download link to that one file in the shared Drive (never the whole folder), and
-// its caption, link and numbers. The editing app manages it in its own database (collection `videos`):
-// Mark published, edit, Unshare. The friends' wall (wall.html, at WALL) is an artifact of its own, since the
+// Share (gold): the list friends see. An editor sees every shared video and thumbnail as a poster of its own
+// with its status, caption, link and numbers, managed in the app's database (collection `videos`): Mark
+// published, edit, Unshare. A friend sees one card per project, which opens a pop-up with all its videos
+// and thumbnails, each with its own Download (a link to that one file in the shared Drive, never the whole
+// folder). The friends' wall (wall.html, at WALL) is an artifact of its own, since the
 // app needs the computer and such a page can't be shared by invitation; a scheduled sync copies the list
 // there (decisions/sharing.md). Without a database (the local `touro-shorts studio` page) Share lists the
 // gold files on this computer instead.
-import { $, el, fileName, problem } from "./dom.js";
+import { $, alertBox, el, fileName, problem } from "./dom.js";
 import { kind as kindOf, player } from "./views.js";
 
 export const WALL = "https://claude.ai/artifact/KLChQ3B65Pm5hMmiKJbt3X";
@@ -32,6 +33,28 @@ const kind = (render) => TYPES.find((t) => render.includes(t)) || "other";
 // edits; the project's when the edit names only its date and type ("261120-steps").
 const named = (project, render) => (editOf(render).replace(/-cover$/, "").replace(/^\d{6}-?/, "").replace(new RegExp(`(^|-)(${TYPES.join("|")})$`), "")
   || project.replace(/^\d{6}-/, "")).replace(/-/g, " ");
+
+// A friend's wall: the entries of one project as one, in the list's order. Its status is its first video's,
+// so a cover still marked ready never makes a published video look new. Its name is the project's, written
+// as an entry writes it when one does ("Aú batido" for 261208-au-batido); its picture is its thumbnail, the
+// one of that name first, or a video's frame while it has none.
+const plain = (text) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+function projects(entries) {
+  const groups = new Map();
+  for (const v of entries) {
+    const key = v.project || v.id;
+    groups.set(key, [...(groups.get(key) || []), v]);
+  }
+  return [...groups].map(([id, items]) => {
+    const videos = items.filter((v) => kindIs(v) === "video"), thumbnails = items.filter((v) => kindIs(v) === "thumbnail");
+    const own = plain((items[0].project || "").replace(/^\d{6}-/, ""));
+    const names = [...videos, ...thumbnails].flatMap((v) => [v.title, v.move]);
+    const name = names.find((n) => own && plain(n) === own) || own.replace(/-/g, " ") || items[0].title || "";
+    const { thumb } = [...thumbnails.filter((v) => plain(v.title).startsWith(own)), ...thumbnails, ...videos].find((v) => blob(v.thumb)) || {};
+    return { id, videos, thumbnails, thumb, title: name.charAt(0).toUpperCase() + name.slice(1), status: (videos[0] || items[0]).status, shot: items.map((v) => v.shot || "").sort().pop(), views: videos.reduce((n, v) => n + (v.views || 0), 0) };
+  });
+}
+const some = (n, what) => (n ? [`${n} ${what}${n > 1 ? "s" : ""}`] : []);
 
 // After Share with friends: the video joins the list as ready, or the entry of that same edit moves to the
 // new version (found by its file: older entries have ids of their own). Another edit of the project is
@@ -67,56 +90,95 @@ export function share(app) {
 
   function list() {
     const q = state.q.trim().toLowerCase();
-    return state.videos
-      .filter((v) => FLOW[v.status] !== undefined && (!state.filter || v.status === state.filter) && (!state.kind || kindIs(v) === state.kind))
-      .filter((v) => !q || [v.title, v.move, v.caption, v.notes, v.players, v.project].join(" ").toLowerCase().includes(q))
-      .sort((a, b) => FLOW[a.status] - FLOW[b.status] || (b.shot || "").localeCompare(a.shot || ""));
+    const found = (v) => [v.title, v.move, v.caption, v.notes, v.players, v.project].join(" ").toLowerCase().includes(q);
+    return cards()
+      .filter((c) => (!state.filter || c.status === state.filter) && (!state.kind || kindIs(c) === state.kind))
+      .filter((c) => !q || (app.friend ? [c, ...c.videos, ...c.thumbnails] : [c]).some(found))
+      .sort(order);
   }
 
-  function card(v) {
-    const sticker = el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
-    const what = kindIs(v) === "thumbnail" ? "Thumbnail" : "Video";  // said on the poster itself: friends pick by it
-    const badge = el("span", { className: "kindtag " + kindIs(v), textContent: (what === "Video" ? "▶ " : "▣ ") + what });
-    const views = v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : [];
+  const order = (a, b) => FLOW[a.status] - FLOW[b.status] || (b.shot || "").localeCompare(a.shot || "");
+  const gold = () => state.videos.filter((v) => FLOW[v.status] !== undefined);
+  const cards = () => (app.friend ? projects(gold().sort(order)) : gold());  // what one card stands for
+
+  const sticker = (v) => el("span", { className: "sticker " + v.status, textContent: LABEL[v.status] });
+  const seen = (v) => (v.views ? [el("span", { className: "views", textContent: "▶ " + big(v.views) })] : []);
+
+  // What anyone can do with one entry: open its post, keep its file.
+  function takes(v) {
     // A thumbnail saves as the picture itself through claude.ai's downloads (on an iPhone, the share sheet's
     // Save Image): a page in claude.ai's frame can't download by a link. Without that, its Drive link, as videos.
     const picture = kindIs(v) === "thumbnail" && app.downloads && blob(v.thumb);
     const link = https(v.drive);  // that one file: the whole gold folder lost friends on phones
-    const acts = [
-      ...(v.status !== "published" && app.db && !app.friend ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
-      ...(app.db && !app.friend ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Unshare", onclick: (e) => { e.stopPropagation(); unshare(v, e.target); } })] : []),
+    return [
       ...(v.status === "published" && https(v.url) ? [el("a", { className: "btn sm ghost", href: https(v.url), rel: "noopener", target: "_blank", textContent: "Open post", onclick: (e) => e.stopPropagation() })] : []),
       ...(picture ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Download", onclick: (e) => { e.stopPropagation(); keep(v, picture, e.target); } })]
         : link ? [el("a", { className: "btn sm ghost", href: link, rel: "noopener", target: "_blank", textContent: "Download", onclick: (e) => e.stopPropagation() })] : []),
     ];
-    const meta = [kindIs(v) === "thumbnail" ? "Thumbnail" : "Video", v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)].filter(Boolean).join(" · ");
-    const open = () => app.db && !app.friend && edit(v);
-    return el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } } },  // the same Enter would also submit the opened form
-      poster(v, app, sticker, badge, ...views), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
+  }
+
+  const about = (v) => [v.type, v.players, v.status === "published" && v.pub ? "Out " + short(v.pub) : v.shot && "Shot " + short(v.shot)];
+
+  const tile = (open, ...kids) => el("article", { className: "card", tabIndex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } } }, ...kids);  // the same Enter would also submit the opened form
+
+  function projectCard(p) {
+    const meta = [...some(p.videos.length, "video"), ...some(p.thumbnails.length, "thumbnail"), ...(p.shot ? [short(p.shot)] : [])].join(" · ");
+    const card = tile(() => openProject(p), poster(p, app, sticker(p), ...seen(p)), el("h3", { textContent: p.title }), el("div", { className: "meta", textContent: meta }));
+    card.setAttribute("aria-haspopup", "dialog");
+    return card;
+  }
+
+  // A project's pop-up: everything there is to keep, videos first.
+  function openProject(p) {
+    const item = (v) => {
+      const acts = takes(v);
+      return el("article", { className: "item" }, poster(v, app, sticker(v), ...seen(v)), el("h4", { textContent: v.title }),
+        el("div", { className: "meta", textContent: about(v).filter(Boolean).join(" · ") }),
+        el("div", { className: "acts" }, ...(acts.length ? acts : [el("span", { className: "meta", textContent: "No file to download yet" })])));
+    };
+    const part = (label, items) => (items.length ? [el("section", {}, el("h3", { textContent: label }), el("div", { className: "items" }, ...items.map(item)))] : []);
+    const close = el("button", { type: "button", className: "btn sm", textContent: "Close", onclick: () => dialog.close() });
+    const dialog = el("dialog", { className: "project", "aria-label": p.title, onclick: (e) => { if (e.target === dialog) dialog.close(); } },  // a tap outside
+      el("div", { className: "dh" }, el("h2", { textContent: p.title }), close),
+      el("div", { className: "parts" }, el("div", { className: "fails" }), ...part("Videos", p.videos), ...part("Thumbnails", p.thumbnails)));
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function card(v) {
+    const what = kindIs(v) === "thumbnail" ? "Thumbnail" : "Video";  // said on the poster itself: the two look alike
+    const badge = el("span", { className: "kindtag " + kindIs(v), textContent: (what === "Video" ? "▶ " : "▣ ") + what });
+    const acts = [
+      ...(v.status !== "published" && app.db ? [el("button", { className: "btn sm", type: "button", textContent: "Mark published", onclick: (e) => { e.stopPropagation(); published(v, e.target); } })] : []),
+      ...(app.db ? [el("button", { className: "btn sm ghost", type: "button", textContent: "Unshare", onclick: (e) => { e.stopPropagation(); unshare(v, e.target); } })] : []),
+      ...takes(v),
+    ];
+    const meta = [what, ...about(v)].filter(Boolean).join(" · ");
+    return tile(() => app.db && edit(v), poster(v, app, sticker(v), badge, ...seen(v)), el("h3", { textContent: v.title }), el("div", { className: "meta", textContent: meta }), el("div", { className: "acts" }, ...acts));
   }
 
   function wall() {
     const shown = list(), why = state.loaded ? "Nothing in gold yet. Share a version from Edits." : app.checked ? "Open this page on claude.ai, signed in, to see the videos." : "Loading videos…";
-    return el("div", { className: "wall" }, ...(shown.length ? shown.map(card) : [el("div", { className: "empty", textContent: why })]));
+    return el("div", { className: "wall" }, ...(shown.length ? shown.map(app.friend ? projectCard : card) : [el("div", { className: "empty", textContent: why })]));
   }
 
   function draw() {
     if (app.page !== "share") return;
-    const count = (s) => state.videos.filter((v) => v.status === s).length;
+    const all = cards(), count = (s) => all.filter((v) => v.status === s).length;
     const chip = (s, label, n, key = "filter") => el("button", { type: "button", className: "chip", "aria-pressed": String(state[key] === s), onclick: () => { state[key] = state[key] === s && key === "kind" ? "" : s; draw(); } }, label, el("b", { textContent: String(n) }));
-    const kinds = KINDS.map(([k, l]) => chip(k, l, state.videos.filter((v) => FLOW[v.status] !== undefined && kindIs(v) === k).length, "kind"));
-    const gold = state.videos.filter((v) => FLOW[v.status] !== undefined).length;
-    const nums = [[gold, "in gold"], [count("ready") + count("scheduled"), "ready to go"], [count("published"), "published"]];
+    const kinds = app.friend ? [] : KINDS.map(([k, l]) => chip(k, l, all.filter((v) => kindIs(v) === k).length, "kind"));  // a project holds both
+    const nums = [[all.length, app.friend ? "projects" : "in gold"], [count("ready") + count("scheduled"), "ready to go"], [count("published"), "published"]];
     // Typing redraws the wall alone: redrawing the bar would take the search box away from under the cursor.
     const search = el("input", { id: "q", type: "search", value: state.q, placeholder: "Search", "aria-label": "Search title, move, caption, notes", oninput: (e) => { state.q = e.target.value; $(".wall").replaceWith(wall()); } });
     $("#work").replaceChildren(
       el("section", { className: "hero" },
         el("p", { className: "kick", textContent: "4 · Share · gold" }),
         el("h2", {}, "Every short, ready to ", el("mark", { textContent: "share" })),
-        el("p", { textContent: app.friend ? "These are the group's finished videos and their thumbnails. Download one to your phone and post it anywhere." : "What you share lands here, and on the friends' wall within the hour. Mark one published once it's live, or unshare it." }),
+        el("p", { textContent: app.friend ? "These are the group's finished projects. Open one to download its videos and thumbnails, and post them anywhere." : "What you share lands here, and on the friends' wall within the hour. Mark one published once it's live, or unshare it." }),
         el("div", { className: "nums" }, ...nums.map(([n, l]) => el("div", {}, el("strong", { textContent: String(n) }), el("small", { textContent: l })))),
         ...(app.db && !app.friend ? [el("a", { className: "btn sm", href: WALL, rel: "noopener", target: "_blank", textContent: "Open the friends' wall" })] : [])),
-      el("div", { className: "bar" }, chip("", "All", gold), ...GOLD.map(([s, l]) => chip(s, l, count(s))), ...kinds, search),
+      el("div", { className: "bar" }, chip("", "All", all.length), ...GOLD.map(([s, l]) => chip(s, l, count(s))), ...kinds, search),
       wall(),
     );
     $("#asks")?.replaceChildren();  // the wall on its own has no requests
@@ -138,7 +200,10 @@ export function share(app) {
       const data = await (await fetch(picture)).blob();
       await app.downloads.save({ filename: fileName(v.file || "thumbnail.jpg"), data });
     } catch (error) {
-      if (error?.code !== "declined") problem(`Couldn't save ${v.title || "the thumbnail"}`, error?.message || String(error));
+      if (error?.code === "declined") return;
+      const why = [`Couldn't save ${v.title || "the thumbnail"}`, error?.message || String(error)];
+      const fails = button.closest("dialog")?.querySelector(".fails");  // the page's own box is behind the pop-up
+      fails ? fails.replaceChildren(alertBox(...why)) : problem(...why);
     } finally {
       button.disabled = false;
     }
@@ -200,7 +265,7 @@ export function share(app) {
       clearTimeout(timer);
       state.videos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       state.loaded = true;
-      app.listed?.(state.videos.filter((v) => FLOW[v.status] !== undefined));
+      app.listed?.(gold());
       draw();
     }, (error) => { clearTimeout(timer); state.loaded = true; problem("Couldn't load the shared videos", error.message); draw(); });
   }
