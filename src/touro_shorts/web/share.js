@@ -36,8 +36,8 @@ const named = (project, render) => (editOf(render).replace(/-cover$/, "").replac
 
 // A friend's wall: the entries of one project as one, in the list's order. Its status is its first video's,
 // so a cover still marked ready never makes a published video look new. Its name is the project's, written
-// as an entry writes it when one does ("Aú batido" for 261208-au-batido); its picture is its thumbnail, the
-// one of that name first, or a video's frame while it has none.
+// as an entry writes it when one does ("Aú batido" for 261208-au-batido); its picture is the
+// thumbnail chosen for it (`front` on that entry), else the one of that name, else any, else a video's frame.
 const plain = (text) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 function projects(entries) {
   const groups = new Map();
@@ -50,7 +50,7 @@ function projects(entries) {
     const own = plain((items[0].project || "").replace(/^\d{6}-/, ""));
     const names = [...videos, ...thumbnails].flatMap((v) => [v.title, v.move]);
     const name = names.find((n) => own && plain(n) === own) || own.replace(/-/g, " ") || items[0].title || "";
-    const { thumb } = [...thumbnails.filter((v) => plain(v.title).startsWith(own)), ...thumbnails, ...videos].find((v) => blob(v.thumb)) || {};
+    const { thumb } = [...thumbnails.filter((v) => v.front), ...thumbnails.filter((v) => plain(v.title).startsWith(own)), ...thumbnails, ...videos].find((v) => blob(v.thumb)) || {};
     return { id, videos, thumbnails, thumb, title: name.charAt(0).toUpperCase() + name.slice(1), status: (videos[0] || items[0]).status, shot: items.map((v) => v.shot || "").sort().pop(), views: videos.reduce((n, v) => n + (v.views || 0), 0) };
   });
 }

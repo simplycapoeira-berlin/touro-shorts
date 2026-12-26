@@ -28,5 +28,5 @@ Compacted 2026-12-26 (`git log -- decisions/` has the originals); new ones below
 
 **Feedback:** "let's merge thumbnail and video under one entity on the page"; a click opens a pop-up to download both. Then: "make the entity visible with its thumbnail".
 
-**Decision:** One card per project for friends, with its thumbnail (a video's frame while it has none), no Videos/Thumbnails
+**Decision:** One card per project for friends, with its thumbnail (the entry marked `front`, "au se mao as the cover" of Five steps; a video's frame while it has none), no Videos/Thumbnails
 chips; its status is its first video's. The Share tab keeps one card per entry, since each is edited, published and unshared alone.
