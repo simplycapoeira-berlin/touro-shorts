@@ -95,6 +95,19 @@ Feature: Share, the friends' wall (gold)
       | 390   |
       | 1400  |
 
+  Scenario Outline: A project's card shows the thumbnail chosen for it, else the one named like it
+    Given the Share list holds these videos
+      | id    | title                | status | kind      | project           | thumb | front   |
+      | own   | Five steps thumbnail | ready  | thumbnail | 261120-five-steps | own1  |         |
+      | other | Aú sem mão thumbnail | ready  | thumbnail | 261120-five-steps | aus1  | <front> |
+    When a friend opens the shared link
+    Then the card "Five steps" shows the picture "<shown>"
+
+    Examples:
+      | front | shown |
+      | yes   | aus1  |
+      |       | own1  |
+
   Scenario Outline: A project is found by any of its entries, and named as they write it
     Given the Share list holds these videos
       | id    | title               | move         | status | kind      | project             | thumb |
