@@ -7,7 +7,7 @@
 - **One platform.** The app: Ingest, Clips, Edits, Share (its list: share, publish, unshare), Jobs (`jobs/`, in the
   Drive). The friends' wall (`wall.html`, its own artifact) is a copy, synced hourly (`sync-wall` skill).
 - **Gold holds videos and covers**, each marked `kind`; a video's Download opens its own Drive link (or none), a cover
-  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Each edit is its own entry. Projects are listed newest first, in sc-capoeira.de's round shapes.
+  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Each edit is its own entry; the wall groups a project's entries in one card, whose pop-up holds the downloads. Projects are listed newest first, in sc-capoeira.de's round shapes.
 
 ## Mistakes not to repeat
 
@@ -22,11 +22,11 @@
 
 ## Log
 
-Compacted 2026-12-24 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
+Compacted 2026-12-26 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-### 2026-12-24: Every edit is its own Share entry (bkavlak)
+### 2026-12-26: The friends' wall shows projects (bkavlak)
 
-**Feedback:** "we have two videos in this project, we should be able to share multiple videos and thumbnails"
+**Feedback:** "let's merge thumbnail and video under one entity on the page"; a click opens a pop-up to download both.
 
-**Decision:** Sharing updates an entry only when it holds a version of that same edit; any other edit joins as ready, titled
-by its own name. A remade edit's old entry stays until unshared.
+**Decision:** One card per project for friends, no Videos/Thumbnails chips; its status is its first video's. The Share tab
+keeps one card per entry, since each is edited, published and unshared alone.

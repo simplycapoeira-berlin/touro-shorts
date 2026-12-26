@@ -735,9 +735,62 @@ def marked(page, name, kind):
 @then(names('the card "{title}" downloads "{file}"'))
 def downloads(page, title, file):
     """Saved through claude.ai's downloads: a link can't download from claude.ai's frame (not on an iPhone)."""
-    card(page, title).get_by_role("button", name="Download").click()
+    downloaded(page, card(page, title), file)
+
+
+def downloaded(page, entry, file):
+    entry.get_by_role("button", name="Download").click()
     saved = lambda: page.evaluate("() => window.__saved || []")  # noqa: E731
     assert eventually(lambda: saved() == [file]), saved()
+
+
+def item(page: Page, title):
+    """One video or thumbnail in a project's pop-up on the friends' wall."""
+    return page.locator("dialog.project .item").filter(has=page.get_by_role("heading", name=title, exact=True))
+
+
+@when(names('they open the card "{title}"'))
+def open_project_popup(page, title):
+    card(page, title).click()
+    expect(page.locator("dialog.project")).to_be_visible()
+
+
+@when(names('they press "{label}" in the pop-up'))
+def press_in_popup(page, label):
+    page.locator("dialog.project").get_by_role("button", name=label).click()
+
+
+@then("the pop-up is gone")
+def popup_gone(page):
+    expect(page.locator("dialog")).to_have_count(0)
+
+
+@then(parsers.parse("the pop-up shows {videos:d} videos and {thumbnails:d} thumbnail(s)"))
+def popup_shows(page, videos, thumbnails):
+    parts = page.locator("dialog.project section")
+    expect(parts.filter(has_text="Videos").locator(".item")).to_have_count(videos)
+    expect(parts.filter(has_text="Thumbnails").locator(".item")).to_have_count(thumbnails)
+
+
+@then(names('the pop-up says "{text}"'))
+def popup_says(page, text):
+    expect(page.locator("dialog.project")).to_contain_text(text)
+
+
+@then(names('in the pop-up "{one}" and "{other}" are side by side'))
+def popup_side_by_side(page, one, other):
+    a, b = item(page, one).bounding_box(), item(page, other).bounding_box()
+    assert a["y"] == b["y"] and a["x"] + a["width"] <= b["x"], (a, b)
+
+
+@then(names('in the pop-up "{title}" links "{label}" to "{href}"'))
+def popup_links(page, title, label, href):
+    expect(item(page, title).get_by_role("link", name=label)).to_have_attribute("href", href)
+
+
+@then(names('in the pop-up "{title}" downloads "{file}"'))
+def popup_downloads(page, title, file):
+    downloaded(page, item(page, title), file)
 
 
 @then(names('"{name}" shows the button "{label}"'))

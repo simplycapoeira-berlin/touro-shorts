@@ -36,7 +36,7 @@ footage, the same versions and the same history. The app finds that folder by it
 **3 · Edits (gold).** Ask Claude, in your Claude project, for a video in plain words. Each render is a new version, never overwritten: compare them, share the good one, remove the rest. The app has no chat of its own; its buttons copy ready-made requests for Claude.
 <img src="docs/readme/edits.jpg" alt="Edits tab: the project panel, every version, and requests to copy for Claude" width="100%">
 
-**4 · Share.** A wall of finished shorts and their alternative thumbnails, each marked video or thumbnail, with Download links for the whole group. Friends see only this, read-only. Mark a video published once it's live.
+**4 · Share.** A wall of finished shorts and their alternative thumbnails, each marked video or thumbnail. Friends see only this, read-only, as one card per project: it opens a pop-up with a Download for each video and thumbnail. Mark a video published once it's live.
 <img src="docs/readme/share.jpg" alt="Share wall" width="100%">
 
 **5 · Jobs.** Every step, by whom, how long, and how it ended, kept in the shared Drive. In light and dark, with the website's pills and soft corners.

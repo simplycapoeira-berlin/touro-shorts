@@ -38,4 +38,15 @@ form.fields label { display: grid; gap: 4px; font-weight: 700; font-size: 13px; 
 form.fields .full { grid-column: 1 / -1; }
 form.fields input, form.fields select, form.fields textarea { border: 1px solid #ddd; border-radius: 12px; background: var(--card); color: var(--fg); padding: 8px 12px; min-height: 40px; }
 .fb { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
+/* A project's pop-up on the friends' wall: its name stays in sight while its videos and thumbnails scroll. */
+dialog.project[open] { max-width: none; display: flex; flex-direction: column; max-height: min(900px, 100dvh - 24px); }
+dialog.project .dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* One video and one thumbnail sit side by side, also on a phone; more of either wrap below. */
+.parts { overflow-y: auto; padding: 16px 20px 24px; display: flex; flex-wrap: wrap; gap: 26px 16px; }
+.fails { flex-basis: 100%; }
+.fails:empty { display: none; }
+.parts h3 { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
+.parts h4 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.15; }
+.items { display: flex; flex-wrap: wrap; gap: 20px 16px; }
+.item { width: min(200px, (100vw - 81px) / 2); display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 600px) { div.wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } form.fields { grid-template-columns: minmax(0, 1fr); } }
