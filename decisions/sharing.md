@@ -7,7 +7,7 @@
 - **One platform.** The app: Ingest, Clips, Edits, Share (its list: share, publish, unshare), Jobs (`jobs/`, in the
   Drive). The friends' wall (`wall.html`, its own artifact) is a copy, synced hourly (`sync-wall` skill).
 - **Gold holds videos and covers**, each marked `kind`; a video's Download opens its own Drive link (or none), a cover
-  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Each edit is its own entry; the wall groups a project's entries in one card, whose pop-up holds the downloads. Projects are listed newest first, in sc-capoeira.de's round shapes.
+  saves as itself by claude.ai's `downloads` (iPhone: Save Image). Edits tags what is shared. Each video's poster is a frame of it. Each edit is its own entry; Share and the wall group a project's entries in one card with its thumbnail (the entry marked `front` first, a video's frame while there is none), whose pop-up holds the downloads and, for editors, Mark published, Edit and Unshare. Projects are listed newest first, in sc-capoeira.de's round shapes.
 
 ## Mistakes not to repeat
 
@@ -22,11 +22,10 @@
 
 ## Log
 
-Compacted 2026-12-26 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
+Compacted 2026-12-30 (`git log -- decisions/` has the originals); new ones below ([README.md](README.md)).
 
-### 2026-12-26: The friends' wall shows projects (bkavlak)
+### 2026-12-30: The Share tab is the same wall (bkavlak)
 
-**Feedback:** "let's merge thumbnail and video under one entity on the page"; a click opens a pop-up to download both. Then: "make the entity visible with its thumbnail".
+**Feedback:** "make share tab on the main app to be same UI with friends wall"; "get in to the projects and click published".
 
-**Decision:** One card per project for friends, with its thumbnail (the entry marked `front`, "au se mao as the cover" of Five steps; a video's frame while it has none), no Videos/Thumbnails
-chips; its status is its first video's. The Share tab keeps one card per entry, since each is edited, published and unshared alone.
+**Decision:** One wall for both. An editor's pop-up adds Mark published, Edit and Unshare to each entry, since each is still published alone; a project counts as published once all its videos are.

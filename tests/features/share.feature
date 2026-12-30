@@ -1,4 +1,5 @@
 Feature: Share, the friends' wall (gold)
+  An editor's Share tab is the same wall; what only an editor can do in it is in desktop.feature.
   Friends open the wall's own link: no editing computer, only the gold videos, read-only. The app's own
   link (it needs the computer, so it can't be shared) shows the same wall and offers the editor app.
 
@@ -150,28 +151,18 @@ Feature: Share, the friends' wall (gold)
     When a friend opens the shared link
     Then the numbers say "3 projects, 2 ready to go, 1 published"
 
-  Scenario: On the editing computer the wall lists the versions and thumbnails in gold
+  Scenario: On the editing computer a project's pop-up lists its versions and thumbnails in gold
     Given the mock shoot is on this computer
     And an editor opens the studio
     When they open the "Share" tab
-    Then the wall shows "armada-hook-cover-v1.jpg, armada-hook-v1.mp4, armada-hook-v2.mp4"
-    And the card "armada-hook-cover-v1.jpg" shows "Thumbnail"
+    Then the wall shows "Armada"
+    And the card "Armada" shows "2 videos · 1 thumbnail"
+    When they open the card "Armada"
+    Then the pop-up shows 2 videos and 1 thumbnail(s)
 
-  Scenario Outline: An editor's posters and chips tell videos from thumbnails
-    Given the mock shoot is on this computer
-    And the Share list holds these videos
-      | id    | title        | status | kind      | thumb  | file                |
-      | cover | armada cover | ready  | thumbnail | abc123 | armada-cover-v1.jpg |
-    When an editor opens the desktop app
-    And they open the "Share" tab
-    Then the poster of "armada cover" says "▣ Thumbnail"
-    And the poster of "armada hook" says "▶ Video"
-    When they filter by "<chip>"
-    Then the chip "<chip>" counts <n>
-    And the wall shows <n> card(s)
-    And the card "armada cover" downloads "armada-cover-v1.jpg"
-
-    Examples:
-      | chip       | n |
-      | All        | 4 |
-      | Thumbnails | 1 |
+  Scenario: A friend opens a project to download, never to manage
+    When a friend opens the shared link
+    And they open the card "Armada hook"
+    Then in the pop-up "armada hook" has no "Mark published"
+    And in the pop-up "armada hook" has no "Edit"
+    And in the pop-up "armada hook" has no "Unshare"
