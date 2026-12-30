@@ -15,12 +15,11 @@ div.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px,
 .poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
 .wall .card:hover .poster img { transform: scale(1.03); }
 .poster .media { height: 100%; }
+.wall .card .media { pointer-events: none; }  /* a click opens the project; its videos play in the pop-up */
 .poster.blank { display: flex; align-items: flex-end; padding: 14px; color: #111; background: var(--yellow); }
 .poster.blank mark { background: linear-gradient(transparent 58%, #fff 58%); color: inherit; }
 .poster.blank span { font-weight: 900; font-size: 32px; line-height: .95; overflow-wrap: anywhere; }
 .poster .sticker { position: absolute; left: 10px; top: 10px; z-index: 1; }
-.kindtag { position: absolute; left: 10px; bottom: 10px; z-index: 1; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: var(--pill); }
-.kindtag.thumbnail { background: #fff; border: 1px solid var(--ink); }
 .views { position: absolute; right: 10px; bottom: 10px; background: rgba(17,17,17,.82); color: #fff; font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: var(--pill); }
 .wall h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.15; }
 .meta { color: var(--muted); font-size: 13px; }
@@ -38,7 +37,7 @@ form.fields label { display: grid; gap: 4px; font-weight: 700; font-size: 13px; 
 form.fields .full { grid-column: 1 / -1; }
 form.fields input, form.fields select, form.fields textarea { border: 1px solid #ddd; border-radius: 12px; background: var(--card); color: var(--fg); padding: 8px 12px; min-height: 40px; }
 .fb { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
-/* A project's pop-up on the friends' wall: its name stays in sight while its videos and thumbnails scroll. */
+/* A project's pop-up: its name stays in sight while its videos and thumbnails scroll. */
 dialog.project[open] { max-width: none; display: flex; flex-direction: column; max-height: min(900px, 100dvh - 24px); }
 dialog.project .dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* One video and one thumbnail sit side by side, also on a phone; more of either wrap below. */

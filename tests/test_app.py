@@ -499,9 +499,9 @@ def card(page: Page, title):
     return page.locator(".wall .card").filter(has=page.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 
 
-@when(names('they press "{label}" on the card "{title}"'))
-def press_on_card(page, label, title):
-    card(page, title).get_by_role("button", name=label).click()
+@when(names('in the pop-up they press "{label}" for "{title}"'))
+def press_on_item(page, label, title):
+    item(page, title).get_by_role("button", name=label, exact=True).click()
 
 
 @then(names('the page links "{label}" to the wall'))
@@ -511,14 +511,14 @@ def links_wall(page, label):
 
 @when(names('they press Mark published on "{title}"'))
 def mark_published(page, title):
-    card(page, title).get_by_role("button", name="Mark published").click()
+    item(page, title).get_by_role("button", name="Mark published").click()
 
 
 def edit_video(page: Page, title, field, value):
-    card(page, title).locator("h3").click()
-    box = page.locator("dialog").locator(f"[name={field}]")
+    item(page, title).get_by_role("button", name="Edit", exact=True).click()
+    box = page.locator("dialog form").locator(f"[name={field}]")
     box.select_option(label=value) if field == "status" else box.fill(value)
-    page.locator("dialog").get_by_role("button", name="Save").click()
+    page.locator("dialog form").get_by_role("button", name="Save").click()
 
 
 @when(names('they set the views to {n} on "{title}"'))
@@ -732,20 +732,8 @@ def marked(page, name, kind):
     expect(page.locator("#work figure", has_text=name).locator(".kind")).to_have_text(kind)
 
 
-@then(names('the card "{title}" downloads "{file}"'))
-def downloads(page, title, file):
-    """Saved through claude.ai's downloads: a link can't download from claude.ai's frame (not on an iPhone)."""
-    downloaded(page, card(page, title), file)
-
-
-def downloaded(page, entry, file):
-    entry.get_by_role("button", name="Download").click()
-    saved = lambda: page.evaluate("() => window.__saved || []")  # noqa: E731
-    assert eventually(lambda: saved() == [file]), saved()
-
-
 def item(page: Page, title):
-    """One video or thumbnail in a project's pop-up on the friends' wall."""
+    """One video or thumbnail in a project's pop-up."""
     return page.locator("dialog.project .item").filter(has=page.get_by_role("heading", name=title, exact=True))
 
 
@@ -758,6 +746,12 @@ def open_project_popup(page, title):
 @when(names('they press "{label}" in the pop-up'))
 def press_in_popup(page, label):
     page.locator("dialog.project").get_by_role("button", name=label).click()
+
+
+@then(names('the pop-up is open for "{title}"'))
+def popup_open(page, title):
+    expect(page.locator("dialog[open]")).to_have_count(1)
+    expect(page.locator("dialog.project h2")).to_have_text(title)
 
 
 @then("the pop-up is gone")
@@ -790,7 +784,10 @@ def popup_links(page, title, label, href):
 
 @then(names('in the pop-up "{title}" downloads "{file}"'))
 def popup_downloads(page, title, file):
-    downloaded(page, item(page, title), file)
+    """Saved through claude.ai's downloads: a link can't download from claude.ai's frame (not on an iPhone)."""
+    item(page, title).get_by_role("button", name="Download").click()
+    saved = lambda: page.evaluate("() => window.__saved || []")  # noqa: E731
+    assert eventually(lambda: saved() == [file]), saved()
 
 
 @then(names('"{name}" shows the button "{label}"'))
@@ -838,16 +835,6 @@ def wall_count(page, n):
     expect(page.locator(".wall .card")).to_have_count(n)
 
 
-@then(names('the card "{title}" has no "{label}" link'))
-def no_link(page, title, label):
-    expect(card(page, title).get_by_role("link", name=label)).to_have_count(0)
-
-
-@then(names('the card "{title}" links "{label}" to "{href}"'))
-def links(page, title, label, href):
-    expect(card(page, title).get_by_role("link", name=label)).to_have_attribute("href", href)
-
-
 @then(names('the card "{title}" shows "{text}"'))
 def card_shows(page, title, text):
     expect(card(page, title)).to_contain_text(text)
@@ -875,9 +862,22 @@ def video_poster(page, key, picture):
     assert eventually(lambda: video(page, key).get("thumb") == uploaded), video(page, key)
 
 
-@then(names('the poster of "{title}" says "{text}"'))
-def poster_says(page, title, text):
-    expect(card(page, title).locator(".poster .kindtag")).to_have_text(text)
+@then(names('in the pop-up "{title}" says "{text}"'))
+def item_says(page, title, text):
+    expect(item(page, title)).to_contain_text(text)
+
+
+@then(names('in the pop-up "{title}" has no "{label}"'))
+def item_lacks(page, title, label):
+    expect(item(page, title)).to_be_visible()
+    expect(
+        item(page, title).get_by_role("button", name=label).or_(item(page, title).get_by_role("link", name=label))
+    ).to_have_count(0)
+
+
+@given("the Share list can't be written")
+def list_locked(page):
+    page.add_init_script("window.__locked = true;")
 
 
 @then(names('the card "{title}" shows the picture "{thumb}"'))
@@ -994,17 +994,12 @@ def card_keyboard(page, title):
 
 @then(names('the dialog for "{title}" is open'))
 def dialog_open(page, title):
-    expect(page.locator("dialog[open] h2")).to_have_text(title)
+    expect(page.locator("dialog[open] h2").last).to_have_text(title)
 
 
 @when("they cancel the dialog")
 def cancel_dialog(page):
-    page.locator("dialog").get_by_role("button", name="Cancel").click()
-
-
-@then("no dialog is open")
-def no_dialog(page):
-    expect(page.locator("dialog")).to_have_count(0)
+    page.locator("dialog form").get_by_role("button", name="Cancel").click()
 
 
 @when(names('they go through "{way}"'))

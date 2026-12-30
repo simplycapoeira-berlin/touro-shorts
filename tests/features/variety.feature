@@ -79,7 +79,8 @@ Feature: The same features with more varied data and screens
       | au | au steps | ready  | steps | 2026-12-08 |       |     | 0     |
     When an editor opens the desktop app
     And they open the "Share" tab
+    And they open the card "Au steps"
     And they press Mark published on "au steps"
     Then the chip "Published" counts 1
     And the chip "Ready to post" counts 0
-    And the card "au steps" shows "Out "
+    And in the pop-up "au steps" says "Out "

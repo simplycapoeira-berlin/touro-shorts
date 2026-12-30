@@ -17,10 +17,10 @@ Feature: The installed desktop app
     And they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v2.mp4"
     And they open the "Share" tab
-    Then the wall shows "armada, au steps"
+    Then the wall shows "Armada, Au steps"
     And the video "261218-armada--armada-hook" is "ready" at "v2" with a cover
     And the video "261218-armada--armada-hook" has the poster "armada-hook-v2.jpg"
-    And the card "armada" shows its poster
+    And the card "Armada" shows its poster
 
   Scenario: Edits marks the versions that are shared with friends
     When an editor opens the desktop app
@@ -66,9 +66,13 @@ Feature: The installed desktop app
     And they press "Share with friends" on "armada-hook-v1.mp4"
     Then the video "261218-armada--armada-hook" has "drive" "https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
     When they open the "Share" tab
-    Then the card "armada" links "Download" to "https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
-    And the card "au steps" has no "Download" link
-    When they open the "Edits" tab
+    And they open the card "Armada"
+    Then in the pop-up "armada" links "Download" to "https://drive.google.com/file/d/1qho_ULDl_iwDF0_kcvJQeHtqVF7guzIZ/view"
+    When they press "Close" in the pop-up
+    And they open the card "Au steps"
+    Then in the pop-up "au steps" has no "Download"
+    When they press "Close" in the pop-up
+    And they open the "Edits" tab
     And they press "Share with friends" on "armada-hook-v2.mp4"
     Then the video "261218-armada--armada-hook" has no Drive link, so it never opens v1
 
@@ -95,13 +99,14 @@ Feature: The installed desktop app
     Then the video "261218-armada--armada-hook-cover-v1" has "kind" "thumbnail"
     And the video "261218-armada--armada-hook-cover-v1" is "ready" at "v1" with a cover
     When they open the "Share" tab
-    Then the card "armada hook thumbnail v1" shows "Thumbnail · hook"
-    And the card "armada hook thumbnail v1" downloads "armada-hook-cover-v1.jpg"
-    And the card "au steps" shows "Video · steps"
+    Then the card "Armada" shows "1 thumbnail"
+    When they open the card "Armada"
+    Then in the pop-up "armada hook thumbnail v1" downloads "armada-hook-cover-v1.jpg"
 
   Scenario Outline: An editor marks a video published or edits it
     When an editor opens the desktop app
     And they open the "Share" tab
+    And they open the card "Au steps"
     And they <act> "au steps"
     Then the video "au" has "<field>" "<value>"
 
@@ -114,10 +119,45 @@ Feature: The installed desktop app
   Scenario: Unsharing takes a video off the Share list after a second press
     When an editor opens the desktop app
     And they open the "Share" tab
-    And they press "Unshare" on the card "au steps"
+    And they open the card "Au steps"
+    And in the pop-up they press "Unshare" for "au steps"
     Then the Share list holds 1 video(s)
-    When they press "Press again to unshare" on the card "au steps"
+    When in the pop-up they press "Press again to unshare" for "au steps"
     Then the Share list holds 0 video(s)
+    And the pop-up is gone
+
+  Scenario: Each video of a project is published and unshared alone, with the pop-up open
+    Given the Share list holds these videos
+      | id    | title       | status | kind      | project     | shot       |
+      | steps | raiz steps  | ready  | video     | 261215-raiz | 2026-12-15 |
+      | hook  | raiz hook   | ready  | video     | 261215-raiz | 2026-12-15 |
+      | cover | raiz cover  | ready  | thumbnail | 261215-raiz | 2026-12-15 |
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    Then the wall shows "Raiz, Au steps"
+    And the card "Raiz" shows "2 videos · 1 thumbnail"
+    When they open the card "Raiz"
+    And they press Mark published on "raiz steps"
+    Then in the pop-up "raiz steps" says "Published"
+    And in the pop-up "raiz steps" has no "Mark published"
+    And the video "hook" has "status" "ready"
+    And the chip "Published" counts 0
+    When they press Mark published on "raiz hook"
+    Then the chip "Published" counts 1
+    When in the pop-up they press "Unshare" for "raiz cover"
+    And in the pop-up they press "Press again to unshare" for "raiz cover"
+    Then the Share list holds 3 video(s)
+    And the pop-up is open for "Raiz"
+
+  Scenario: A change that can't be saved says so in the pop-up, and can be tried again
+    Given the Share list can't be written
+    When an editor opens the desktop app
+    And they open the "Share" tab
+    And they open the card "Au steps"
+    And they press Mark published on "au steps"
+    Then the pop-up says "Couldn't save au steps"
+    And the pop-up says "no permission to write"
+    And in the pop-up "au steps" says "Mark published"
 
   Scenario: The Share tab links to the friends' wall
     When an editor opens the desktop app
@@ -140,11 +180,13 @@ Feature: The installed desktop app
       | notes.txt    | only .m4v/.mov/.mp4 clips               |
       | IMG_9001.MOV | bronze/inbox/IMG_9001.MOV is already in the inbox |
 
-  Scenario: A video's card opens with the keyboard, and Cancel changes nothing
+  Scenario: A project opens with the keyboard, and Cancel in Edit changes nothing
     When an editor opens the desktop app
     And they open the "Share" tab
-    And they open the card "au steps" with the keyboard
+    And they open the card "Au steps" with the keyboard
+    Then the pop-up is open for "Au steps"
+    When in the pop-up they press "Edit" for "au steps"
     Then the dialog for "au steps" is open
     When they cancel the dialog
-    Then no dialog is open
+    Then the pop-up is open for "Au steps"
     And the video "au" has "status" "ready"

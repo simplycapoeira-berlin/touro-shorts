@@ -13,7 +13,7 @@
     collection: () => ({
       get: async () => ({ docs: docs() }),
       doc: (id) => ({
-        set: async (data) => { videos.set(id, structuredClone(data)); setTimeout(tell); },
+        set: async (data) => { if (window.__locked) throw new Error("no permission to write"); videos.set(id, structuredClone(data)); setTimeout(tell); },
         delete: async () => { videos.delete(id); setTimeout(tell); },
       }),
       onSnapshot: (onChange) => { watchers.push(onChange); setTimeout(() => onChange({ docs: docs(), metadata: { fromCache: false } })); },
